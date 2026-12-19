@@ -4,7 +4,9 @@ Author: Animesh Kumar Dubey
 
 ZAP (zaproxy/zap-stable:2.17.1) spiders the landing page and runs its passive rules. The
 alert ids it raises are recorded in ``zap_alerts.json``: four warnings on the vulnerable app,
-one on the fixed app (rule 90022 fires on any HTTP 500, whatever the body says). The ZAP
+one on the fixed app (rule 90022 fires on any HTTP 500, whatever the body says). Newer ZAP
+rules may add informational or low alerts on both; the test checks the recorded ones still fire
+and that the fixed app raises no header alert and nothing above low risk. The ZAP
 baseline does not find the CORS reflection, the debug route, the default password or the XXE;
 the check matrix does, which is the point of the comparison.
 """
@@ -64,4 +66,15 @@ def test_zap_baseline_alerts(servers):
     bases, _, tmp = servers
     found = {kind: dict(sorted(zap_baseline(base, tmp / f"zap-{kind}", f"owasp-a02-zap-{kind}-{secrets.token_hex(3)}").items()))
              for kind, base in bases.items()}
-    assert found == json.loads((GOLDEN / "zap_alerts.json").read_text())
+    expected = json.loads((GOLDEN / "zap_alerts.json").read_text())
+    # ZAP's passive rules change with its add-on updates, so newer rules may add informational or low
+    # alerts on both apps (10049 cacheable content and 90004 site isolation appeared on GitHub's runner).
+    # The lesson's claims are what must hold: every recorded alert still fires on the vulnerable app,
+    # none of the header rules fires on the fixed one, and nothing above low risk does either.
+    for kind in APPS:
+        missing = set(expected[kind]) - set(found[kind])
+        assert not missing, f"{kind}: recorded ZAP alerts no longer raised: {sorted(missing)}; found {found[kind]}"
+    header_rules = {"10020", "10021", "10038", "10063"}
+    assert not header_rules & set(found["fixed"]), found["fixed"]
+    assert max(found["fixed"].values(), default=0) <= 1, found["fixed"]
+    assert header_rules - {"10063"} <= set(found["vulnerable"]), found["vulnerable"]

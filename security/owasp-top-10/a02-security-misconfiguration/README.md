@@ -62,7 +62,7 @@ The CORS row is the subtle one. `*` alone is safe-ish, because browsers refuse t
 - Eight security headers on every fixed response (`/`, JSON, errors), recorded in [`golden/response_headers.json`](tests/regression/golden/response_headers.json).
 - A foreign origin gets no `Access-Control-Allow-Origin` (Python 400 on preflight, Spring 403); `https://shop.example` is allowed.
 - An XML body with a `<!DOCTYPE>` is refused with 400 before any entity is resolved; plain XML still imports.
-- ZAP baseline alert ids equal [`golden/zap_alerts.json`](tests/regression/golden/zap_alerts.json): vulnerable `10020, 10021, 10038, 90022`, fixed `90022`.
+- ZAP baseline alert ids include [`golden/zap_alerts.json`](tests/regression/golden/zap_alerts.json) (vulnerable `10020, 10021, 10038, 90022`, fixed `90022`); the fixed app raises no header alert and nothing above low risk. ZAP's rules update over time, so newer informational or low alerts (10049, 90004 on GitHub's runner) may appear on both apps.
 
 **Non-functional**
 
@@ -177,7 +177,7 @@ curl -s localhost:8203/actuator/env | head -c 300                               
 |---|---|---|
 | [`tests/unit/test_a02_exploits_unit.py`](tests/unit/test_a02_exploits_unit.py) | unit | 6 checks x 2 apps in-process; the traceback holds the database URL; the fixed error keeps details in the log under the correlation id; 6 weak passwords and `*` stop the fixed app from starting |
 | [`tests/regression/test_a02_regression.py`](tests/regression/test_a02_regression.py) | regression | the check matrix and the exact response headers of `/` and `/api/orders/1` for both apps |
-| [`tests/integration/test_a02_zap_baseline.py`](tests/integration/test_a02_zap_baseline.py) | integration | the same matrix over HTTP against uvicorn; ZAP baseline alert ids per app equal `zap_alerts.json` |
+| [`tests/integration/test_a02_zap_baseline.py`](tests/integration/test_a02_zap_baseline.py) | integration | the same matrix over HTTP against uvicorn; every alert in `zap_alerts.json` still fires, and the fixed app raises no header alert and nothing above low |
 | [`vulnerable/java/.../A02VulnExploitTest.java`](vulnerable/java/src/test/java/dev/animesh/secobs/owasp/a02/vuln/A02VulnExploitTest.java) | JUnit (real Tomcat) | admin/admin, stack trace with the database URL, `/actuator/env` with the payment key and a heap dump link, reflected CORS, no headers, XXE file read |
 | [`fixed/java/.../A02FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a02/fixed/A02FixedExploitTest.java) | JUnit (real Tomcat) | the same attacks fail; correlation id in body and log; actuator 404 except health; CORS 403; 8 headers; DOCTYPE refused |
 | [`fixed/java/.../StartupChecksTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a02/fixed/StartupChecksTest.java) | JUnit | weak passwords and wildcard origins rejected; the real application does not start without a password |
