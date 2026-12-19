@@ -1,0 +1,17 @@
+# Test and coverage settings shared by every lesson. Author: Animesh Kumar Dubey
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+    "unit: fast offline checks: the app's logic, parsed configs, exploit tests against in-process apps",
+    "integration: runs the real thing in containers (Keycloak, OpenBao, Kafka, the Collector, Prometheus)",
+    "regression: compares rendered or recorded output with tests/regression/golden",
+]
+testpaths = ["."]
+norecursedirs = [".git", "node_modules", "target", "build", "dist", ".venv", "java", "java-parent"]
+
+[tool.coverage.run]
+branch = false
+omit = ["*/tests/*", "*/conftest.py", "*/_lib/*", "tools/*"]
+
+[tool.coverage.report]
+exclude_also = ["if __name__ == .__main__.:", "raise NotImplementedError"]

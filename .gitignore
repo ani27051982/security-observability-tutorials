@@ -1,0 +1,21 @@
+# Author: Animesh Kumar Dubey
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+node_modules/
+target/
+build/
+dist/
+.env
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.coverage-badges/
+.java-aggregator-*.xml
+kubeconfig*

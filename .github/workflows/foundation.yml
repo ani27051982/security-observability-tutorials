@@ -1,0 +1,55 @@
+# The shared parts every lesson uses: the test kit, the Java parent, the diagrams and the workflows.
+# Author: Animesh Kumar Dubey
+name: Foundation
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "tools/**"
+      - "java-parent/**"
+      - ".github/**"
+      - "conftest.py"
+      - "pyproject.toml"
+      - "requirements-*.txt"
+      - "**/docs/architecture.yaml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    name: Java parent, diagrams and workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt
+      - name: The Java parent builds
+        run: mvn -B -ntp -f java-parent/pom.xml install
+      - name: The shared scripts parse
+        run: |
+          bash -n tools/java_section.sh tools/coverage_section.sh .github/scripts/publish_coverage_badges.sh
+          python -m py_compile tools/testkit.py tools/render_diagrams.py .github/scripts/coverage_badge.py
+      - name: Every diagram spec is valid
+        run: python tools/render_diagrams.py --check
+      - name: Every workflow passes actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.10 -color
