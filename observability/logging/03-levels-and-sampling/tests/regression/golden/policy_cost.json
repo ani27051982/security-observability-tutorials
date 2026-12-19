@@ -1,0 +1,47 @@
+{
+  "everything": {
+    "bytes": 8133540,
+    "failed_requests_complete": "100/100",
+    "gb_per_day": 70.27,
+    "lines": 60000,
+    "requests_complete": "10000/10000",
+    "requests_with_any_line": 10000,
+    "suppressed_counts_reported": 0
+  },
+  "random-lines": {
+    "bytes": 817766,
+    "failed_requests_complete": "0/100",
+    "gb_per_day": 7.07,
+    "lines": 6031,
+    "requests_complete": "5/4711",
+    "requests_with_any_line": 4711,
+    "suppressed_counts_reported": 0
+  },
+  "rate-limited": {
+    "bytes": 4252882,
+    "failed_requests_complete": "100/100",
+    "gb_per_day": 36.74,
+    "lines": 30109,
+    "requests_complete": "10000/10000",
+    "requests_with_any_line": 10000,
+    "suppressed_counts_reported": 29592
+  },
+  "sampled": {
+    "bytes": 543091,
+    "failed_requests_complete": "100/100",
+    "gb_per_day": 4.69,
+    "lines": 3840,
+    "requests_complete": "1244/1244",
+    "requests_with_any_line": 1244,
+    "suppressed_counts_reported": 29592
+  },
+  "warn-only": {
+    "bytes": 15388,
+    "failed_requests_complete": "0/100",
+    "gb_per_day": 0.13,
+    "lines": 100,
+    "requests_complete": "0/100",
+    "requests_with_any_line": 100,
+    "suppressed_counts_reported": 0
+  }
+}

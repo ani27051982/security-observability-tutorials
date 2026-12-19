@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="514" viewBox="0 0 900 514" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="900" height="514" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Security headers and CORS</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">a reflected origin plus credentials lets any page read the victim's account</text>
+<rect x="40.0" y="99.0" width="300.0" height="355.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Browser</text>
+<rect x="410.0" y="99.0" width="300.0" height="355.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">API</text>
+<rect x="65.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">evil-example.com page</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">fetch(api, credentials: include)</text>
+<rect x="65.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">app.example.com</text>
+<text x="83.0" y="300.1" font-size="13" fill="#4a5565">the real frontend</text>
+<rect x="435.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/vulnerable/account</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">origin.endswith(example.com)</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">null allowed, credentials true</text>
+<text x="453.0" y="235.1" font-size="13" fill="#4a5565">no Vary, no security headers</text>
+<rect x="435.0" y="284.0" width="250.0" height="134.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">/fixed/account</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">exact origin list, Vary: Origin</text>
+<text x="453.0" y="357.1" font-size="13" fill="#4a5565">preflight: 3 methods, 2 headers</text>
+<text x="453.0" y="376.1" font-size="13" fill="#4a5565">HSTS, CSP none, nosniff,</text>
+<text x="453.0" y="395.1" font-size="13" fill="#4a5565">no-store</text>
+<polyline points="315.0,181.5 375.0,181.5 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="95.7" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">reads the data</text>
+<polyline points="315.0,181.5 375.0,181.5 375.0,351.0 435.0,351.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,351.0 425.0,356.0 425.0,346.0" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="97.9" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">browser blocks</text>
+<polyline points="315.0,284.5 375.0,284.5 375.0,351.0 435.0,351.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,351.0 425.0,356.0 425.0,346.0" fill="#3d4756"/>
+<rect x="317.0" y="260.5" width="54.2" height="20" fill="white"/>
+<text x="321.0" y="273.7" font-size="12" fill="#4a5565">allowed</text>
+</svg>

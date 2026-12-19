@@ -1,0 +1,3 @@
+# Extra Python packages for the API security lessons (the Redis token bucket in lesson 05), pinned.
+# Author: Animesh Kumar Dubey
+redis==8.2.1

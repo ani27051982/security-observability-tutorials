@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="643" viewBox="0 0 1120 643" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="643" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Signing images and attesting SLSA provenance with cosign</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">key pair made at test time, local registry:3, no Sigstore services, verify before deploy</text>
+<rect x="40.0" y="99.0" width="300.0" height="461.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">CI</text>
+<rect x="410.0" y="99.0" width="300.0" height="461.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">registry:3</text>
+<rect x="780.0" y="99.0" width="300.0" height="461.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Before deploy</text>
+<rect x="65.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">docker build + push</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">orders:1.0.0 -&gt; sha256:D1</text>
+<rect x="65.0" y="246.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">cosign sign</text>
+<text x="83.0" y="300.1" font-size="13" fill="#4a5565">encrypted key</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">by digest</text>
+<rect x="65.0" y="368.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="396.9" font-size="16" font-weight="bold" fill="#1d2430">cosign attest</text>
+<text x="83.0" y="422.1" font-size="13" fill="#4a5565">SLSA v1 provenance</text>
+<text x="83.0" y="441.1" font-size="13" fill="#4a5565">builder + repo + ref</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">orders@D1</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">image manifest</text>
+<rect x="435.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="453.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">signature + attestation</text>
+<text x="453.0" y="300.1" font-size="13" fill="#4a5565">stored next to the image</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">cosign verify</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">public key</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">digest must match</text>
+<rect x="805.0" y="265.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">verify-attestation</text>
+<text x="823.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">--policy</text>
+<text x="823.0" y="341.1" font-size="13" fill="#4a5565">slsa.rego</text>
+<text x="823.0" y="360.1" font-size="13" fill="#4a5565">trusted builder only</text>
+<rect x="805.0" y="409.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="437.9" font-size="16" font-weight="bold" fill="#1d2430">Rejected</text>
+<text x="823.0" y="463.1" font-size="13" fill="#4a5565">tag moved to new digest</text>
+<text x="823.0" y="482.1" font-size="13" fill="#4a5565">another key</text>
+<text x="823.0" y="501.1" font-size="13" fill="#4a5565">untrusted builder</text>
+<polyline points="315.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<polyline points="315.0,294.0 375.0,294.0 375.0,284.5 435.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,284.5 425.0,289.5 425.0,279.5" fill="#3d4756"/>
+<polyline points="315.0,416.0 375.0,416.0 375.0,284.5 435.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,284.5 425.0,289.5 425.0,279.5" fill="#3d4756"/>
+<polyline points="685.0,284.5 745.0,284.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,284.5 745.0,284.5 745.0,324.0 805.0,324.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,324.0 795.0,329.0 795.0,319.0" fill="#3d4756"/>
+<polyline points="930.0,383.0 930.0,409.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,409.0 925.0,399.0 935.0,399.0" fill="#3d4756"/>
+<rect x="934.0" y="386.0" width="32.5" height="20" fill="white"/>
+<text x="938.0" y="399.2" font-size="12" fill="#4a5565">fails</text>
+<text x="40.0" y="598.0" font-size="15" fill="#4a5565">- The tests push a second image under the same tag; verifying the tag fails, verifying the signed digest still passes.</text>
+</svg>

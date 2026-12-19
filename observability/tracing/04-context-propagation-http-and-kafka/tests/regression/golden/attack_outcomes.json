@@ -1,0 +1,16 @@
+{
+  "edge_policy": {
+    "consumer_saw_tenant": "globex",
+    "forced_sampled": false,
+    "links_to_callers_trace": 1,
+    "payments_saw_tenant": "globex",
+    "trace_id_is_attackers": false
+  },
+  "naive": {
+    "consumer_saw_tenant": "acme-admin",
+    "forced_sampled": true,
+    "links_to_callers_trace": 0,
+    "payments_saw_tenant": "acme-admin",
+    "trace_id_is_attackers": true
+  }
+}

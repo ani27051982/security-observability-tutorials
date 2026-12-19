@@ -1,0 +1,46 @@
+# The OpenTelemetry Collector: traces from both services (OTLP) go to Jaeger; their JSON log files
+# are tailed, parsed (trace and span ids become the log record's own), and sent to Loki over OTLP.
+# Author: Animesh Kumar Dubey
+receivers:
+  otlp:
+    protocols:
+      http: {endpoint: 0.0.0.0:4318}
+      grpc: {endpoint: 0.0.0.0:4317}
+  filelog:
+    include: [/var/log/orders/*.log]
+    start_at: beginning
+    poll_interval: 200ms
+    operators:
+      - type: json_parser
+        timestamp: {parse_from: attributes.ts, layout_type: gotime, layout: "2006-01-02T15:04:05.000Z"}
+        severity: {parse_from: attributes.level}
+      - type: trace_parser
+        trace_id: {parse_from: attributes.trace_id}
+        span_id: {parse_from: attributes.span_id}
+        on_error: send_quiet
+      - type: move
+        from: attributes.service
+        to: resource["service.name"]
+
+processors:
+  batch: {timeout: 500ms}
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls: {insecure: true}
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+service:
+  telemetry:
+    logs: {level: warn}
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/jaeger]
+    logs:
+      receivers: [filelog]
+      processors: [batch]
+      exporters: [otlphttp/loki]

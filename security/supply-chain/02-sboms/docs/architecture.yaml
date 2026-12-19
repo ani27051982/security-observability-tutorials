@@ -1,0 +1,31 @@
+# Diagram for the SBOM lesson. Author: Animesh Kumar Dubey
+title: SBOMs from three generators, compared and diffed
+subtitle: same software, different answers; purls are the only common key
+columns:
+  - name: Software
+    color: gray
+    boxes:
+      - {id: lock, title: orders-py v1 / v2 lock, lines: [14 and 17 pinned packages]}
+      - {id: direct, title: orders-py direct pins, lines: [2 packages]}
+      - {id: jar, title: Spring Boot jar, lines: [42 jars in BOOT-INF/lib]}
+  - name: Generators
+    color: amber
+    boxes:
+      - {id: syft, title: Syft 1.58, lines: ["dir:, file:, docker:"]}
+      - {id: cdxpy, title: cyclonedx-py 9, lines: [requirements files]}
+      - {id: mvn, title: cyclonedx-maven-plugin 2.9.3, lines: [Maven resolution, embedded in the jar]}
+  - name: supplychain_sbom
+    color: blue
+    boxes:
+      - {id: cmp, title: compare, lines: [lock 14 = 14, jar 31 exact matches of 49]}
+      - {id: diff, title: diff v1 -> v2, lines: [+3 packages, uvicorn 0.57.0 -> 0.58.0]}
+arrows:
+  - {from: lock, to: syft}
+  - {from: lock, to: cdxpy}
+  - {from: jar, to: mvn}
+  - {from: syft, to: cmp}
+  - {from: cdxpy, to: cmp}
+  - {from: mvn, to: cmp}
+  - {from: syft, to: diff}
+notes:
+  - Syft guesses groupIds for jars without pom.properties; Maven lists starters that ship no code.

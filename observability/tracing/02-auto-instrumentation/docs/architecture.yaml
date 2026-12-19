@@ -1,0 +1,61 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'Auto-instrumentation: the agent adds the spans, the Collector removes the secrets'
+subtitle: opentelemetry-instrument (Python) and opentelemetry-javaagent 2.34.0 (Java), no tracing code in the app
+columns:
+- name: Process under the agent
+  color: blue
+  boxes:
+  - id: orders
+    title: GET /orders/{id}
+    lines:
+    - SERVER (FastAPI / Tomcat)
+  - id: client
+    title: GET
+    lines:
+    - CLIENT (httpx / RestClient)
+  - id: inv
+    title: GET /inventory/{sku}
+    lines:
+    - SERVER
+- name: What the agent captures
+  color: amber
+  boxes:
+  - id: noise
+    title: send/receive spans
+    lines:
+    - 4 of 7 spans by default
+  - id: leak
+    title: captured headers, url.query
+    lines:
+    - Bearer token, ?token=
+- name: Collector
+  color: teal
+  boxes:
+  - id: transform
+    title: transform/redact-query
+    lines:
+    - token=REDACTED
+    - delete authorization
+  - id: store
+    title: file exporter
+    lines:
+    - what a backend would store
+arrows:
+- from: orders
+  to: client
+  label: calls
+- from: client
+  to: inv
+  label: traceparent
+- from: inv
+  to: leak
+  label: OTLP
+- from: leak
+  to: transform
+  label: OTLP/HTTP
+- from: transform
+  to: store
+  label: clean spans
+notes:
+- 'Tuned: OTEL_SEMCONV_STABILITY_OPT_IN=http, OTEL_PYTHON_ASGI_EXCLUDE_SPANS=receive,send, SANITIZE_FIELDS.'

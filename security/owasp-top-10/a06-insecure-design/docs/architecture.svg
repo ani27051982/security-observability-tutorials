@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="689" viewBox="0 0 1490 689" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1490" height="689" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A06 Insecure Design, the same shop twice</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">five abuse cases; the fix puts each business rule where it cannot be skipped</text>
+<rect x="40.0" y="99.0" width="300.0" height="507.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker (one script)</text>
+<rect x="410.0" y="99.0" width="300.0" height="507.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable shop</text>
+<rect x="780.0" y="99.0" width="300.0" height="507.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed shop</text>
+<rect x="1150.0" y="99.0" width="300.0" height="507.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="1162.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Database</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Negative values</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">quantity -5</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">amount -50000</text>
+<rect x="65.0" y="265.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Coupon replay</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">WELCOME20 on every order</text>
+<rect x="65.0" y="368.0" width="250.0" height="99.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="396.9" font-size="16" font-weight="bold" fill="#1d2430">Burst of 10</text>
+<text x="83.0" y="418.9" font-size="16" font-weight="bold" fill="#1d2430">withdrawals</text>
+<text x="83.0" y="444.1" font-size="13" fill="#4a5565">4000 each from a 10000 wallet</text>
+<rect x="65.0" y="493.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="521.9" font-size="16" font-weight="bold" fill="#1d2430">Skip a workflow step</text>
+<text x="83.0" y="547.1" font-size="13" fill="#4a5565">ship an unpaid order</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Any integer accepted</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">total -7500 credits the wallet</text>
+<rect x="435.0" y="246.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">read, check, await,</text>
+<text x="453.0" y="296.9" font-size="16" font-weight="bold" fill="#1d2430">write</text>
+<text x="453.0" y="322.1" font-size="13" fill="#4a5565">all 10 read 10000</text>
+<text x="453.0" y="341.1" font-size="13" fill="#4a5565">40000 paid out</text>
+<rect x="435.0" y="390.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="418.9" font-size="16" font-weight="bold" fill="#1d2430">Endpoints, no state</text>
+<text x="453.0" y="440.9" font-size="16" font-weight="bold" fill="#1d2430">machine</text>
+<text x="453.0" y="466.1" font-size="13" fill="#4a5565">coupon never recorded</text>
+<text x="453.0" y="485.1" font-size="13" fill="#4a5565">ship ignores status</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Request types</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">quantity 1..10, amount &gt; 0</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">else 422</text>
+<rect x="805.0" y="265.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">One conditional</text>
+<text x="823.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">UPDATE</text>
+<text x="823.0" y="341.1" font-size="13" fill="#4a5565">WHERE balance &gt;= :amount</text>
+<text x="823.0" y="360.1" font-size="13" fill="#4a5565">AND day total &lt;= 5000</text>
+<rect x="805.0" y="409.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="437.9" font-size="16" font-weight="bold" fill="#1d2430">Compare-and-set</text>
+<text x="823.0" y="463.1" font-size="13" fill="#4a5565">created -&gt; paid -&gt; shipped</text>
+<text x="823.0" y="482.1" font-size="13" fill="#4a5565">else 409</text>
+<rect x="1175.0" y="143.0" width="250.0" height="134.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="1193.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">SQLite / H2</text>
+<text x="1193.0" y="197.1" font-size="13" fill="#4a5565">CHECK (balance &gt;= 0)</text>
+<text x="1193.0" y="216.1" font-size="13" fill="#4a5565">PRIMARY KEY (owner, coupon)</text>
+<text x="1193.0" y="235.1" font-size="13" fill="#4a5565">CHECK (total &gt; 0)</text>
+<text x="1193.0" y="254.1" font-size="13" fill="#4a5565">same SQL on PostgreSQL</text>
+<polyline points="315.0,191.0 375.0,191.0 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<polyline points="315.0,303.5 375.0,303.5 375.0,449.0 435.0,449.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,449.0 425.0,454.0 425.0,444.0" fill="#3d4756"/>
+<polyline points="315.0,417.5 375.0,417.5 375.0,305.0 435.0,305.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,305.0 425.0,310.0 425.0,300.0" fill="#3d4756"/>
+<polyline points="315.0,531.5 375.0,531.5 375.0,449.0 435.0,449.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,449.0 425.0,454.0 425.0,444.0" fill="#3d4756"/>
+<polyline points="1055.0,191.0 1115.0,191.0 1115.0,210.0 1175.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,210.0 1165.0,215.0 1165.0,205.0" fill="#3d4756"/>
+<polyline points="1055.0,324.0 1115.0,324.0 1115.0,210.0 1175.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,210.0 1165.0,215.0 1165.0,205.0" fill="#3d4756"/>
+<rect x="1057.0" y="300.0" width="102.7" height="20" fill="white"/>
+<text x="1061.0" y="313.2" font-size="12" fill="#4a5565">rowcount 0 or 1</text>
+<polyline points="1055.0,457.0 1115.0,457.0 1115.0,210.0 1175.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,210.0 1165.0,215.0 1165.0,205.0" fill="#3d4756"/>
+<text x="40.0" y="644.0" font-size="15" fill="#4a5565">- Measured by tests/regression: the burst pays out 40000 cents on vulnerable/ and 4000 on fixed/.</text>
+</svg>

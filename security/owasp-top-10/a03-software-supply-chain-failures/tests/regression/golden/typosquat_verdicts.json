@@ -1,0 +1,14 @@
+{
+  "acme-biling-utils": "acme-billing-utils",
+  "acme-billing-util": "acme-billing-utils",
+  "acme-billing-utils": null,
+  "acme_billing_utils": null,
+  "acmebillingutils": "acme-billing-utils",
+  "django": null,
+  "python-requests": null,
+  "reqeusts": "requests",
+  "request": "requests",
+  "requests": null,
+  "requestss": "requests",
+  "urllib3": null
+}

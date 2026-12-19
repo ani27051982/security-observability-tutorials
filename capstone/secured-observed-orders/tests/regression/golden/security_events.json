@@ -1,0 +1,12 @@
+{
+  "abuse.locked": 2,
+  "abuse.rate_limited": 12,
+  "auth.token_rejected (alg_not_allowed)": 2,
+  "auth.token_rejected (bad_signature)": 2,
+  "auth.token_rejected (malformed)": 4,
+  "auth.token_rejected (missing)": 1,
+  "auth.token_rejected (unknown_kid)": 1,
+  "authz.idor_attempt": 10,
+  "input.injection_attempt": 6,
+  "input.suspicious_content": 1
+}

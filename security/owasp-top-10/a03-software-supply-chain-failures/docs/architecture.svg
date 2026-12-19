@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="681" viewBox="0 0 1120 681" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="681" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A03:2025 Software Supply Chain Failures: where your build gets its code</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">the attacker publishes acme-billing-utils 99.0.0 publicly; pip --extra-index-url installs it, a hash-pinned lock does not</text>
+<rect x="40.0" y="99.0" width="300.0" height="499.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Sources</text>
+<rect x="410.0" y="99.0" width="300.0" height="499.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable build and service</text>
+<rect x="780.0" y="99.0" width="300.0" height="499.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed build and service</text>
+<rect x="65.0" y="143.0" width="250.0" height="134.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">public index</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">acme-billing-utils 99.0.0</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">(attacker)</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">reqeusts 2.32.3 (typosquat)</text>
+<text x="83.0" y="254.1" font-size="13" fill="#4a5565">requests 2.32.3</text>
+<rect x="65.0" y="303.0" width="250.0" height="115.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="331.9" font-size="16" font-weight="bold" fill="#1d2430">internal index</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">acme-billing-utils 1.0.0</text>
+<text x="83.0" y="376.1" font-size="13" fill="#4a5565">acme-auth-client 2.1.0</text>
+<text x="83.0" y="395.1" font-size="13" fill="#4a5565">(tampered on the mirror)</text>
+<rect x="65.0" y="444.0" width="250.0" height="115.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="472.9" font-size="16" font-weight="bold" fill="#1d2430">plugin uploads</text>
+<text x="83.0" y="498.1" font-size="13" fill="#4a5565">unsigned</text>
+<text x="83.0" y="517.1" font-size="13" fill="#4a5565">signed by the attacker's key</text>
+<text x="83.0" y="536.1" font-size="13" fill="#4a5565">signed old 1.4.0 (rollback)</text>
+<rect x="435.0" y="143.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">highest version on any</text>
+<text x="453.0" y="193.9" font-size="16" font-weight="bold" fill="#1d2430">index</text>
+<text x="453.0" y="219.1" font-size="13" fill="#4a5565">= pip --extra-index-url</text>
+<text x="453.0" y="238.1" font-size="13" fill="#4a5565">no hash, any name</text>
+<rect x="435.0" y="287.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">checksum sent with</text>
+<text x="453.0" y="337.9" font-size="16" font-weight="bold" fill="#1d2430">the upload</text>
+<text x="453.0" y="363.1" font-size="13" fill="#4a5565">signature ignored</text>
+<text x="453.0" y="382.1" font-size="13" fill="#4a5565">no version check</text>
+<rect x="435.0" y="431.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="459.9" font-size="16" font-weight="bold" fill="#1d2430">6 of 6 attacks succeed</text>
+<text x="453.0" y="485.1" font-size="13" fill="#4a5565">99.0.0 runs its code at import</text>
+<text x="453.0" y="504.1" font-size="13" fill="#4a5565">backdoored mirror build</text>
+<text x="453.0" y="523.1" font-size="13" fill="#4a5565">accepted</text>
+<rect x="805.0" y="143.0" width="250.0" height="134.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">route + lock + hash</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">acme-* only from internal</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">name, version, sha256 from the</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">lock</text>
+<text x="823.0" y="254.1" font-size="13" fill="#4a5565">near-miss names = typosquat</text>
+<rect x="805.0" y="303.0" width="250.0" height="137.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="331.9" font-size="16" font-weight="bold" fill="#1d2430">Ed25519 over {name,</text>
+<text x="823.0" y="353.9" font-size="16" font-weight="bold" fill="#1d2430">version, sha256}</text>
+<text x="823.0" y="379.1" font-size="13" fill="#4a5565">digest computed here</text>
+<text x="823.0" y="398.1" font-size="13" fill="#4a5565">trusted key ids only</text>
+<text x="823.0" y="417.1" font-size="13" fill="#4a5565">newer versions only</text>
+<rect x="805.0" y="466.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="494.9" font-size="16" font-weight="bold" fill="#1d2430">0 of 6 attacks succeed</text>
+<text x="823.0" y="520.1" font-size="13" fill="#4a5565">422 with a reason code</text>
+<text x="823.0" y="539.1" font-size="13" fill="#4a5565">security_event per refusal</text>
+<polyline points="315.0,210.0 375.0,210.0 375.0,202.0 435.0,202.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,202.0 425.0,207.0 425.0,197.0" fill="#3d4756"/>
+<rect x="317.0" y="186.0" width="77.0" height="20" fill="white"/>
+<text x="321.0" y="199.2" font-size="12" fill="#4a5565">99.0.0 wins</text>
+<polyline points="315.0,501.5 375.0,501.5 375.0,346.0 435.0,346.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,346.0 425.0,351.0 425.0,341.0" fill="#3d4756"/>
+<polyline points="560.0,405.0 560.0,431.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,431.0 555.0,421.0 565.0,421.0" fill="#3d4756"/>
+<polyline points="930.0,277.0 930.0,303.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,303.0 925.0,293.0 935.0,293.0" fill="#3d4756"/>
+<polyline points="930.0,440.0 930.0,466.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,466.0 925.0,456.0 935.0,456.0" fill="#3d4756"/>
+<text x="40.0" y="636.0" font-size="15" fill="#4a5565">- The integration test repeats the dependency confusion with the real pip against two local PEP 503 indexes.</text>
+</svg>

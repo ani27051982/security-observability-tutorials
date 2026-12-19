@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="724" viewBox="0 0 1120 724" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="724" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Which OAuth 2.1 grant fits which client, proven against Keycloak</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">three grants remain; implicit and password are refused unless a client is configured the 2015 way</text>
+<rect x="40.0" y="99.0" width="300.0" height="542.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Clients</text>
+<rect x="410.0" y="99.0" width="300.0" height="542.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Keycloak 26.8.3</text>
+<rect x="780.0" y="99.0" width="300.0" height="542.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Outcome</text>
+<rect x="65.0" y="143.0" width="250.0" height="99.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Browser app</text>
+<text x="83.0" y="193.9" font-size="16" font-weight="bold" fill="#1d2430">(flows-web)</text>
+<text x="83.0" y="219.1" font-size="13" fill="#4a5565">public, PKCE S256 required</text>
+<rect x="65.0" y="268.0" width="250.0" height="99.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="296.9" font-size="16" font-weight="bold" fill="#1d2430">Batch job</text>
+<text x="83.0" y="318.9" font-size="16" font-weight="bold" fill="#1d2430">(flows-service)</text>
+<text x="83.0" y="344.1" font-size="13" fill="#4a5565">confidential, no user</text>
+<rect x="65.0" y="393.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="421.9" font-size="16" font-weight="bold" fill="#1d2430">Smart TV (flows-tv)</text>
+<text x="83.0" y="447.1" font-size="13" fill="#4a5565">no browser on the device</text>
+<rect x="65.0" y="496.0" width="250.0" height="99.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="524.9" font-size="16" font-weight="bold" fill="#1d2430">Legacy app</text>
+<text x="83.0" y="546.9" font-size="16" font-weight="bold" fill="#1d2430">(flows-legacy)</text>
+<text x="83.0" y="572.1" font-size="13" fill="#4a5565">implicit + password on</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/auth</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">code + S256 challenge</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">no PKCE: invalid_request</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">/token</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">client_credentials</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">password: unauthorized_client</text>
+<rect x="435.0" y="387.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">/auth/device</text>
+<text x="453.0" y="441.1" font-size="13" fill="#4a5565">user_code XXXX-XXXX</text>
+<text x="453.0" y="460.1" font-size="13" fill="#4a5565">interval 5 s, 600 s</text>
+<rect x="435.0" y="509.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="537.9" font-size="16" font-weight="bold" fill="#1d2430">Implicit (legacy only)</text>
+<text x="453.0" y="563.1" font-size="13" fill="#4a5565">token in the URL fragment</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">User tokens</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">access, ID and refresh token</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">for alice</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Service token</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">no refresh token:</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">just ask again</text>
+<rect x="805.0" y="387.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">Device poller</text>
+<text x="823.0" y="441.1" font-size="13" fill="#4a5565">pending, slow_down (+5 s)</text>
+<text x="823.0" y="460.1" font-size="13" fill="#4a5565">then tokens, code single use</text>
+<rect x="805.0" y="509.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="537.9" font-size="16" font-weight="bold" fill="#1d2430">Refused</text>
+<text x="823.0" y="563.1" font-size="13" fill="#4a5565">implicit and password</text>
+<text x="823.0" y="582.1" font-size="13" fill="#4a5565">on every OAuth 2.1 client</text>
+<polyline points="315.0,192.5 375.0,192.5 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="168.5" width="77.6" height="20" fill="white"/>
+<text x="321.0" y="181.7" font-size="12" fill="#4a5565">code+S256</text>
+<polyline points="315.0,317.5 375.0,317.5 375.0,313.0 435.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,313.0 425.0,318.0 425.0,308.0" fill="#3d4756"/>
+<rect x="317.0" y="293.5" width="45.0" height="20" fill="white"/>
+<text x="321.0" y="306.7" font-size="12" fill="#4a5565">secret</text>
+<polyline points="315.0,431.5 375.0,431.5 375.0,435.0 435.0,435.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,435.0 425.0,440.0 425.0,430.0" fill="#3d4756"/>
+<rect x="317.0" y="407.5" width="47.4" height="20" fill="white"/>
+<text x="321.0" y="420.7" font-size="12" fill="#4a5565">device</text>
+<polyline points="315.0,545.5 375.0,545.5 375.0,547.5 435.0,547.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,547.5 425.0,552.5 425.0,542.5" fill="#3d4756"/>
+<rect x="317.0" y="521.5" width="41.6" height="20" fill="white"/>
+<text x="321.0" y="534.7" font-size="12" fill="#4a5565">token</text>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
+<polyline points="685.0,435.0 805.0,435.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,435.0 795.0,440.0 795.0,430.0" fill="#3d4756"/>
+<polyline points="685.0,547.5 745.0,547.5 745.0,557.0 805.0,557.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,557.0 795.0,562.0 795.0,552.0" fill="#3d4756"/>
+<rect x="687.0" y="523.5" width="39.3" height="20" fill="white"/>
+<text x="691.0" y="536.7" font-size="12" fill="#4a5565">leaks</text>
+<text x="40.0" y="679.0" font-size="15" fill="#4a5565">- tests/integration runs every arrow against Keycloak; tests/unit and the golden file hold the decision table.</text>
+</svg>

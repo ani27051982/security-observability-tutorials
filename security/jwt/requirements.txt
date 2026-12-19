@@ -1,0 +1,4 @@
+# Extra Python packages for the JWT lessons, pinned. joserfc is already installed with Authlib (pinned in
+# requirements-lessons.txt); it is pinned here because lesson 04 imports it directly. Author: Animesh Kumar Dubey
+joserfc==1.8.0
+redis==8.2.1

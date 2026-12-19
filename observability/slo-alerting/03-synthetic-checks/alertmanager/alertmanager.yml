@@ -1,0 +1,49 @@
+# Alertmanager routing for the synthetic checks: pages go to the owning team's pager, tickets to
+# the ticket queue, and a dead prober silences the alerts it can no longer evaluate.
+# Receivers are webhooks on 127.0.0.1:9095 (the integration test listens there, on a free port).
+# Author: Animesh Kumar Dubey
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: catch-all-tickets          # anything no route below matches still reaches a human
+  group_by: [alertname, check]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: [team="observability", severity="page"]
+      receiver: observability-pager
+    - matchers: [team="orders", severity="page"]
+      receiver: orders-pager
+      group_wait: 0s                   # a user-facing failure pages without waiting for company
+      routes:
+        # A failing check also goes to the incident channel: continue: true lets one alert reach two receivers.
+        - matchers: [alertname="SyntheticCheckFailing"]
+          receiver: orders-pager
+          continue: true
+        - matchers: [alertname="SyntheticCheckFailing"]
+          receiver: incident-channel
+    - matchers: [severity="ticket"]
+      receiver: orders-tickets
+
+inhibit_rules:
+  # The prober is down: every synthetic alert is stale, and the observability page says why.
+  - source_matchers: [alertname="ProberDown"]
+    target_matchers: [alertname=~"Synthetic.*"]
+  # A check that fails outright does not also need a "slow" ticket.
+  - source_matchers: [alertname="SyntheticCheckFailing"]
+    target_matchers: [alertname="SyntheticCheckSlow"]
+    equal: [check]
+
+receivers:
+  - name: orders-pager
+    webhook_configs: [{url: "http://127.0.0.1:9095/orders-pager", send_resolved: true}]
+  - name: incident-channel
+    webhook_configs: [{url: "http://127.0.0.1:9095/incident-channel"}]
+  - name: observability-pager
+    webhook_configs: [{url: "http://127.0.0.1:9095/observability-pager", send_resolved: true}]
+  - name: orders-tickets
+    webhook_configs: [{url: "http://127.0.0.1:9095/orders-tickets"}]
+  - name: catch-all-tickets
+    webhook_configs: [{url: "http://127.0.0.1:9095/catch-all-tickets"}]

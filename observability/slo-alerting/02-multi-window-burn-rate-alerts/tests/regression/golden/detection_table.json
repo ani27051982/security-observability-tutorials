@@ -1,0 +1,98 @@
+[
+  {
+    "ErrorBudgetFastBurn": null,
+    "ErrorBudgetSlowBurn": null,
+    "budget_gone_in_hours": 720.0,
+    "burn_rate": 1
+  },
+  {
+    "ErrorBudgetFastBurn": null,
+    "ErrorBudgetSlowBurn": null,
+    "budget_gone_in_hours": 360.0,
+    "burn_rate": 2
+  },
+  {
+    "ErrorBudgetFastBurn": null,
+    "ErrorBudgetSlowBurn": null,
+    "budget_gone_in_hours": 144.0,
+    "burn_rate": 5
+  },
+  {
+    "ErrorBudgetFastBurn": null,
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 5.22,
+      "minutes": 347
+    },
+    "budget_gone_in_hours": 110.8,
+    "burn_rate": 6.5
+  },
+  {
+    "ErrorBudgetFastBurn": null,
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 5.32,
+      "minutes": 230
+    },
+    "budget_gone_in_hours": 72.0,
+    "burn_rate": 10
+  },
+  {
+    "ErrorBudgetFastBurn": {
+      "budget_spent_pct": 2.08,
+      "minutes": 60
+    },
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 5.49,
+      "minutes": 158
+    },
+    "budget_gone_in_hours": 48.0,
+    "burn_rate": 15
+  },
+  {
+    "ErrorBudgetFastBurn": {
+      "budget_spent_pct": 2.13,
+      "minutes": 46
+    },
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 5.65,
+      "minutes": 122
+    },
+    "budget_gone_in_hours": 36.0,
+    "burn_rate": 20
+  },
+  {
+    "ErrorBudgetFastBurn": {
+      "budget_spent_pct": 2.31,
+      "minutes": 20
+    },
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 6.71,
+      "minutes": 58
+    },
+    "budget_gone_in_hours": 14.4,
+    "burn_rate": 50
+  },
+  {
+    "ErrorBudgetFastBurn": {
+      "budget_spent_pct": 2.55,
+      "minutes": 11
+    },
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 8.56,
+      "minutes": 37
+    },
+    "budget_gone_in_hours": 7.2,
+    "burn_rate": 100
+  },
+  {
+    "ErrorBudgetFastBurn": {
+      "budget_spent_pct": 6.94,
+      "minutes": 3
+    },
+    "ErrorBudgetSlowBurn": {
+      "budget_spent_pct": 41.67,
+      "minutes": 18
+    },
+    "budget_gone_in_hours": 0.7,
+    "burn_rate": 1000
+  }
+]

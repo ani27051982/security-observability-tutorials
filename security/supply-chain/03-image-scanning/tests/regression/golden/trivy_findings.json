@@ -1,0 +1,33 @@
+{
+  "blocking_at_high": 8,
+  "blocking_with_committed_acceptances": [],
+  "blocking_without_acceptances": [
+    "CVE-2020-14343"
+  ],
+  "counts": {
+    "CRITICAL": 1,
+    "HIGH": 8,
+    "MEDIUM": 10
+  },
+  "findings": [
+    "HIGH     CVE-2018-18074       requests 2.19.1 -> 2.20.0",
+    "MEDIUM   CVE-2018-25091       urllib3 1.24.1 -> 1.24.2",
+    "MEDIUM   CVE-2019-11236       urllib3 1.24.1 -> 1.24.3",
+    "HIGH     CVE-2019-11324       urllib3 1.24.1 -> 1.24.2",
+    "CRITICAL CVE-2020-14343       PyYAML 5.3.1 -> 5.4",
+    "MEDIUM   CVE-2020-26137       urllib3 1.24.1 -> 1.25.9",
+    "MEDIUM   CVE-2023-32681       requests 2.19.1 -> 2.31.0",
+    "HIGH     CVE-2023-43804       urllib3 1.24.1 -> 2.0.6, 1.26.17",
+    "MEDIUM   CVE-2023-45803       urllib3 1.24.1 -> 2.0.7, 1.26.18",
+    "MEDIUM   CVE-2024-35195       requests 2.19.1 -> 2.32.0",
+    "MEDIUM   CVE-2024-37891       urllib3 1.24.1 -> 1.26.19, 2.2.2",
+    "MEDIUM   CVE-2024-47081       requests 2.19.1 -> 2.32.4",
+    "MEDIUM   CVE-2025-50181       urllib3 1.24.1 -> 2.5.0",
+    "HIGH     CVE-2025-66418       urllib3 1.24.1 -> 2.6.0",
+    "HIGH     CVE-2025-66471       urllib3 1.24.1 -> 2.6.0",
+    "HIGH     CVE-2026-21441       urllib3 1.24.1 -> 2.6.3",
+    "MEDIUM   CVE-2026-25645       requests 2.19.1 -> 2.33.0",
+    "HIGH     CVE-2026-44431       urllib3 1.24.1 -> 2.7.0",
+    "HIGH     CVE-2026-97689       urllib3 1.24.1 -> 2.8.0"
+  ]
+}

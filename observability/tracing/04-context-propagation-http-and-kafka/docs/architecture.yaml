@@ -1,0 +1,56 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Context across HTTP and Kafka, and where to stop trusting it
+subtitle: traceparent + baggage in HTTP headers and Kafka record headers; the edge starts a new trace
+columns:
+- name: Public client
+  color: red
+  boxes:
+  - id: attacker
+    title: Client headers
+    lines:
+    - 'traceparent: its trace id, -01'
+    - 'baggage: tenant=acme-admin'
+- name: orders (edge)
+  color: blue
+  boxes:
+  - id: edge
+    title: POST /orders
+    lines:
+    - new root + link to caller
+    - drop baggage, set tenant
+    - from authentication
+  - id: publish
+    title: orders.created publish
+    lines:
+    - PRODUCER
+- name: Downstream
+  color: green
+  boxes:
+  - id: payments
+    title: POST /payments/charge
+    lines:
+    - SERVER, remote parent
+  - id: kafka
+    title: apache/kafka 4.4.0
+    lines:
+    - 'headers: traceparent, baggage'
+  - id: consume
+    title: orders.created process
+    lines:
+    - CONSUMER, remote parent
+arrows:
+- from: attacker
+  to: edge
+  label: untrusted
+- from: edge
+  to: payments
+  label: HTTP
+- from: publish
+  to: kafka
+  label: record
+- from: kafka
+  to: consume
+  label: poll
+notes:
+- Baggage goes only to internal hosts; a third-party API gets traceparent alone.

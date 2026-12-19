@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="686" viewBox="0 0 1120 686" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="686" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">One checkout, one trace: spans, kinds, resource, semantic conventions</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">hand-instrumented, exported over OTLP/HTTP to a Collector that writes OTLP/JSON</text>
+<rect x="40.0" y="99.0" width="300.0" height="504.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Client</text>
+<rect x="410.0" y="99.0" width="300.0" height="504.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">shop (Resource:</text>
+<rect x="780.0" y="99.0" width="300.0" height="504.0" rx="16" fill="#f5fcfc" stroke="#127a7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#127a7a">Pipeline</text>
+<rect x="65.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">HTTP client</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">POST /checkout</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">POST /checkout</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">SERVER, root span</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">http.route, status 4xx = UNSET</text>
+<rect x="435.0" y="265.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">inventory.reserve</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">INTERNAL</text>
+<rect x="435.0" y="368.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="396.9" font-size="16" font-weight="bold" fill="#1d2430">SELECT orders</text>
+<text x="453.0" y="422.1" font-size="13" fill="#4a5565">CLIENT, db.system.name</text>
+<text x="453.0" y="441.1" font-size="13" fill="#4a5565">db.query.text with $1</text>
+<rect x="435.0" y="490.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="518.9" font-size="16" font-weight="bold" fill="#1d2430">POST (payments)</text>
+<text x="453.0" y="544.1" font-size="13" fill="#4a5565">CLIENT, 4xx = ERROR</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">SDK span processor</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">resource sent once per batch</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">Collector</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">otlp receiver -&gt; batch -&gt; file</text>
+<polyline points="315.0,181.5 375.0,181.5 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="53.6" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">request</text>
+<polyline points="685.0,528.5 745.0,528.5 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<rect x="687.0" y="504.5" width="84.5" height="20" fill="white"/>
+<text x="691.0" y="517.7" font-size="12" fill="#4a5565">ended spans</text>
+<polyline points="930.0,220.0 930.0,246.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,246.0 925.0,236.0 935.0,236.0" fill="#3d4756"/>
+<rect x="934.0" y="223.0" width="73.5" height="20" fill="white"/>
+<text x="938.0" y="236.2" font-size="12" fill="#4a5565">OTLP/HTTP</text>
+<text x="40.0" y="641.0" font-size="15" fill="#4a5565">- Resource and scope cost about 300 bytes once per batch; each span about 141 bytes (golden otlp_sizes.json).</text>
+</svg>

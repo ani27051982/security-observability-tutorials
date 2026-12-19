@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="480" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Sessions or JWT</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">a 55-byte cookie that dies on logout, or a self-contained token that lives until exp</text>
+<rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Session</text>
+<rect x="410.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">JWT</text>
+<rect x="780.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Limits</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Cookie: sid=...</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">256 random bits, 55 bytes</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">HttpOnly, Secure, SameSite</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Session store</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">1 lookup, 0.2 us in memory</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">logout and ban: immediate</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Authorization: Bearer</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">372 B minimal, 2.6 KB with 60</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">permissions, 11.3 KB with 300</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Local verify</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">ES256 about 90 us</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">logout: works until exp</text>
+<rect x="805.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Header limits</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">cookie 4 KB</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">nginx and Tomcat 8 KB</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">Tomcat answers 400</text>
+<polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
+<rect x="194.0" y="242.0" width="47.8" height="20" fill="white"/>
+<text x="198.0" y="255.2" font-size="12" fill="#4a5565">lookup</text>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<rect x="564.0" y="242.0" width="64.5" height="20" fill="white"/>
+<text x="568.0" y="255.2" font-size="12" fill="#4a5565">signature</text>
+<polyline points="685.0,191.0 745.0,191.0 745.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="115.3" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">grows with claims</text>
+<text x="40.0" y="434.9" font-size="15" fill="#4a5565">- The decision table in decision.py is the README's table; tests check every row.</text>
+</svg>

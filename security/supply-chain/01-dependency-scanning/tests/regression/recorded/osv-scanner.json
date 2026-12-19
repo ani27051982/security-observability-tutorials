@@ -1,0 +1,7647 @@
+{
+ "results": [
+  {
+   "packages": [
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2020-11619",
+        "GHSA-27xj-rqx5-2255"
+       ],
+       "ids": [
+        "GHSA-27xj-rqx5-2255"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-25649",
+        "GHSA-288c-cq4h-88gq"
+       ],
+       "ids": [
+        "GHSA-288c-cq4h-88gq"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2020-8840",
+        "GHSA-4w82-r329-3q67"
+       ],
+       "ids": [
+        "GHSA-4w82-r329-3q67"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36518",
+        "GHSA-57j2-w4cx-62h2"
+       ],
+       "ids": [
+        "GHSA-57j2-w4cx-62h2"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2020-11112",
+        "GHSA-58pp-9c76-5625"
+       ],
+       "ids": [
+        "GHSA-58pp-9c76-5625"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "BIT-nifi-2021-20190",
+        "CVE-2021-20190",
+        "GHSA-5949-rw7g-wx7w"
+       ],
+       "ids": [
+        "GHSA-5949-rw7g-wx7w"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2026-59889",
+        "GHSA-5gvw-p9qm-jgwh"
+       ],
+       "ids": [
+        "GHSA-5gvw-p9qm-jgwh"
+       ],
+       "max_severity": "6.5"
+      },
+      {
+       "aliases": [
+        "CVE-2026-54515",
+        "GHSA-5jmj-h7xm-6q6v"
+       ],
+       "ids": [
+        "GHSA-5jmj-h7xm-6q6v"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2020-9546",
+        "GHSA-5p34-5m6p-p58g"
+       ],
+       "ids": [
+        "GHSA-5p34-5m6p-p58g"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-35728",
+        "GHSA-5r5r-6hpj-8gg9"
+       ],
+       "ids": [
+        "GHSA-5r5r-6hpj-8gg9"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-12086",
+        "GHSA-5ww9-j83m-q7qx"
+       ],
+       "ids": [
+        "GHSA-5ww9-j83m-q7qx"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2019-14379",
+        "GHSA-6fpp-rgj9-8rwc"
+       ],
+       "ids": [
+        "GHSA-6fpp-rgj9-8rwc"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-10969",
+        "GHSA-758m-v56v-grj4"
+       ],
+       "ids": [
+        "GHSA-758m-v56v-grj4"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "CVE-2019-16335",
+        "GHSA-85cw-hj65-qqv9"
+       ],
+       "ids": [
+        "GHSA-85cw-hj65-qqv9"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36182",
+        "GHSA-89qr-369f-5m5x"
+       ],
+       "ids": [
+        "GHSA-89qr-369f-5m5x"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36180",
+        "GHSA-8c4j-34r4-xr8g"
+       ],
+       "ids": [
+        "GHSA-8c4j-34r4-xr8g"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36185",
+        "GHSA-8w26-6f25-cm9x"
+       ],
+       "ids": [
+        "GHSA-8w26-6f25-cm9x"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-10672",
+        "GHSA-95cm-88f5-f2c7"
+       ],
+       "ids": [
+        "GHSA-95cm-88f5-f2c7"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36179",
+        "GHSA-9gph-22xh-8x98"
+       ],
+       "ids": [
+        "GHSA-9gph-22xh-8x98"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36183",
+        "GHSA-9m6f-7xcq-8vf8"
+       ],
+       "ids": [
+        "GHSA-9m6f-7xcq-8vf8"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-11113",
+        "GHSA-9vvp-fxw6-jcxr"
+       ],
+       "ids": [
+        "GHSA-9vvp-fxw6-jcxr"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-14062",
+        "GHSA-c265-37vj-cwcc"
+       ],
+       "ids": [
+        "GHSA-c265-37vj-cwcc"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-14061",
+        "GHSA-c2q3-4qrh-fm48"
+       ],
+       "ids": [
+        "GHSA-c2q3-4qrh-fm48"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-14892",
+        "GHSA-cf6r-3wgc-h863"
+       ],
+       "ids": [
+        "GHSA-cf6r-3wgc-h863"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2019-12814",
+        "GHSA-cmfg-87vq-g5g4"
+       ],
+       "ids": [
+        "GHSA-cmfg-87vq-g5g4"
+       ],
+       "max_severity": "5.9"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36181",
+        "GHSA-cvm9-fjm9-3572"
+       ],
+       "ids": [
+        "GHSA-cvm9-fjm9-3572"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2026-91777",
+        "GHSA-cxp5-3px4-pw24"
+       ],
+       "ids": [
+        "GHSA-cxp5-3px4-pw24"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2019-17267",
+        "GHSA-f3j5-rmmp-3fc5"
+       ],
+       "ids": [
+        "GHSA-f3j5-rmmp-3fc5"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36188",
+        "GHSA-f9xh-2qgp-cq57"
+       ],
+       "ids": [
+        "GHSA-f9xh-2qgp-cq57"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-16943",
+        "GHSA-fmmc-742q-jg75"
+       ],
+       "ids": [
+        "GHSA-fmmc-742q-jg75"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-10673",
+        "GHSA-fqwf-pjwf-7vqv"
+       ],
+       "ids": [
+        "GHSA-fqwf-pjwf-7vqv"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "CVE-2019-17531",
+        "GHSA-gjmw-vf9h-g25v"
+       ],
+       "ids": [
+        "GHSA-gjmw-vf9h-g25v"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2019-14439",
+        "GHSA-gwp4-hfv6-p7hw"
+       ],
+       "ids": [
+        "GHSA-gwp4-hfv6-p7hw"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2019-20330",
+        "GHSA-gww7-p5w4-wrfv"
+       ],
+       "ids": [
+        "GHSA-gww7-p5w4-wrfv"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-24616",
+        "GHSA-h3cw-g4mq-c5x2"
+       ],
+       "ids": [
+        "GHSA-h3cw-g4mq-c5x2"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-11620",
+        "GHSA-h4rc-386g-6m85"
+       ],
+       "ids": [
+        "GHSA-h4rc-386g-6m85"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-14540",
+        "GHSA-h822-r4r5-v8jg"
+       ],
+       "ids": [
+        "GHSA-h822-r4r5-v8jg"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2026-54514",
+        "GHSA-hgj6-7826-r7m5"
+       ],
+       "ids": [
+        "GHSA-hgj6-7826-r7m5"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2020-14060",
+        "GHSA-j823-4qch-3rgm"
+       ],
+       "ids": [
+        "GHSA-j823-4qch-3rgm"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2022-42003",
+        "GHSA-jjjh-jjxp-wpff"
+       ],
+       "ids": [
+        "GHSA-jjjh-jjxp-wpff"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36184",
+        "GHSA-m6x4-97wx-4q27"
+       ],
+       "ids": [
+        "GHSA-m6x4-97wx-4q27"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-14195",
+        "GHSA-mc6h-4qgp-37qh"
+       ],
+       "ids": [
+        "GHSA-mc6h-4qgp-37qh"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-12384",
+        "GHSA-mph4-vhrx-mv67"
+       ],
+       "ids": [
+        "GHSA-mph4-vhrx-mv67"
+       ],
+       "max_severity": "5.9"
+      },
+      {
+       "aliases": [
+        "CVE-2019-16942",
+        "GHSA-mx7p-6679-8g3q"
+       ],
+       "ids": [
+        "GHSA-mx7p-6679-8g3q"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-9548",
+        "GHSA-p43x-xfjf-5jhr"
+       ],
+       "ids": [
+        "GHSA-p43x-xfjf-5jhr"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-9547",
+        "GHSA-q93h-jc49-78gg"
+       ],
+       "ids": [
+        "GHSA-q93h-jc49-78gg"
+       ],
+       "max_severity": "9.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-24750",
+        "GHSA-qjw2-hr98-qgfh"
+       ],
+       "ids": [
+        "GHSA-qjw2-hr98-qgfh"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-14893",
+        "GHSA-qmqc-x3r4-6v39"
+       ],
+       "ids": [
+        "GHSA-qmqc-x3r4-6v39"
+       ],
+       "max_severity": ""
+      },
+      {
+       "aliases": [
+        "CVE-2020-35491",
+        "GHSA-r3gr-cxrf-hg25"
+       ],
+       "ids": [
+        "GHSA-r3gr-cxrf-hg25"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36187",
+        "GHSA-r695-7vr9-jgc2"
+       ],
+       "ids": [
+        "GHSA-r695-7vr9-jgc2"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-10968",
+        "GHSA-rf6r-2c4q-2vwg"
+       ],
+       "ids": [
+        "GHSA-rf6r-2c4q-2vwg"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "CVE-2022-42004",
+        "GHSA-rgv9-q543-rqg4"
+       ],
+       "ids": [
+        "GHSA-rgv9-q543-rqg4"
+       ],
+       "max_severity": "8.2"
+      },
+      {
+       "aliases": [
+        "CVE-2020-10650",
+        "GHSA-rpr3-cw39-3pxh"
+       ],
+       "ids": [
+        "GHSA-rpr3-cw39-3pxh"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-11111",
+        "GHSA-v3xw-c963-f5hc"
+       ],
+       "ids": [
+        "GHSA-v3xw-c963-f5hc"
+       ],
+       "max_severity": "8.8"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36186",
+        "GHSA-v585-23hc-c647"
+       ],
+       "ids": [
+        "GHSA-v585-23hc-c647"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2020-36189",
+        "GHSA-vfqx-33qm-g869"
+       ],
+       "ids": [
+        "GHSA-vfqx-33qm-g869"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2026-77310",
+        "GHSA-vvgp-rfg2-7rr6"
+       ],
+       "ids": [
+        "GHSA-vvgp-rfg2-7rr6"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2020-35490",
+        "GHSA-wh8g-3j2c-rqj5"
+       ],
+       "ids": [
+        "GHSA-wh8g-3j2c-rqj5"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2026-19032",
+        "GHSA-wjgm-6hv5-3cvf"
+       ],
+       "ids": [
+        "GHSA-wjgm-6hv5-3cvf"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2026-91776",
+        "GHSA-wv8q-qhhj-9h54"
+       ],
+       "ids": [
+        "GHSA-wv8q-qhhj-9h54"
+       ],
+       "max_severity": "7.5"
+      }
+     ],
+     "package": {
+      "ecosystem": "Maven",
+      "name": "com.fasterxml.jackson.core:jackson-databind",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.9.8",
+      "version": "2.9.8"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-11619"
+       ],
+       "id": "GHSA-27xj-rqx5-2255"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.6.0"
+            },
+            {
+             "fixed": "2.6.7.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0.0"
+            },
+            {
+             "fixed": "2.9.10.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.10.0.0"
+            },
+            {
+             "fixed": "2.10.5.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-25649"
+       ],
+       "id": "GHSA-288c-cq4h-88gq"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.7.9.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-8840"
+       ],
+       "id": "GHSA-4w82-r329-3q67"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.13.2.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.12.6.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36518"
+       ],
+       "id": "GHSA-57j2-w4cx-62h2"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-11112"
+       ],
+       "id": "GHSA-58pp-9c76-5625"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "BIT-nifi-2021-20190",
+        "CVE-2021-20190"
+       ],
+       "id": "GHSA-5949-rw7g-wx7w"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0"
+            },
+            {
+             "fixed": "3.1.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0-RC1"
+            },
+            {
+             "fixed": "2.18.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.22.0"
+            },
+            {
+             "fixed": "2.22.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.2.0"
+            },
+            {
+             "fixed": "3.2.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-59889"
+       ],
+       "id": "GHSA-5gvw-p9qm-jgwh"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.1.0"
+            },
+            {
+             "fixed": "3.1.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.1.0"
+            },
+            {
+             "fixed": "3.1.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.18.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.22.0"
+            },
+            {
+             "fixed": "2.22.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-54515"
+       ],
+       "id": "GHSA-5jmj-h7xm-6q6v"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-9546"
+       ],
+       "id": "GHSA-5p34-5m6p-p58g"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-35728"
+       ],
+       "id": "GHSA-5r5r-6hpj-8gg9"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.7.9.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-12086"
+       ],
+       "id": "GHSA-5ww9-j83m-q7qx"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.7.9.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-14379"
+       ],
+       "id": "GHSA-6fpp-rgj9-8rwc"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-10969"
+       ],
+       "id": "GHSA-758m-v56v-grj4"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-16335"
+       ],
+       "id": "GHSA-85cw-hj65-qqv9"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36182"
+       ],
+       "id": "GHSA-89qr-369f-5m5x"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36180"
+       ],
+       "id": "GHSA-8c4j-34r4-xr8g"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36185"
+       ],
+       "id": "GHSA-8w26-6f25-cm9x"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-10672"
+       ],
+       "id": "GHSA-95cm-88f5-f2c7"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36179"
+       ],
+       "id": "GHSA-9gph-22xh-8x98"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.00"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36183"
+       ],
+       "id": "GHSA-9m6f-7xcq-8vf8"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-11113"
+       ],
+       "id": "GHSA-9vvp-fxw6-jcxr"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-14062"
+       ],
+       "id": "GHSA-c265-37vj-cwcc"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-14061"
+       ],
+       "id": "GHSA-c2q3-4qrh-fm48"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-14892"
+       ],
+       "id": "GHSA-cf6r-3wgc-h863"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.9.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.7.9.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-12814"
+       ],
+       "id": "GHSA-cmfg-87vq-g5g4"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36181"
+       ],
+       "id": "GHSA-cvm9-fjm9-3572"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0"
+            },
+            {
+             "fixed": "3.1.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.2.0"
+            },
+            {
+             "fixed": "3.2.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.5.0"
+            },
+            {
+             "fixed": "2.18.11"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.22.0"
+            },
+            {
+             "fixed": "2.22.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-91777"
+       ],
+       "id": "GHSA-cxp5-3px4-pw24"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-17267"
+       ],
+       "id": "GHSA-f3j5-rmmp-3fc5"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36188"
+       ],
+       "id": "GHSA-f9xh-2qgp-cq57"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-16943"
+       ],
+       "id": "GHSA-fmmc-742q-jg75"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-10673"
+       ],
+       "id": "GHSA-fqwf-pjwf-7vqv"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-17531"
+       ],
+       "id": "GHSA-gjmw-vf9h-g25v"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.7.9.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-14439"
+       ],
+       "id": "GHSA-gwp4-hfv6-p7hw"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.7.9.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-20330"
+       ],
+       "id": "GHSA-gww7-p5w4-wrfv"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-24616"
+       ],
+       "id": "GHSA-h3cw-g4mq-c5x2"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-11620"
+       ],
+       "id": "GHSA-h4rc-386g-6m85"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-14540"
+       ],
+       "id": "GHSA-h822-r4r5-v8jg"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.18.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0"
+            },
+            {
+             "fixed": "3.1.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-54514"
+       ],
+       "id": "GHSA-hgj6-7826-r7m5"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-14060"
+       ],
+       "id": "GHSA-j823-4qch-3rgm"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4.0-rc1"
+            },
+            {
+             "fixed": "2.12.7.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.13.4.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2022-42003"
+       ],
+       "id": "GHSA-jjjh-jjxp-wpff"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36184"
+       ],
+       "id": "GHSA-m6x4-97wx-4q27"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-14195"
+       ],
+       "id": "GHSA-mc6h-4qgp-37qh"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.9.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.7.9.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-12384"
+       ],
+       "id": "GHSA-mph4-vhrx-mv67"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.8.11.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.6.7.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-16942"
+       ],
+       "id": "GHSA-mx7p-6679-8g3q"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.7.9.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-9548"
+       ],
+       "id": "GHSA-p43x-xfjf-5jhr"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.8.11.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.7.9.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-9547"
+       ],
+       "id": "GHSA-q93h-jc49-78gg"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-24750"
+       ],
+       "id": "GHSA-qjw2-hr98-qgfh"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-14893"
+       ],
+       "id": "GHSA-qmqc-x3r4-6v39"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-35491"
+       ],
+       "id": "GHSA-r3gr-cxrf-hg25"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36187"
+       ],
+       "id": "GHSA-r695-7vr9-jgc2"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-10968"
+       ],
+       "id": "GHSA-rf6r-2c4q-2vwg"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4.0-rc1"
+            },
+            {
+             "fixed": "2.12.7.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.13.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2022-42004"
+       ],
+       "id": "GHSA-rgv9-q543-rqg4"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-10650"
+       ],
+       "id": "GHSA-rpr3-cw39-3pxh"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.9.0"
+            },
+            {
+             "fixed": "2.9.10.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-11111"
+       ],
+       "id": "GHSA-v3xw-c963-f5hc"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36186"
+       ],
+       "id": "GHSA-v585-23hc-c647"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.6.7.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36189"
+       ],
+       "id": "GHSA-vfqx-33qm-g869"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.18.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.22.0"
+            },
+            {
+             "fixed": "2.22.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0"
+            },
+            {
+             "fixed": "3.1.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.2.0"
+            },
+            {
+             "fixed": "3.2.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-77310"
+       ],
+       "id": "GHSA-vvgp-rfg2-7rr6"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.9.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-35490"
+       ],
+       "id": "GHSA-wh8g-3j2c-rqj5"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0"
+            },
+            {
+             "fixed": "3.1.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.2.0"
+            },
+            {
+             "fixed": "3.2.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.8.0"
+            },
+            {
+             "fixed": "2.18.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.22.0"
+            },
+            {
+             "fixed": "2.22.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-19032"
+       ],
+       "id": "GHSA-wjgm-6hv5-3cvf"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.18.11"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.19.0"
+            },
+            {
+             "fixed": "2.21.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.fasterxml.jackson.core:jackson-databind",
+          "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.22.0"
+            },
+            {
+             "fixed": "2.22.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0"
+            },
+            {
+             "fixed": "3.1.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "tools.jackson.core:jackson-databind",
+          "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.2.0"
+            },
+            {
+             "fixed": "3.2.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-91776"
+       ],
+       "id": "GHSA-wv8q-qhhj-9h54"
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2022-42889",
+        "GHSA-599f-7c49-w659"
+       ],
+       "ids": [
+        "GHSA-599f-7c49-w659"
+       ],
+       "max_severity": "9.8"
+      }
+     ],
+     "package": {
+      "ecosystem": "Maven",
+      "name": "org.apache.commons:commons-text",
+      "purl": "pkg:maven/org.apache.commons/commons-text@1.9",
+      "version": "1.9"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.commons:commons-text",
+          "purl": "pkg:maven/org.apache.commons/commons-text"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.5"
+            },
+            {
+             "fixed": "1.10.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.guicedee.services:commons-text",
+          "purl": "pkg:maven/com.guicedee.services/commons-text"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "last_affected": "1.2.2.1-jre17"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2022-42889"
+       ],
+       "id": "GHSA-599f-7c49-w659"
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2026-34480",
+        "GHSA-3pxv-7cmr-fjr4"
+       ],
+       "ids": [
+        "GHSA-3pxv-7cmr-fjr4"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "aliases": [
+        "CVE-2026-34477",
+        "GHSA-6hg6-v5c8-fphq"
+       ],
+       "ids": [
+        "GHSA-6hg6-v5c8-fphq"
+       ],
+       "max_severity": "6.3"
+      },
+      {
+       "aliases": [
+        "CVE-2021-45046",
+        "GHSA-7rjr-3q55-vv33"
+       ],
+       "ids": [
+        "GHSA-7rjr-3q55-vv33"
+       ],
+       "max_severity": "9.0"
+      },
+      {
+       "aliases": [
+        "CVE-2021-44832",
+        "GHSA-8489-44mv-ggj8"
+       ],
+       "ids": [
+        "GHSA-8489-44mv-ggj8"
+       ],
+       "max_severity": "6.6"
+      },
+      {
+       "aliases": [
+        "CVE-2026-34479",
+        "GHSA-h383-gmxw-35v2"
+       ],
+       "ids": [
+        "GHSA-h383-gmxw-35v2"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "aliases": [
+        "CVE-2021-44228",
+        "GHSA-jfh8-c2jp-5v3q"
+       ],
+       "ids": [
+        "GHSA-jfh8-c2jp-5v3q"
+       ],
+       "max_severity": "10.0"
+      },
+      {
+       "aliases": [
+        "CVE-2021-45105",
+        "GHSA-p6xc-xr62-6r2g"
+       ],
+       "ids": [
+        "GHSA-p6xc-xr62-6r2g"
+       ],
+       "max_severity": "8.6"
+      },
+      {
+       "aliases": [
+        "CVE-2025-68161",
+        "GHSA-vc5p-v9hr-52mj"
+       ],
+       "ids": [
+        "GHSA-vc5p-v9hr-52mj"
+       ],
+       "max_severity": "6.3"
+      }
+     ],
+     "package": {
+      "ecosystem": "Maven",
+      "name": "org.apache.logging.log4j:log4j-core",
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "version": "2.14.1"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0-alpha1"
+            },
+            {
+             "fixed": "2.25.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0-alpha1"
+            },
+            {
+             "last_affected": "3.0.0-beta3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-34480"
+       ],
+       "id": "GHSA-3pxv-7cmr-fjr4"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.12.0"
+            },
+            {
+             "fixed": "2.25.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0-alpha1"
+            },
+            {
+             "last_affected": "3.0.0-beta3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-34477"
+       ],
+       "id": "GHSA-6hg6-v5c8-fphq"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.16.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4.0"
+            },
+            {
+             "fixed": "2.12.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.8.0"
+            },
+            {
+             "fixed": "1.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.0"
+            },
+            {
+             "fixed": "1.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.11.0"
+            },
+            {
+             "fixed": "1.11.11"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.12"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.3.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2021-45046"
+       ],
+       "id": "GHSA-7rjr-3q55-vv33"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0-beta7"
+            },
+            {
+             "fixed": "2.3.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4"
+            },
+            {
+             "fixed": "2.12.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.17.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.8.0"
+            },
+            {
+             "fixed": "1.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.0"
+            },
+            {
+             "fixed": "1.10.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.11.0"
+            },
+            {
+             "fixed": "1.11.13"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.14"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2021-44832"
+       ],
+       "id": "GHSA-8489-44mv-ggj8"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.7"
+            },
+            {
+             "fixed": "2.25.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0-beta1"
+            },
+            {
+             "last_affected": "3.0.0-beta2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-34479"
+       ],
+       "id": "GHSA-h383-gmxw-35v2"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.15.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0-beta9"
+            },
+            {
+             "fixed": "2.3.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4"
+            },
+            {
+             "fixed": "2.12.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.guicedee.services:log4j-core",
+          "purl": "pkg:maven/com.guicedee.services/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "last_affected": "1.2.1.2-jre17"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.xbib.elasticsearch:log4j",
+          "purl": "pkg:maven/org.xbib.elasticsearch/log4j"
+         },
+         "ranges": []
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "uk.co.nichesolutions.logging.log4j:log4j-core",
+          "purl": "pkg:maven/uk.co.nichesolutions.logging.log4j/log4j-core"
+         },
+         "ranges": []
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.8.0"
+            },
+            {
+             "fixed": "1.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.0"
+            },
+            {
+             "fixed": "1.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.11.0"
+            },
+            {
+             "fixed": "1.11.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.11"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2021-44228"
+       ],
+       "id": "GHSA-jfh8-c2jp-5v3q"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4.0"
+            },
+            {
+             "fixed": "2.12.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.17.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.3.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.8.0"
+            },
+            {
+             "fixed": "1.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.0"
+            },
+            {
+             "fixed": "1.10.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.11.0"
+            },
+            {
+             "fixed": "1.11.12"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.13"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2021-45105"
+       ],
+       "id": "GHSA-p6xc-xr62-6r2g"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0-beta9"
+            },
+            {
+             "fixed": "2.25.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-68161"
+       ],
+       "id": "GHSA-vc5p-v9hr-52mj"
+      }
+     ]
+    }
+   ],
+   "source": {
+    "path": "maven/pom.xml"
+   }
+  },
+  {
+   "packages": [
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2019-10906",
+        "GHSA-462w-v97r-4m45",
+        "PYSEC-2019-217"
+       ],
+       "ids": [
+        "PYSEC-2019-217",
+        "GHSA-462w-v97r-4m45"
+       ],
+       "max_severity": "8.6"
+      },
+      {
+       "aliases": [
+        "CVE-2020-28493",
+        "GHSA-g3rq-g295-4j3m",
+        "PYSEC-2021-66",
+        "SNYK-PYTHON-JINJA2-1012994"
+       ],
+       "ids": [
+        "PYSEC-2021-66",
+        "GHSA-g3rq-g295-4j3m"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "aliases": [
+        "CVE-2025-27516",
+        "GHSA-cpwx-vrp4-4pq7",
+        "PYSEC-2026-1471"
+       ],
+       "ids": [
+        "PYSEC-2026-1471",
+        "GHSA-cpwx-vrp4-4pq7"
+       ],
+       "max_severity": "5.4"
+      },
+      {
+       "aliases": [
+        "CVE-2024-22195",
+        "GHSA-h5c8-rqwp-cp95",
+        "PYSEC-2026-1473"
+       ],
+       "ids": [
+        "PYSEC-2026-1473",
+        "GHSA-h5c8-rqwp-cp95"
+       ],
+       "max_severity": "5.4"
+      },
+      {
+       "aliases": [
+        "CVE-2024-34064",
+        "GHSA-h75v-3vvj-5mfj",
+        "PYSEC-2026-1474"
+       ],
+       "ids": [
+        "PYSEC-2026-1474",
+        "GHSA-h75v-3vvj-5mfj"
+       ],
+       "max_severity": "5.4"
+      },
+      {
+       "aliases": [
+        "CVE-2024-56326",
+        "GHSA-q2x7-8rv6-6q7h",
+        "PYSEC-2026-1475"
+       ],
+       "ids": [
+        "PYSEC-2026-1475",
+        "GHSA-q2x7-8rv6-6q7h"
+       ],
+       "max_severity": "7.8"
+      }
+     ],
+     "package": {
+      "ecosystem": "PyPI",
+      "name": "jinja2",
+      "purl": "pkg:pypi/jinja2@2.10",
+      "version": "2.10"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.10.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-10906",
+        "GHSA-462w-v97r-4m45"
+       ],
+       "id": "PYSEC-2019-217"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.11.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-28493",
+        "GHSA-g3rq-g295-4j3m",
+        "SNYK-PYTHON-JINJA2-1012994"
+       ],
+       "id": "PYSEC-2021-66"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-27516",
+        "GHSA-cpwx-vrp4-4pq7"
+       ],
+       "id": "PYSEC-2026-1471"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-22195",
+        "GHSA-h5c8-rqwp-cp95"
+       ],
+       "id": "PYSEC-2026-1473"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-34064",
+        "GHSA-h75v-3vvj-5mfj"
+       ],
+       "id": "PYSEC-2026-1474"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-56326",
+        "GHSA-q2x7-8rv6-6q7h"
+       ],
+       "id": "PYSEC-2026-1475"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.10.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-10906",
+        "PYSEC-2019-217"
+       ],
+       "id": "GHSA-462w-v97r-4m45"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-27516",
+        "PYSEC-2026-1471"
+       ],
+       "id": "GHSA-cpwx-vrp4-4pq7"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.11.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-28493",
+        "PYSEC-2021-66",
+        "SNYK-PYTHON-JINJA2-1012994"
+       ],
+       "id": "GHSA-g3rq-g295-4j3m"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-22195",
+        "PYSEC-2026-1473"
+       ],
+       "id": "GHSA-h5c8-rqwp-cp95"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-34064",
+        "PYSEC-2026-1474"
+       ],
+       "id": "GHSA-h75v-3vvj-5mfj"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "jinja2",
+          "purl": "pkg:pypi/jinja2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-56326",
+        "PYSEC-2026-1475"
+       ],
+       "id": "GHSA-q2x7-8rv6-6q7h"
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2020-14343",
+        "GHSA-8q59-q68h-6hv4",
+        "PYSEC-2021-142"
+       ],
+       "ids": [
+        "PYSEC-2021-142",
+        "GHSA-8q59-q68h-6hv4"
+       ],
+       "max_severity": "9.8"
+      }
+     ],
+     "package": {
+      "ecosystem": "PyPI",
+      "name": "pyyaml",
+      "purl": "pkg:pypi/pyyaml@5.3.1",
+      "version": "5.3.1"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "pyyaml",
+          "purl": "pkg:pypi/pyyaml"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "5.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-14343",
+        "GHSA-8q59-q68h-6hv4"
+       ],
+       "id": "PYSEC-2021-142"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "pyyaml",
+          "purl": "pkg:pypi/pyyaml"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "5.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-14343",
+        "PYSEC-2021-142"
+       ],
+       "id": "GHSA-8q59-q68h-6hv4"
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2020-36242",
+        "GHSA-rhm9-p9w5-fwm7",
+        "PYSEC-2021-63"
+       ],
+       "ids": [
+        "PYSEC-2021-63",
+        "GHSA-rhm9-p9w5-fwm7"
+       ],
+       "max_severity": "9.1"
+      },
+      {
+       "aliases": [
+        "CVE-2023-23931",
+        "GHSA-w7pp-m8wf-vj6r",
+        "PYSEC-2023-11"
+       ],
+       "ids": [
+        "PYSEC-2023-11",
+        "GHSA-w7pp-m8wf-vj6r"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "aliases": [
+        "CVE-2023-49083",
+        "GHSA-jfhm-5ghh-2f97",
+        "PYSEC-2023-254"
+       ],
+       "ids": [
+        "PYSEC-2023-254",
+        "GHSA-jfhm-5ghh-2f97"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2023-50782",
+        "GHSA-3ww4-gg4f-jr7f",
+        "PYSEC-2026-1283"
+       ],
+       "ids": [
+        "PYSEC-2026-1283",
+        "GHSA-3ww4-gg4f-jr7f"
+       ],
+       "max_severity": "8.7"
+      },
+      {
+       "aliases": [
+        "CVE-2024-0727",
+        "GHSA-9v9h-cgj8-h64p",
+        "PYSEC-2026-1285"
+       ],
+       "ids": [
+        "PYSEC-2026-1285",
+        "GHSA-9v9h-cgj8-h64p"
+       ],
+       "max_severity": "5.5"
+      },
+      {
+       "aliases": [
+        "CVE-2026-26007",
+        "GHSA-r6ph-v2qm-q3c2",
+        "PYSEC-2026-2141"
+       ],
+       "ids": [
+        "PYSEC-2026-2141",
+        "GHSA-r6ph-v2qm-q3c2"
+       ],
+       "max_severity": "8.2"
+      },
+      {
+       "aliases": [
+        "CVE-2026-34073",
+        "GHSA-m959-cc7f-wv43",
+        "PYSEC-2026-35"
+       ],
+       "ids": [
+        "PYSEC-2026-35",
+        "GHSA-m959-cc7f-wv43"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2026-69249",
+        "GHSA-jwv3-5hgf-82ww",
+        "PYSEC-2026-3553"
+       ],
+       "ids": [
+        "PYSEC-2026-3553"
+       ],
+       "max_severity": "8.7"
+      },
+      {
+       "aliases": [
+        "CVE-2026-69248",
+        "GHSA-m2h6-j472-rp4c",
+        "PYSEC-2026-3554"
+       ],
+       "ids": [
+        "PYSEC-2026-3554"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "aliases": [
+        "CVE-2023-0286",
+        "GHSA-x4qr-2fvf-3mr5",
+        "PYSEC-2026-800",
+        "RUSTSEC-2023-0006"
+       ],
+       "ids": [
+        "PYSEC-2026-800",
+        "GHSA-x4qr-2fvf-3mr5"
+       ],
+       "max_severity": "7.4"
+      },
+      {
+       "aliases": [
+        "GHSA-537c-gmf6-5ccf"
+       ],
+       "ids": [
+        "GHSA-537c-gmf6-5ccf"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "GHSA-5cpq-8wj7-hf2v"
+       ],
+       "ids": [
+        "GHSA-5cpq-8wj7-hf2v"
+       ],
+       "max_severity": ""
+      },
+      {
+       "aliases": [
+        "GHSA-jm77-qphf-c4w8"
+       ],
+       "ids": [
+        "GHSA-jm77-qphf-c4w8"
+       ],
+       "max_severity": ""
+      },
+      {
+       "aliases": [
+        "GHSA-v8gr-m533-ghj9"
+       ],
+       "ids": [
+        "GHSA-v8gr-m533-ghj9"
+       ],
+       "max_severity": ""
+      }
+     ],
+     "package": {
+      "ecosystem": "PyPI",
+      "name": "cryptography",
+      "purl": "pkg:pypi/cryptography@3.3.1",
+      "version": "3.3.1"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.1"
+            },
+            {
+             "fixed": "3.3.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36242",
+        "GHSA-rhm9-p9w5-fwm7"
+       ],
+       "id": "PYSEC-2021-63"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "94a50a9731f35405f0357fa5f3b177d46a726ab3"
+            }
+           ],
+           "repo": "https://github.com/pyca/cryptography",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "1.8"
+            },
+            {
+             "fixed": "39.0.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-23931",
+        "GHSA-w7pp-m8wf-vj6r"
+       ],
+       "id": "PYSEC-2023-11"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "f09c261ca10a31fe41b1262306db7f8f1da0e48a"
+            }
+           ],
+           "repo": "https://github.com/pyca/cryptography",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "3.1"
+            },
+            {
+             "fixed": "41.0.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-49083",
+        "GHSA-jfhm-5ghh-2f97"
+       ],
+       "id": "PYSEC-2023-254"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "42.0.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-50782",
+        "GHSA-3ww4-gg4f-jr7f"
+       ],
+       "id": "PYSEC-2026-1283"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "42.0.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-0727",
+        "GHSA-9v9h-cgj8-h64p"
+       ],
+       "id": "PYSEC-2026-1285"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "46.0.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-26007",
+        "GHSA-r6ph-v2qm-q3c2"
+       ],
+       "id": "PYSEC-2026-2141"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "46.0.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-34073",
+        "GHSA-m959-cc7f-wv43"
+       ],
+       "id": "PYSEC-2026-35"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "49.0.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-69249",
+        "GHSA-jwv3-5hgf-82ww"
+       ],
+       "id": "PYSEC-2026-3553"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "49.0.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-69248",
+        "GHSA-m2h6-j472-rp4c"
+       ],
+       "id": "PYSEC-2026-3554"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0.8.1"
+            },
+            {
+             "fixed": "39.0.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-0286",
+        "GHSA-x4qr-2fvf-3mr5",
+        "RUSTSEC-2023-0006"
+       ],
+       "id": "PYSEC-2026-800"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "42.0.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-50782",
+        "PYSEC-2026-1283"
+       ],
+       "id": "GHSA-3ww4-gg4f-jr7f"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0.5.0"
+            },
+            {
+             "fixed": "48.0.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [],
+       "id": "GHSA-537c-gmf6-5ccf"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0.5"
+            },
+            {
+             "fixed": "41.0.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [],
+       "id": "GHSA-5cpq-8wj7-hf2v"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "42.0.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-0727",
+        "PYSEC-2026-1285"
+       ],
+       "id": "GHSA-9v9h-cgj8-h64p"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.1"
+            },
+            {
+             "fixed": "41.0.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-49083",
+        "PYSEC-2023-254"
+       ],
+       "id": "GHSA-jfhm-5ghh-2f97"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0.8"
+            },
+            {
+             "fixed": "41.0.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [],
+       "id": "GHSA-jm77-qphf-c4w8"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "46.0.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-34073",
+        "PYSEC-2026-35"
+       ],
+       "id": "GHSA-m959-cc7f-wv43"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "46.0.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-26007",
+        "PYSEC-2026-2141"
+       ],
+       "id": "GHSA-r6ph-v2qm-q3c2"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.1"
+            },
+            {
+             "fixed": "3.3.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-36242",
+        "PYSEC-2021-63"
+       ],
+       "id": "GHSA-rhm9-p9w5-fwm7"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.5"
+            },
+            {
+             "fixed": "41.0.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [],
+       "id": "GHSA-v8gr-m533-ghj9"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.8"
+            },
+            {
+             "fixed": "39.0.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-23931",
+        "PYSEC-2023-11"
+       ],
+       "id": "GHSA-w7pp-m8wf-vj6r"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "cryptography",
+          "purl": "pkg:pypi/cryptography"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0.8.1"
+            },
+            {
+             "fixed": "39.0.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "crates.io",
+          "name": "openssl-src",
+          "purl": "pkg:cargo/openssl-src"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "111.25.0"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "crates.io",
+          "name": "openssl-src",
+          "purl": "pkg:cargo/openssl-src"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "300.0.0"
+            },
+            {
+             "fixed": "300.0.12"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-0286",
+        "PYSEC-2026-800",
+        "RUSTSEC-2023-0006"
+       ],
+       "id": "GHSA-x4qr-2fvf-3mr5"
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2018-18074",
+        "GHSA-x84v-xcm2-53pg",
+        "PYSEC-2018-28"
+       ],
+       "ids": [
+        "PYSEC-2018-28",
+        "GHSA-x84v-xcm2-53pg"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "aliases": [
+        "CVE-2023-32681",
+        "GHSA-j8r2-6x86-q33q",
+        "PYSEC-2023-74"
+       ],
+       "ids": [
+        "PYSEC-2023-74",
+        "GHSA-j8r2-6x86-q33q"
+       ],
+       "max_severity": "6.1"
+      },
+      {
+       "aliases": [
+        "CVE-2024-47081",
+        "GHSA-9hjg-9r4m-mvj7",
+        "PYSEC-2026-1872"
+       ],
+       "ids": [
+        "PYSEC-2026-1872",
+        "GHSA-9hjg-9r4m-mvj7"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2024-35195",
+        "GHSA-9wx4-h78v-vm56",
+        "PYSEC-2026-1873"
+       ],
+       "ids": [
+        "PYSEC-2026-1873",
+        "GHSA-9wx4-h78v-vm56"
+       ],
+       "max_severity": "5.6"
+      },
+      {
+       "aliases": [
+        "CVE-2026-25645",
+        "GHSA-gc5v-m9x4-r6x2",
+        "PYSEC-2026-2275"
+       ],
+       "ids": [
+        "PYSEC-2026-2275",
+        "GHSA-gc5v-m9x4-r6x2"
+       ],
+       "max_severity": "5.5"
+      }
+     ],
+     "package": {
+      "ecosystem": "PyPI",
+      "name": "requests",
+      "purl": "pkg:pypi/requests@2.19.1",
+      "version": "2.19.1"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "c45d7c49ea75133e52ab22a8e9e13173938e36ff"
+            }
+           ],
+           "repo": "https://github.com/requests/requests",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.20.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2018-18074",
+        "GHSA-x84v-xcm2-53pg"
+       ],
+       "id": "PYSEC-2018-28"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5"
+            }
+           ],
+           "repo": "https://github.com/psf/requests",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "2.3.0"
+            },
+            {
+             "fixed": "2.31.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-32681",
+        "GHSA-j8r2-6x86-q33q"
+       ],
+       "id": "PYSEC-2023-74"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-47081",
+        "GHSA-9hjg-9r4m-mvj7"
+       ],
+       "id": "PYSEC-2026-1872"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-35195",
+        "GHSA-9wx4-h78v-vm56"
+       ],
+       "id": "PYSEC-2026-1873"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.33.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-25645",
+        "GHSA-gc5v-m9x4-r6x2"
+       ],
+       "id": "PYSEC-2026-2275"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-47081",
+        "PYSEC-2026-1872"
+       ],
+       "id": "GHSA-9hjg-9r4m-mvj7"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-35195",
+        "PYSEC-2026-1873"
+       ],
+       "id": "GHSA-9wx4-h78v-vm56"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.33.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-25645",
+        "PYSEC-2026-2275"
+       ],
+       "id": "GHSA-gc5v-m9x4-r6x2"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.3.0"
+            },
+            {
+             "fixed": "2.31.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-32681",
+        "PYSEC-2023-74"
+       ],
+       "id": "GHSA-j8r2-6x86-q33q"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "requests",
+          "purl": "pkg:pypi/requests"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.20.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2018-18074",
+        "PYSEC-2018-28"
+       ],
+       "id": "GHSA-x84v-xcm2-53pg"
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2019-11236",
+        "GHSA-r64q-w8jr-g9qp",
+        "PYSEC-2019-132"
+       ],
+       "ids": [
+        "PYSEC-2019-132",
+        "GHSA-r64q-w8jr-g9qp"
+       ],
+       "max_severity": "6.1"
+      },
+      {
+       "aliases": [
+        "CVE-2019-11324",
+        "GHSA-mh33-7rrq-662w",
+        "PYSEC-2019-133"
+       ],
+       "ids": [
+        "PYSEC-2019-133",
+        "GHSA-mh33-7rrq-662w"
+       ],
+       "max_severity": "8.7"
+      },
+      {
+       "aliases": [
+        "CVE-2020-26137",
+        "GHSA-wqvq-5m8c-6g24",
+        "PYSEC-2020-148"
+       ],
+       "ids": [
+        "PYSEC-2020-148",
+        "GHSA-wqvq-5m8c-6g24"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "aliases": [
+        "CVE-2023-43804",
+        "GHSA-v845-jxx5-vc9f",
+        "PYSEC-2023-192"
+       ],
+       "ids": [
+        "PYSEC-2023-192",
+        "GHSA-v845-jxx5-vc9f"
+       ],
+       "max_severity": "8.1"
+      },
+      {
+       "aliases": [
+        "CVE-2018-25091",
+        "GHSA-gwvm-45gx-3cf8",
+        "PYSEC-2023-207"
+       ],
+       "ids": [
+        "PYSEC-2023-207",
+        "GHSA-gwvm-45gx-3cf8"
+       ],
+       "max_severity": "6.1"
+      },
+      {
+       "aliases": [
+        "CVE-2023-45803",
+        "GHSA-g4mx-q9vg-27p4",
+        "PYSEC-2023-212"
+       ],
+       "ids": [
+        "PYSEC-2023-212",
+        "GHSA-g4mx-q9vg-27p4"
+       ],
+       "max_severity": "5.7"
+      },
+      {
+       "aliases": [
+        "CVE-2026-44431",
+        "GHSA-qccp-gfcp-xxvc",
+        "PYSEC-2026-141"
+       ],
+       "ids": [
+        "PYSEC-2026-141",
+        "GHSA-qccp-gfcp-xxvc"
+       ],
+       "max_severity": "8.2"
+      },
+      {
+       "aliases": [
+        "CVE-2025-66471",
+        "GHSA-2xpw-w6gg-jr37",
+        "PYSEC-2026-1994"
+       ],
+       "ids": [
+        "PYSEC-2026-1994",
+        "GHSA-2xpw-w6gg-jr37"
+       ],
+       "max_severity": "8.9"
+      },
+      {
+       "aliases": [
+        "CVE-2024-37891",
+        "GHSA-34jh-p97f-mpxf",
+        "PYSEC-2026-1995"
+       ],
+       "ids": [
+        "PYSEC-2026-1995",
+        "GHSA-34jh-p97f-mpxf"
+       ],
+       "max_severity": "4.4"
+      },
+      {
+       "aliases": [
+        "CVE-2026-21441",
+        "GHSA-38jv-5279-wg99",
+        "PYSEC-2026-1996"
+       ],
+       "ids": [
+        "PYSEC-2026-1996",
+        "GHSA-38jv-5279-wg99"
+       ],
+       "max_severity": "8.9"
+      },
+      {
+       "aliases": [
+        "CVE-2025-66418",
+        "GHSA-gm62-xv2j-4w53",
+        "PYSEC-2026-1998"
+       ],
+       "ids": [
+        "PYSEC-2026-1998",
+        "GHSA-gm62-xv2j-4w53"
+       ],
+       "max_severity": "8.9"
+      },
+      {
+       "aliases": [
+        "CVE-2025-50181",
+        "GHSA-pq67-6m6q-mj2v",
+        "PYSEC-2026-1999"
+       ],
+       "ids": [
+        "PYSEC-2026-1999",
+        "GHSA-pq67-6m6q-mj2v"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "aliases": [
+        "CVE-2026-97689",
+        "GHSA-vxq7-64xx-v4gw",
+        "PYSEC-2026-4177"
+       ],
+       "ids": [
+        "PYSEC-2026-4177",
+        "GHSA-vxq7-64xx-v4gw"
+       ],
+       "max_severity": "8.9"
+      }
+     ],
+     "package": {
+      "ecosystem": "PyPI",
+      "name": "urllib3",
+      "purl": "pkg:pypi/urllib3@1.24.1",
+      "version": "1.24.1"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.24.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-11236",
+        "GHSA-r64q-w8jr-g9qp"
+       ],
+       "id": "PYSEC-2019-132"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.24.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-11324",
+        "GHSA-mh33-7rrq-662w"
+       ],
+       "id": "PYSEC-2019-133"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1dd69c5c5982fae7c87a620d487c2ebf7a6b436b"
+            }
+           ],
+           "repo": "https://github.com/urllib3/urllib3",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.25.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-26137",
+        "GHSA-wqvq-5m8c-6g24"
+       ],
+       "id": "PYSEC-2020-148"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "644124ecd0b6e417c527191f866daa05a5a2056d"
+            },
+            {
+             "fixed": "01220354d389cd05474713f8c982d05c9b17aafb"
+            }
+           ],
+           "repo": "https://github.com/urllib3/urllib3",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.6"
+            },
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.26.17"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-43804",
+        "GHSA-v845-jxx5-vc9f"
+       ],
+       "id": "PYSEC-2023-192"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "adb358f8e06865406d1f05e581a16cbea2136fbc"
+            }
+           ],
+           "repo": "https://github.com/urllib3/urllib3",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.24.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2018-25091",
+        "GHSA-gwvm-45gx-3cf8"
+       ],
+       "id": "PYSEC-2023-207"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "4e98d57809dacab1cbe625fddeec1a290c478ea9"
+            }
+           ],
+           "repo": "https://github.com/urllib3/urllib3",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.7"
+            },
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.26.18"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-45803",
+        "GHSA-g4mx-q9vg-27p4"
+       ],
+       "id": "PYSEC-2023-212"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.23"
+            },
+            {
+             "fixed": "2.7.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-44431",
+        "GHSA-qccp-gfcp-xxvc"
+       ],
+       "id": "PYSEC-2026-141"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.0"
+            },
+            {
+             "fixed": "2.6.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-66471",
+        "GHSA-2xpw-w6gg-jr37"
+       ],
+       "id": "PYSEC-2026-1994"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.26.19"
+            },
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.2.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-37891",
+        "GHSA-34jh-p97f-mpxf"
+       ],
+       "id": "PYSEC-2026-1995"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.22"
+            },
+            {
+             "fixed": "2.6.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-21441",
+        "GHSA-38jv-5279-wg99"
+       ],
+       "id": "PYSEC-2026-1996"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.24"
+            },
+            {
+             "fixed": "2.6.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-66418",
+        "GHSA-gm62-xv2j-4w53"
+       ],
+       "id": "PYSEC-2026-1998"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.5.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-50181",
+        "GHSA-pq67-6m6q-mj2v"
+       ],
+       "id": "PYSEC-2026-1999"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.3"
+            },
+            {
+             "fixed": "2.8.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-97689",
+        "GHSA-vxq7-64xx-v4gw"
+       ],
+       "id": "PYSEC-2026-4177"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.0"
+            },
+            {
+             "fixed": "2.6.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-66471",
+        "PYSEC-2026-1994"
+       ],
+       "id": "GHSA-2xpw-w6gg-jr37"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.26.19"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.2.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-37891",
+        "PYSEC-2026-1995"
+       ],
+       "id": "GHSA-34jh-p97f-mpxf"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.22"
+            },
+            {
+             "fixed": "2.6.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-21441",
+        "PYSEC-2026-1996"
+       ],
+       "id": "GHSA-38jv-5279-wg99"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.7"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.26.18"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-45803",
+        "PYSEC-2023-212"
+       ],
+       "id": "GHSA-g4mx-q9vg-27p4"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.24"
+            },
+            {
+             "fixed": "2.6.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-66418",
+        "PYSEC-2026-1998"
+       ],
+       "id": "GHSA-gm62-xv2j-4w53"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.24.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2018-25091",
+        "PYSEC-2023-207"
+       ],
+       "id": "GHSA-gwvm-45gx-3cf8"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.24.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-11324",
+        "PYSEC-2019-133"
+       ],
+       "id": "GHSA-mh33-7rrq-662w"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.5.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-50181",
+        "PYSEC-2026-1999"
+       ],
+       "id": "GHSA-pq67-6m6q-mj2v"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.23"
+            },
+            {
+             "fixed": "2.7.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-44431",
+        "PYSEC-2026-141"
+       ],
+       "id": "GHSA-qccp-gfcp-xxvc"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.24.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2019-11236",
+        "PYSEC-2019-132"
+       ],
+       "id": "GHSA-r64q-w8jr-g9qp"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.6"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.26.17"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-43804",
+        "PYSEC-2023-192"
+       ],
+       "id": "GHSA-v845-jxx5-vc9f"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.3"
+            },
+            {
+             "fixed": "2.8.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-97689",
+        "PYSEC-2026-4177"
+       ],
+       "id": "GHSA-vxq7-64xx-v4gw"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "PyPI",
+          "name": "urllib3",
+          "purl": "pkg:pypi/urllib3"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "1.25.9"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2020-26137",
+        "PYSEC-2020-148"
+       ],
+       "id": "GHSA-wqvq-5m8c-6g24"
+      }
+     ]
+    }
+   ],
+   "source": {
+    "path": "python/requirements.txt"
+   }
+  }
+ ]
+}

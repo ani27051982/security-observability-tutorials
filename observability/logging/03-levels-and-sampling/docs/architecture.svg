@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="525" viewBox="0 0 1120 525" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="525" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Fewer log lines without losing the requests that matter</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">10,000 requests: 70.27 GB/day logging everything, 4.69 GB/day sampled, all 100 failures complete</text>
+<rect x="40.0" y="99.0" width="300.0" height="320.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Per line</text>
+<rect x="410.0" y="99.0" width="300.0" height="320.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Per request</text>
+<rect x="780.0" y="99.0" width="300.0" height="320.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Output</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Level</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">temporary DEBUG with a TTL</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">admin token, reverts itself</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Rate limit</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">noisy events only: cache.miss</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">10/s, then 'suppressed: N'</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Request buffer</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">hold every line of the request</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">decide when it ends</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Keep the request if</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">it failed or was slow</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">or keep_trace(id, 10%)</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">stdout</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">whole requests only</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">3,840 of 60,000 lines</text>
+<rect x="805.0" y="265.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Same decision</text>
+<text x="823.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">everywhere</text>
+<text x="823.0" y="341.1" font-size="13" fill="#4a5565">56 random bits of the trace id</text>
+<text x="823.0" y="360.1" font-size="13" fill="#4a5565">Python and Java agree</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,313.0 435.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,313.0 425.0,318.0 425.0,308.0" fill="#3d4756"/>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<polyline points="685.0,313.0 745.0,313.0 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="84.2" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">flush or drop</text>
+<polyline points="685.0,313.0 745.0,313.0 745.0,324.0 805.0,324.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,324.0 795.0,329.0 795.0,319.0" fill="#3d4756"/>
+<text x="40.0" y="456.9" font-size="15" fill="#4a5565">- Random per-line sampling at 10% writes 6,031 lines and leaves 5 of 4,711 requests complete; WARN-only leaves 0 of 100 failures</text>
+<text x="40.0" y="479.9" font-size="15" fill="#4a5565">explained.</text>
+</svg>

@@ -1,0 +1,28 @@
+# Diagram for the trace-ids-in-every-line lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: The trace id on every log line, across services and thread pools
+subtitle: "20 checkouts: 120 of 120 lines correlated with the context copied, 100 of 120 with a naive pool"
+columns:
+  - name: checkout
+    color: blue
+    boxes:
+      - {id: in, title: Server span, lines: ["continues traceparent", "returns x-trace-id"]}
+      - {id: pool, title: Fraud check on a pool, lines: ["copy_context().run / Context.wrap", "naive: orphan trace"]}
+  - name: payments
+    color: green
+    boxes:
+      - {id: pay, title: Server span, lines: ["child of the client span", "same trace_id"]}
+      - {id: lines, title: Log lines of both, lines: ["trace_id, span_id read from", "the current span at write time"]}
+  - name: Backends
+    color: amber
+    boxes:
+      - {id: jaeger, title: Jaeger 2.23, lines: ["OTLP/HTTP in", "GET /api/v3/traces/{id}"]}
+      - {id: logs, title: Log store, lines: ["search trace_id=...", "jump to the trace"]}
+arrows:
+  - {from: in, to: pay, label: traceparent}
+  - {from: in, to: pool, label: context}
+  - {from: pool, to: lines, label: log}
+  - {from: pay, to: jaeger, label: spans}
+  - {from: lines, to: logs, label: JSON}
+notes:
+  - The integration test takes the trace id from a log line and finds every logged span id in that Jaeger trace.

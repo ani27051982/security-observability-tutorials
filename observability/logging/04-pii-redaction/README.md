@@ -1,0 +1,167 @@
+# PII redaction: e-mails, cards and tokens masked before they leave the process
+
+Author: Animesh Kumar Dubey
+
+> Python 3.13 with structlog 26.1 (a processor); Java 21 with Spring Boot 4.2.1 (a structured-logging
+> `ValueProcessor` registered through `logging.structured.json.customizer`). No containers: the integration test
+> drives the real uvicorn process and the real Spring Boot jar. `make test`, `make java`.
+
+Builds on [01-structured-json-logs](../01-structured-json-logs/) (one pipeline for every logger, which is what makes a
+single redaction point possible) and [03-levels-and-sampling](../03-levels-and-sampling/) (DEBUG is where most leaks
+start). Next: [05-shipping-and-querying-with-loki](../05-shipping-and-querying-with-loki/). Related in engineering-tutorials:
+[log aggregation](https://github.com/ani27051982/engineering-tutorials/tree/main/designpatterns/java/microservices/logaggregation).
+
+![Three groups of leak paths (whole request models; headers and query strings; exceptions and objects) go through a last processor that redacts by key and by pattern, so stdout never holds the raw values](docs/architecture.png)
+
+*Rendered from [docs/architecture.yaml](docs/architecture.yaml) ([SVG](docs/architecture.svg)).*
+
+```mermaid
+flowchart LR
+  A[log.info body=model] --> P
+  B[headers, uvicorn access log<br/>?email=...&token=...] --> P
+  C[exception message, repr, SDK %s args] --> P
+  P[format_exc_info] --> R[redact_event<br/>by key, by pattern]
+  R --> J[JSONRenderer] --> O[stdout]
+```
+
+## The problem
+
+Nobody writes `log.info(password)`. Secrets reach logs sideways, and the unit test reproduces each way with freshly
+generated values (an e-mail, a password, two test card numbers, a JWT, an API token, a database password):
+
+| leak path | example in the lesson |
+|---|---|
+| a whole request model | `log.info("signup.received", body=body.model_dump())`: password and card number included |
+| an object's `repr` / `toString` | `User(user_id=42, email='jane.doe...@example.com')` |
+| a library's format arguments | `sdk.info("charging card %s for %s", card, email)` |
+| all request headers | `Authorization: Bearer eyJ...`, `Cookie: session=...` |
+| an exception message | `ValueError: card 5555555555554444 declined for jane...` inside the traceback |
+| the server's access log | uvicorn prints `GET /search?email=...&token=... HTTP/1.1` |
+| a connection string | `postgresql://orders:<password>@db:5432/orders` |
+| free text | `issued eyJ... to jane...@example.com` |
+
+Without redaction **all 7 values leak** (`test_without_redaction_every_secret_leaks`, and the same against the real
+process). With it, none does. Once a secret is in a log it is in the shipper's buffer, the log store, its replicas
+and backups, every export and every screenshot of a dashboard: deleting it later is a project, and under GDPR or
+PCI DSS a reportable one. The only cheap place to remove it is inside the process, before the line is written.
+
+## When to use it and when not to
+
+**Use it** in every service, as a safety net, even with careful code: the paths above are mistakes reviewers miss.
+
+**It is not a substitute for not logging data.** Redaction is pattern matching; it cannot recognise a home address,
+a diagnosis or a name. Decide per event what to log (identifiers, not values: `user_id=42`, not the user), keep
+request bodies out of INFO logs, and use redaction to catch what slips through. If a field must be correlated but not
+read (an e-mail to count distinct users), log a keyed hash (HMAC with a secret key) instead of a mask.
+
+## Requirements
+
+**Functional (unit tests)**
+
+- Values of secret-named keys (`password`, `token`, `api_key`, `authorization`, `cookie`, `card_number`, ...) are
+  replaced, at any depth of nested dicts and lists.
+- Inside any string: e-mails keep their first character and domain; Luhn-valid 13 to 19 digit card numbers keep their
+  last four digits; JWTs, bearer/basic credentials, `user:password@` in URLs and secret query parameters are masked.
+- Look-alikes stay readable: a 16-digit order number that fails the Luhn check, timestamps, trace ids, and our own id
+  fields (`trace_id`, `span_id`, `request_id`) which are never scanned.
+- Tracebacks, third-party standard-library lines and objects' string forms are scanned too.
+- Redaction costs well under 500 microseconds per line (the test's bound, generous for shared CI runners; about 7 microseconds for a signup event on the machine this was written on).
+
+**Non-functional (integration and regression tests)**
+
+- The real uvicorn process and the real Spring Boot jar, driven over HTTP with fresh secrets, write none of them,
+  uvicorn's own access log included; with `REDACT=0` the same run leaks every one.
+- The redacted form of every line, and a pattern table, are golden files: a rule change shows up as a diff.
+
+## How it works
+
+**One place, last.** The redaction is the last processor before rendering, after `format_exc_info` turned the
+traceback into a string, and it runs in the `ProcessorFormatter`, so it sees structlog events and foreign
+standard-library records alike ([app.py](python/logs_redaction/app.py)):
+
+```python
+final = [structlog.stdlib.ProcessorFormatter.remove_processors_meta, structlog.processors.format_exc_info]
+if redact:
+    final.append(redact_event)  # last before rendering: sees the traceback and foreign lines too
+```
+
+**By key, then by pattern** ([redact.py](python/logs_redaction/redact.py)):
+
+```python
+def redact_value(value, key=None):
+    if key is not None and SECRET_KEYS.match(key):
+        return MASK
+    if key in SAFE_KEYS:                       # trace_id, span_id, request_id, timestamp
+        return value
+    if isinstance(value, str):
+        return redact_text(value)
+    ...
+    return redact_text(str(value))             # objects: scan what repr/str would print
+```
+
+The card rule only masks what passes the Luhn check, which is what keeps order numbers readable:
+
+```python
+CARD = re.compile(r"(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])")   # a digit run on its own, not inside an id
+def _card(match):
+    digits = re.sub(r"[ -]", "", match.group(0))
+    return f"[CARD ****{digits[-4:]}]" if luhn_ok(digits) else match.group(0)
+```
+
+**Java: a value processor on the structured log writer.** Spring Boot 4's `JsonWriter` lets a customizer process
+every value it writes, with the member's path, which gives "by key" for free
+([RedactingJsonCustomizer](java/src/main/java/dev/animesh/secobs/logging/redaction/RedactingJsonCustomizer.java)):
+
+```java
+members.applyingValueProcessor((ValueProcessor<Object>) (path, value) -> Redactor.redact(path.name(), value));
+```
+
+It runs for the message (after SLF4J substituted `{}` arguments), key-value pairs, MDC entries, nested maps and the
+`error.stack_trace` string. One trap, found by the test: the processor also receives the writer's own nested objects
+(`log`, `process`, `service`); turning those into strings produced invalid JSON, so
+[Redactor](java/src/main/java/dev/animesh/secobs/logging/redaction/Redactor.java) passes `WritableJson`, maps and
+collections through and lets the writer descend into them.
+
+## Run it
+
+```bash
+make run-python                       # then:
+curl -s -XPOST localhost:8000/signup -H 'content-type: application/json' \
+  -d '{"name":"Jane","email":"jane@example.com","password":"x","card_number":"4111 1111 1111 1111"}'
+REDACT=0 make run-python              # the same request, leaking
+make test && make java
+```
+
+## What the tests prove
+
+| Test | Level | Proves |
+|---|---|---|
+| [test_redaction_unit.py](tests/unit/test_redaction_unit.py) | unit | all 7 generated values leak through 8 paths without redaction and none with it; masked fields keep their useful part; look-alikes survive; overhead bound |
+| [test_redaction_regression.py](tests/regression/test_redaction_regression.py) | regression | every redacted line ([redacted_lines.json](tests/regression/golden/redacted_lines.json)) and the pattern table ([pattern_table.json](tests/regression/golden/pattern_table.json)) |
+| [test_redaction_integration.py](tests/integration/test_redaction_integration.py) | integration | the real uvicorn process (access log included) and the real jar leak nothing; with `REDACT=0` uvicorn leaks everything |
+| [RedactionTest.java](java/src/test/java/dev/animesh/secobs/logging/redaction/RedactionTest.java) | Java | the same paths over MockMvc with generated secrets; the stack trace, headers and SDK message are redacted; look-alikes stay |
+
+## Failure modes
+
+| What breaks | How the lesson shows it | Fix |
+|---|---|---|
+| Redaction before `format_exc_info` | the traceback would carry the card number | redact last, after every formatter step |
+| Only our loggers are redacted | uvicorn's access line with `?token=` | redact in the formatter shared by all loggers |
+| An object logged whole | `User(...)` repr with the e-mail | stringify unknown objects, then scan |
+| Over-masking | `order 1234567890123456` stays (Luhn) | validate candidates (Luhn), exempt our own id fields |
+| Processor breaks the JSON | Java writer objects turned into strings (fixed, tested by parsing every line) | only transform scalar values |
+| New secret shapes (a vendor's key format) | not covered by the patterns | add the pattern and a corpus entry; secret scanners' rule sets (gitleaks) are a good source |
+
+## Real-world notes
+
+- **Defence in depth.** Teams usually redact twice: in the process (this lesson) and again in the pipeline
+  (the Collector's `redaction` and `transform` processors, Fluent Bit's `modify`/Lua filters), because not every
+  process can be trusted to be configured right. The pipeline copy is the safety net for the safety net.
+- **Allow-lists beat deny-lists** for structured fields: OpenTelemetry's `redaction` processor can keep only listed
+  attribute keys. Patterns are still needed for free text and tracebacks.
+- **Hash for joins, mask for reading.** `HMAC(key, email)` lets you count distinct customers or join two services'
+  logs without anyone being able to read or brute-force the address (a plain SHA-256 of an e-mail is not anonymous).
+- **Test it like a feature.** A corpus of generated secrets pushed through every code path, and a test that searches
+  the entire output for them, is cheap and catches regressions a code review will not.
+- **Access to logs is access to data.** Even redacted logs hold user ids, IPs and behaviour; restrict who can query
+  them, set retention, and log who searched for what.

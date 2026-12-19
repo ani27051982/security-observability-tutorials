@@ -1,0 +1,9 @@
+{
+  "bytes": {
+    "1": 436,
+    "10": 1678,
+    "100": 14098
+  },
+  "bytes_per_span_at_100": 141.0,
+  "first_span_overhead": 298
+}

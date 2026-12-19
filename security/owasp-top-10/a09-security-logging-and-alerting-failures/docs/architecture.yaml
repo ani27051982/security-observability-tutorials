@@ -1,0 +1,35 @@
+# Diagram spec for the A09 Security Logging and Alerting Failures lesson; rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: "A09 Security Logging and Alerting Failures"
+subtitle: "from an attack to a page: event, counter, rule, alert"
+columns:
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: inject, title: "CRLF in a username", lines: ["forges a 'login succeeded' line"]}
+      - {id: burst, title: "12 failed logins", lines: ["one account, 12 seconds"]}
+      - {id: probe, title: "Admin probing", lines: ["DELETE /admin/users/* as mallory"]}
+  - name: Fixed service
+    color: green
+    boxes:
+      - {id: events, title: "Security events (JSON lines)", lines: ["OWASP vocabulary", "escaped, truncated, no passwords", "request_id from X-Request-ID"]}
+      - {id: detector, title: "In-process detector", lines: ["10 failures / 60 s", "authn_brute_force_suspected"]}
+      - {id: metrics, title: "/metrics", lines: ["security_events_total{event}"]}
+  - name: Telemetry
+    color: blue
+    boxes:
+      - {id: loki, title: "Loki 3.7.11", lines: ["| json | event=\"authn_login_fail\""]}
+      - {id: prom, title: "Prometheus v3.17.0", lines: ["security-alerts.yml", "4 rules, promtool-tested"]}
+  - name: Response
+    color: purple
+    boxes:
+      - {id: alert, title: "BruteForceSuspected", lines: ["severity page", "runbook: LogQL for user, source_ip"]}
+arrows:
+  - {from: inject, to: events}
+  - {from: burst, to: detector}
+  - {from: probe, to: events, label: "authz_fail"}
+  - {from: events, to: loki}
+  - {from: metrics, to: prom, label: "scrape"}
+  - {from: prom, to: alert}
+notes:
+  - "On vulnerable/ the same script leaves plain lines: one forged admin login, 12 tried passwords, nothing for the probes."

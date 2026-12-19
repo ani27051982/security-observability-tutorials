@@ -1,0 +1,27 @@
+# One Collector, two backends: every span goes to Jaeger (OTLP/HTTP) and to Tempo (OTLP/HTTP, tenant "shop").
+# Author: Animesh Kumar Dubey
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  batch:
+    timeout: 200ms
+exporters:
+  otlphttp/jaeger:
+    endpoint: http://jaeger:4318
+  otlphttp/tempo:
+    endpoint: http://tempo:4318
+    headers:
+      X-Scope-OrgID: shop
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/jaeger, otlphttp/tempo]

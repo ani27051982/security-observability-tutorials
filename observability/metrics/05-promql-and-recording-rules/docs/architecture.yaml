@@ -1,0 +1,25 @@
+# Diagram for the promql-and-recording-rules lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: SLO rules as code, tested before they ship
+subtitle: "99.9% objective: page at 14.4x (1h and 5m) or 6x (6h and 30m), ticket at 3x (1d and 2h) or 1x (3d and 6h)"
+columns:
+  - name: Code
+    color: blue
+    boxes:
+      - {id: gen, title: slo.py / SloRules.java, lines: ["SLO name, job, objective", "same YAML from both"]}
+      - {id: lint, title: lint.py, lines: ["rate of a gauge, missing le", "averaged quantiles, short ranges"]}
+  - name: Rules file
+    color: green
+    boxes:
+      - {id: rec, title: 10 recording rules, lines: ["slo:sli_error:ratio_rate5m ... 3d", "job:..:rate1m, p99"]}
+      - {id: alerts, title: 2 alerts, lines: ["ErrorBudgetBurnFast (page)", "ErrorBudgetBurnSlow (ticket)"]}
+  - name: Checks
+    color: amber
+    boxes:
+      - {id: promtool, title: promtool 3.17, lines: ["check rules: 12 rules", "test rules: 4 scenarios"]}
+      - {id: prom, title: Prometheus 3.17, lines: ["real app, 10% errors", "page fires"]}
+arrows:
+  - {from: gen, to: rec}
+  - {from: lint, to: alerts}
+  - {from: rec, to: promtool}
+  - {from: alerts, to: prom}

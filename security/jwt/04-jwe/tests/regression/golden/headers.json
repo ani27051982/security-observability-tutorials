@@ -1,0 +1,13 @@
+{
+  "inner JWS": {
+    "alg": "ES256",
+    "kid": "sig-1",
+    "typ": "JWT"
+  },
+  "outer JWE": {
+    "alg": "RSA-OAEP-256",
+    "cty": "JWT",
+    "enc": "A256GCM",
+    "kid": "enc-1"
+  }
+}

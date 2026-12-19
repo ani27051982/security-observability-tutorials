@@ -1,0 +1,110 @@
+[
+  {
+    "attack": "token:alg_none",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "token:hs256_with_public_key",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "token:claims_swapped_signature_kept",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "token:signed_by_attacker_key_unknown_kid",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "token:signed_by_attacker_key_real_kid",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "token:garbage",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "token:missing",
+    "blocked": true,
+    "event": "auth.token_rejected",
+    "status": 401
+  },
+  {
+    "attack": "idor:read_other_users_order",
+    "blocked": true,
+    "event": "authz.idor_attempt",
+    "status": 404
+  },
+  {
+    "attack": "idor:mass_assignment_owner",
+    "blocked": true,
+    "event": "",
+    "status": 422
+  },
+  {
+    "attack": "injection:sql_in_sku",
+    "blocked": true,
+    "event": "input.injection_attempt",
+    "status": 422
+  },
+  {
+    "attack": "injection:sql_in_path",
+    "blocked": true,
+    "event": "input.injection_attempt",
+    "status": 422
+  },
+  {
+    "attack": "injection:sql_in_query",
+    "blocked": true,
+    "event": "input.injection_attempt",
+    "status": 422
+  },
+  {
+    "attack": "injection:jndi_in_sku",
+    "blocked": true,
+    "event": "input.injection_attempt",
+    "status": 422
+  },
+  {
+    "attack": "injection:log_forging_in_note",
+    "blocked": true,
+    "event": "input.injection_attempt",
+    "status": 422
+  },
+  {
+    "attack": "injection:type_confusion_quantity",
+    "blocked": true,
+    "event": "input.injection_attempt",
+    "status": 422
+  },
+  {
+    "attack": "injection:stored_xss_in_note",
+    "blocked": true,
+    "event": "input.suspicious_content",
+    "status": 201
+  },
+  {
+    "attack": "brute_force:order_id_enumeration",
+    "blocked": true,
+    "event": "abuse.locked",
+    "status": 429
+  },
+  {
+    "attack": "brute_force:token_guessing",
+    "blocked": true,
+    "event": "abuse.locked",
+    "status": 429
+  }
+]

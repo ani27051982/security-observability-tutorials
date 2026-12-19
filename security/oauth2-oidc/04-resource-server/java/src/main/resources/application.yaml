@@ -1,0 +1,11 @@
+# Lesson 04 (Java): the orders API trusts tokens from the lesson realm that name it as audience.
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8414
+app:
+  rs:
+    issuer: http://127.0.0.1:8080/realms/oauth2-oidc
+    jwks-url: ${app.rs.issuer}/protocol/openid-connect/certs
+    audience: orders-api
+    clock-skew: 30s

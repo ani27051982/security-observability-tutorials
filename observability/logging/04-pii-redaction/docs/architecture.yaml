@@ -1,0 +1,28 @@
+# Diagram for the pii-redaction lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Redact in the process, after formatting, before writing
+subtitle: "7 generated secrets, 8 ways to log them: all 7 leak without redaction, none with it"
+columns:
+  - name: Leak paths
+    color: red
+    boxes:
+      - {id: model, title: Whole request model, lines: ["password, card_number", "logged as one field"]}
+      - {id: hdr, title: Headers and query strings, lines: ["Authorization, Cookie", "uvicorn access log ?token="]}
+      - {id: err, title: Exceptions and objects, lines: ["card in an error message", "e-mail in a repr / toString"]}
+  - name: Last processor
+    color: green
+    boxes:
+      - {id: keys, title: By key, lines: ["password, token, api_key,", "authorization -> [REDACTED]"]}
+      - {id: pat, title: By pattern, lines: ["e-mail -> j***@example.com", "Luhn card -> [CARD ****1111]", "JWT, bearer, URL credentials"]}
+  - name: Out
+    color: amber
+    boxes:
+      - {id: out, title: stdout, lines: ["nothing to delete later", "order 1234567890123456 kept"]}
+arrows:
+  - {from: model, to: keys}
+  - {from: hdr, to: keys}
+  - {from: err, to: pat}
+  - {from: keys, to: out}
+  - {from: pat, to: out, label: JSON line}
+notes:
+  - "Python: a structlog processor after format_exc_info. Java: a Spring Boot structured-logging value processor."

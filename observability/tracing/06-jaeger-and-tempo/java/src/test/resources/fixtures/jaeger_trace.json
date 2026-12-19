@@ -1,0 +1,258 @@
+{
+ "result": {
+  "resourceSpans": [
+   {
+    "resource": {
+     "attributes": [
+      {
+       "key": "service.instance.id",
+       "value": {
+        "stringValue": "6f6488e3-fc3c-4d7c-84a2-c24728933b8f"
+       }
+      },
+      {
+       "key": "service.name",
+       "value": {
+        "stringValue": "payments"
+       }
+      },
+      {
+       "key": "telemetry.sdk.language",
+       "value": {
+        "stringValue": "python"
+       }
+      },
+      {
+       "key": "telemetry.sdk.name",
+       "value": {
+        "stringValue": "opentelemetry"
+       }
+      },
+      {
+       "key": "telemetry.sdk.version",
+       "value": {
+        "stringValue": "1.46.2"
+       }
+      }
+     ]
+    },
+    "scopeSpans": [
+     {
+      "scope": {
+       "name": "tracing_backends"
+      },
+      "spans": [
+       {
+        "attributes": [
+         {
+          "key": "http.response.status_code",
+          "value": {
+           "intValue": "503"
+          }
+         }
+        ],
+        "endTimeUnixNano": "1797646561063624339",
+        "flags": 256,
+        "kind": 2,
+        "name": "charge",
+        "parentSpanId": "53793fbd074b223b",
+        "spanId": "89e56edb749f690f",
+        "startTimeUnixNano": "1797646561063605140",
+        "status": {
+         "code": 2,
+         "message": "acquirer unavailable"
+        },
+        "traceId": "83753b519af638d328fe01490655ac28"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "resource": {
+     "attributes": [
+      {
+       "key": "service.instance.id",
+       "value": {
+        "stringValue": "6f6488e3-fc3c-4d7c-84a2-c24728933b8f"
+       }
+      },
+      {
+       "key": "service.name",
+       "value": {
+        "stringValue": "checkout"
+       }
+      },
+      {
+       "key": "telemetry.sdk.language",
+       "value": {
+        "stringValue": "python"
+       }
+      },
+      {
+       "key": "telemetry.sdk.name",
+       "value": {
+        "stringValue": "opentelemetry"
+       }
+      },
+      {
+       "key": "telemetry.sdk.version",
+       "value": {
+        "stringValue": "1.46.2"
+       }
+      }
+     ]
+    },
+    "scopeSpans": [
+     {
+      "scope": {
+       "name": "tracing_backends"
+      },
+      "spans": [
+       {
+        "attributes": [
+         {
+          "key": "http.route",
+          "value": {
+           "stringValue": "/checkout"
+          }
+         }
+        ],
+        "endTimeUnixNano": "1797646561066473621",
+        "flags": 256,
+        "kind": 2,
+        "name": "POST /checkout",
+        "parentSpanId": "750175dad4735672",
+        "spanId": "53793fbd074b223b",
+        "startTimeUnixNano": "1797646561063585489",
+        "status": {
+         "code": 2
+        },
+        "traceId": "83753b519af638d328fe01490655ac28"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "resource": {
+     "attributes": [
+      {
+       "key": "service.instance.id",
+       "value": {
+        "stringValue": "6f6488e3-fc3c-4d7c-84a2-c24728933b8f"
+       }
+      },
+      {
+       "key": "service.name",
+       "value": {
+        "stringValue": "frontend"
+       }
+      },
+      {
+       "key": "telemetry.sdk.language",
+       "value": {
+        "stringValue": "python"
+       }
+      },
+      {
+       "key": "telemetry.sdk.name",
+       "value": {
+        "stringValue": "opentelemetry"
+       }
+      },
+      {
+       "key": "telemetry.sdk.version",
+       "value": {
+        "stringValue": "1.46.2"
+       }
+      }
+     ]
+    },
+    "scopeSpans": [
+     {
+      "scope": {
+       "name": "tracing_backends"
+      },
+      "spans": [
+       {
+        "endTimeUnixNano": "1797646561068259339",
+        "flags": 256,
+        "kind": 3,
+        "name": "POST",
+        "parentSpanId": "5e4558a64ec5d529",
+        "spanId": "750175dad4735672",
+        "startTimeUnixNano": "1797646561063556626",
+        "status": {},
+        "traceId": "83753b519af638d328fe01490655ac28"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "resource": {
+     "attributes": [
+      {
+       "key": "service.instance.id",
+       "value": {
+        "stringValue": "6f6488e3-fc3c-4d7c-84a2-c24728933b8f"
+       }
+      },
+      {
+       "key": "service.name",
+       "value": {
+        "stringValue": "frontend"
+       }
+      },
+      {
+       "key": "telemetry.sdk.language",
+       "value": {
+        "stringValue": "python"
+       }
+      },
+      {
+       "key": "telemetry.sdk.name",
+       "value": {
+        "stringValue": "opentelemetry"
+       }
+      },
+      {
+       "key": "telemetry.sdk.version",
+       "value": {
+        "stringValue": "1.46.2"
+       }
+      }
+     ]
+    },
+    "scopeSpans": [
+     {
+      "scope": {
+       "name": "tracing_backends"
+      },
+      "spans": [
+       {
+        "attributes": [
+         {
+          "key": "http.route",
+          "value": {
+           "stringValue": "/cart/checkout"
+          }
+         }
+        ],
+        "endTimeUnixNano": "1797646561069638377",
+        "flags": 256,
+        "kind": 2,
+        "name": "GET /cart/checkout",
+        "spanId": "5e4558a64ec5d529",
+        "startTimeUnixNano": "1797646561063508683",
+        "status": {},
+        "traceId": "83753b519af638d328fe01490655ac28"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

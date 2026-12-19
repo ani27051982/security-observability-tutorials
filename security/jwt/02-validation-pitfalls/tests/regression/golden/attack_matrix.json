@@ -1,0 +1,57 @@
+{
+  "alg confusion (RS256 public key as HS256 secret)": {
+    "naive (SQL keys)": "ACCEPTED as admin",
+    "naive (file keys)": "ACCEPTED as admin",
+    "strict": "rejected: alg 'HS256' does not match key rsa-1 (RS256)"
+  },
+  "alg none": {
+    "naive (SQL keys)": "ACCEPTED as admin",
+    "naive (file keys)": "ACCEPTED as admin",
+    "strict": "rejected: missing or malformed kid"
+  },
+  "aud of another API": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "rejected: InvalidAudienceError"
+  },
+  "expired an hour ago": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "rejected: expired"
+  },
+  "iss of another tenant": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "rejected: InvalidIssuerError"
+  },
+  "issuer clock 20 s ahead": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "ACCEPTED as user"
+  },
+  "issuer clock 90 s ahead": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "rejected: issued in the future (clock skew beyond the leeway)"
+  },
+  "kid SQL injection (UNION SELECT)": {
+    "naive (SQL keys)": "ACCEPTED as admin",
+    "naive (file keys)": "rejected (the key lookup failed)",
+    "strict": "rejected: missing or malformed kid"
+  },
+  "kid path traversal (../public/robots.txt)": {
+    "naive (SQL keys)": "rejected (the key lookup failed)",
+    "naive (file keys)": "ACCEPTED as admin",
+    "strict": "rejected: missing or malformed kid"
+  },
+  "legitimate token": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "ACCEPTED as user"
+  },
+  "no exp claim": {
+    "naive (SQL keys)": "ACCEPTED as user",
+    "naive (file keys)": "ACCEPTED as user",
+    "strict": "rejected: MissingRequiredClaimError"
+  }
+}

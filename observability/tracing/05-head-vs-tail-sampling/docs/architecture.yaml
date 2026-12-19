@@ -1,0 +1,45 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Head sampling decides before the request runs; tail sampling after
+subtitle: '10,000 seeded requests: 98 errors, 200 slow; measured with the SDK and the Collector'
+columns:
+- name: Service (head)
+  color: blue
+  boxes:
+  - id: head
+    title: ParentBased(TraceIdRatio 10%)
+    lines:
+    - keeps 4.1% of errors
+    - obeys the caller's flag
+- name: Collector (tail)
+  color: teal
+  boxes:
+  - id: buffer
+    title: tail_sampling
+    lines:
+    - decision_wait 2 s
+    - holds whole traces
+  - id: policies
+    title: errors | latency > 500 ms
+    lines:
+    - '| 5% probabilistic'
+- name: Stored
+  color: green
+  boxes:
+  - id: kept
+    title: 805 traces
+    lines:
+    - 100% errors, 100% slow
+    - 5.2% of the rest
+arrows:
+- from: head
+  to: buffer
+  label: every span
+- from: buffer
+  to: policies
+  label: trace done
+- from: policies
+  to: kept
+  label: sampled
+notes:
+- 'Tail sampling needs every span of a trace on one Collector: route by trace id in front of it.'

@@ -1,0 +1,83 @@
+# promtool unit tests for the synthetic-check alerts. Samples every 15 seconds.
+# Author: Animesh Kumar Dubey
+rule_files: [synthetic-rules.yaml]
+evaluation_interval: 15s
+tests:
+  # Healthy for 10 minutes, then the health check fails from 10m on.
+  - name: a failing check pages after one minute, the healthy one stays quiet
+    interval: 15s
+    input_series:
+      - series: 'up{job="prober"}'
+        values: '1x80'
+      - series: 'synthetic_probe_success{check="orders-health"}'
+        values: '1x39 0x40'
+      - series: 'synthetic_probe_success{check="orders-journey"}'
+        values: '1x80'
+    alert_rule_test:
+      - eval_time: 10m30s
+        alertname: SyntheticCheckFailing
+        exp_alerts: []
+      - eval_time: 11m30s
+        alertname: SyntheticCheckFailing
+        exp_alerts:
+          - exp_labels: {severity: page, team: orders, check: orders-health}
+            exp_annotations:
+              summary: Synthetic check orders-health has failed for 1 minute
+              runbook: https://runbooks.example.invalid/synthetic-check-failing
+
+  # One probe in four fails (75% success) for 20 minutes: the SLO burns 25x too fast.
+  - name: an intermittent failure burns the success-rate budget
+    interval: 15s
+    input_series:
+      - series: 'synthetic_probes_total{check="orders-journey", result="success"}'
+        values: '0+1x40 41+3x10 72+3x10 103+3x10 134+3x10'
+      - series: 'synthetic_probes_total{check="orders-journey", result="failure"}'
+        values: '0x40 1+1x10 12+1x10 23+1x10 34+1x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SyntheticSLOFastBurn
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: SyntheticSLOFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page, team: orders, check: orders-journey}
+            exp_annotations:
+              summary: Check orders-journey burns its 99% success-rate budget 14.4x too fast
+
+  # Every journey takes 1.5 s (between the 1 and 2.5 s buckets) for 10 minutes.
+  - name: a slow journey opens a ticket after five minutes
+    interval: 15s
+    input_series:
+      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-journey", le="1"}'
+        values: '0x40'
+      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-journey", le="2.5"}'
+        values: '0+1x40'
+      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-journey", le="+Inf"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: SyntheticCheckSlow
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: SyntheticCheckSlow
+        exp_alerts:
+          - exp_labels: {severity: ticket, team: orders, check: orders-journey}
+            exp_annotations:
+              summary: 90% of orders-journey probes are slower than 2.35s
+
+  # The prober stops answering scrapes at 5m.
+  - name: a dead prober pages the observability team
+    interval: 15s
+    input_series:
+      - series: 'up{job="prober"}'
+        values: '1x19 0x20'
+    alert_rule_test:
+      - eval_time: 5m30s
+        alertname: ProberDown
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: ProberDown
+        exp_alerts:
+          - exp_labels: {severity: page, team: observability, job: prober}
+            exp_annotations:
+              summary: The synthetic prober is not being scraped; synthetic alerts are blind

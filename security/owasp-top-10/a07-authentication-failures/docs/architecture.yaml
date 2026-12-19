@@ -1,0 +1,37 @@
+# Diagram spec for the A07 Authentication Failures lesson; rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: "A07 Authentication Failures, one login flow, five controls"
+subtitle: "every control sits before the session gets authority"
+columns:
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: stuff, title: "Credential stuffing", lines: ["25 leaked pairs", "from one address"]}
+      - {id: timing, title: "Timing probe", lines: ["~150 ms: user exists", "~1 ms: it does not"]}
+      - {id: fix, title: "Planted session id", lines: ["cookie or ;jsessionid= link"]}
+      - {id: skip, title: "Password only", lines: ["skip the TOTP step"]}
+  - name: Login (fixed)
+    color: green
+    boxes:
+      - {id: throttle, title: "Throttle first", lines: ["5 per username / 15 min", "20 per client / 10 min", "429 + Retry-After"]}
+      - {id: hash, title: "Always one scrypt", lines: ["dummy hash for unknown users", "one generic 401"]}
+      - {id: rotate, title: "New session id", lines: ["old id deleted at login", "and again after MFA"]}
+  - name: Session states
+    color: blue
+    boxes:
+      - {id: pending, title: "mfa_pending", lines: ["/me answers 401", "5 wrong codes end it"]}
+      - {id: done, title: "authenticated", lines: ["TOTP verified once per step", "15 min idle timeout"]}
+  - name: Cookie
+    color: teal
+    boxes:
+      - {id: cookie, title: "__Host-sid", lines: ["Secure, HttpOnly", "SameSite=Lax, Path=/", "no Domain"]}
+arrows:
+  - {from: stuff, to: throttle}
+  - {from: timing, to: hash}
+  - {from: fix, to: rotate}
+  - {from: rotate, to: pending}
+  - {from: pending, to: done, label: "TOTP"}
+  - {from: done, to: cookie}
+notes:
+  - "Measured by the tests: stuffing stops at attempt 21 of 25; the planted id answers 401 after the victim logs in."
+  - "A password without the TOTP step only reaches mfa_pending: /me answers 401."

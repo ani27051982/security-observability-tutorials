@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="586" viewBox="0 0 1120 586" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="586" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">SBOMs from three generators, compared and diffed</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">same software, different answers; purls are the only common key</text>
+<rect x="40.0" y="99.0" width="300.0" height="404.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Software</text>
+<rect x="410.0" y="99.0" width="300.0" height="404.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Generators</text>
+<rect x="780.0" y="99.0" width="300.0" height="404.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">supplychain_sbom</text>
+<rect x="65.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">orders-py v1 / v2 lock</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">14 and 17 pinned packages</text>
+<rect x="65.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">orders-py direct pins</text>
+<text x="83.0" y="300.1" font-size="13" fill="#4a5565">2 packages</text>
+<rect x="65.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">Spring Boot jar</text>
+<text x="83.0" y="403.1" font-size="13" fill="#4a5565">42 jars in BOOT-INF/lib</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Syft 1.58</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">dir:, file:, docker:</text>
+<rect x="435.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">cyclonedx-py 9</text>
+<text x="453.0" y="300.1" font-size="13" fill="#4a5565">requirements files</text>
+<rect x="435.0" y="349.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">cyclonedx-maven-plugin</text>
+<text x="453.0" y="399.9" font-size="16" font-weight="bold" fill="#1d2430">2.9.3</text>
+<text x="453.0" y="425.1" font-size="13" fill="#4a5565">Maven resolution</text>
+<text x="453.0" y="444.1" font-size="13" fill="#4a5565">embedded in the jar</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">compare</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">lock 14 = 14</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">jar 31 exact matches of 49</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">diff v1 -&gt; v2</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">+3 packages</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">uvicorn 0.57.0 -&gt; 0.58.0</text>
+<polyline points="315.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<polyline points="315.0,181.5 375.0,181.5 375.0,284.5 435.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,284.5 425.0,289.5 425.0,279.5" fill="#3d4756"/>
+<polyline points="315.0,387.5 375.0,387.5 375.0,408.0 435.0,408.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,408.0 425.0,413.0 425.0,403.0" fill="#3d4756"/>
+<polyline points="685.0,181.5 745.0,181.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,284.5 745.0,284.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,408.0 745.0,408.0 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,181.5 745.0,181.5 745.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
+<text x="40.0" y="541.0" font-size="15" fill="#4a5565">- Syft guesses groupIds for jars without pom.properties; Maven lists starters that ship no code.</text>
+</svg>

@@ -1,0 +1,18 @@
+{
+  "0% errors": {
+    "mean_all_ms": 200.0,
+    "mean_success_ms": 200.0
+  },
+  "10% errors": {
+    "mean_all_ms": 180.5,
+    "mean_success_ms": 200.0
+  },
+  "50% errors": {
+    "mean_all_ms": 102.5,
+    "mean_success_ms": 200.0
+  },
+  "90% errors": {
+    "mean_all_ms": 24.5,
+    "mean_success_ms": 200.0
+  }
+}

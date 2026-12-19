@@ -1,0 +1,30 @@
+# Diagram for the signing and provenance lesson. Author: Animesh Kumar Dubey
+title: Signing images and attesting SLSA provenance with cosign
+subtitle: key pair made at test time, local registry:3, no Sigstore services, verify before deploy
+columns:
+  - name: CI
+    color: blue
+    boxes:
+      - {id: build, title: docker build + push, lines: ["orders:1.0.0 -> sha256:D1"]}
+      - {id: sign, title: cosign sign, lines: [encrypted key, by digest]}
+      - {id: attest, title: cosign attest, lines: [SLSA v1 provenance, builder + repo + ref]}
+  - name: registry:3
+    color: gray
+    boxes:
+      - {id: img, title: orders@D1, lines: [image manifest]}
+      - {id: sig, title: signature + attestation, lines: [stored next to the image]}
+  - name: Before deploy
+    color: green
+    boxes:
+      - {id: verify, title: cosign verify, lines: [public key, digest must match]}
+      - {id: policy, title: verify-attestation --policy, lines: [slsa.rego, trusted builder only]}
+      - {id: reject, title: Rejected, lines: [tag moved to new digest, another key, untrusted builder]}
+arrows:
+  - {from: build, to: img}
+  - {from: sign, to: sig}
+  - {from: attest, to: sig}
+  - {from: sig, to: verify}
+  - {from: sig, to: policy}
+  - {from: policy, to: reject, label: fails}
+notes:
+  - The tests push a second image under the same tag; verifying the tag fails, verifying the signed digest still passes.

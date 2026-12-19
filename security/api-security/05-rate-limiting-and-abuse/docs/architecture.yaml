@@ -1,0 +1,26 @@
+# Diagram for 05-rate-limiting-and-abuse. Author: Animesh Kumar Dubey
+title: Rate limiting and abuse
+subtitle: token buckets per IP, per account and per user; 429 with the exact Retry-After
+columns:
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: stuffing, title: Credential stuffing, lines: ["X-Forwarded-For rotated", "every request"]}
+  - name: Edge
+    color: gray
+    boxes:
+      - {id: proxy, title: Trusted proxy, lines: ["appends the peer address", "app reads that entry only"]}
+  - name: API
+    color: blue
+    boxes:
+      - {id: login, title: /fixed/login, lines: ["IP: 5, then 1 per 12 s", "account: 5, then 1 per 180 s"]}
+      - {id: orders, title: /fixed/orders, lines: ["per user: 10, then 5 per s", "429 + Retry-After + RateLimit"]}
+  - name: State
+    color: purple
+    boxes:
+      - {id: redis, title: Redis Lua bucket, lines: ["one bucket for all replicas", "key expires when full"]}
+arrows:
+  - {from: stuffing, to: proxy, label: requests}
+  - {from: proxy, to: login, label: client IP}
+  - {from: login, to: redis, label: take}
+  - {from: orders, to: redis, label: take}

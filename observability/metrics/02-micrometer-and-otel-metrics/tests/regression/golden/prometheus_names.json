@@ -1,0 +1,13 @@
+{
+  "db.client.operation.duration [s] histogram": "db_client_operation_duration_seconds",
+  "http.client.open_connections [{connection}] updowncounter": "http_client_open_connections",
+  "http.server.request.duration [s] histogram": "http_server_request_duration_seconds",
+  "jvm.cpu.recent_utilization [1] gauge": "jvm_cpu_recent_utilization_ratio",
+  "messaging.process.rate [{message}/s] gauge": "messaging_process_rate_per_second",
+  "network.io [By] counter": "network_io_bytes_total",
+  "orders.in_flight [{order}] updowncounter": "orders_in_flight",
+  "orders.placed [{order}] counter": "orders_placed_total",
+  "process.cpu.time [s] counter": "process_cpu_time_seconds_total",
+  "queue.utilization [1] gauge": "queue_utilization_ratio",
+  "system.network.io [By] counter": "system_network_io_bytes_total"
+}

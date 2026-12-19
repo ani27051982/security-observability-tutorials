@@ -1,0 +1,53 @@
+{
+  "fixed": {
+    "command_injection": {
+      "status": 400,
+      "succeeded": false
+    },
+    "ldap_injection": {
+      "status": 401,
+      "succeeded": false
+    },
+    "sqli_auth_bypass": {
+      "status": 401,
+      "succeeded": false
+    },
+    "sqli_union": {
+      "leaked_users": [],
+      "status": 200,
+      "succeeded": false
+    },
+    "template_injection": {
+      "message": "Hello {{7*7}}#{7*7}!",
+      "status": 200,
+      "succeeded": false
+    }
+  },
+  "vulnerable": {
+    "command_injection": {
+      "status": 200,
+      "succeeded": true
+    },
+    "ldap_injection": {
+      "status": 200,
+      "succeeded": true
+    },
+    "sqli_auth_bypass": {
+      "status": 200,
+      "succeeded": true
+    },
+    "sqli_union": {
+      "leaked_users": [
+        "admin",
+        "alice"
+      ],
+      "status": 200,
+      "succeeded": true
+    },
+    "template_injection": {
+      "message": "Hello 49#{7*7}!",
+      "status": 200,
+      "succeeded": true
+    }
+  }
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "event": "start: key 1 active, key 2 pre-published",
+    "jwks": {
+      "active": [
+        "001"
+      ],
+      "next": [
+        "002"
+      ],
+      "retiring": []
+    },
+    "t": 0,
+    "tokens": {
+      "A (key 1)": "valid"
+    }
+  },
+  {
+    "event": "rotate: key 2 active, key 1 retiring until t=960",
+    "jwks": {
+      "active": [
+        "002"
+      ],
+      "next": [
+        "003"
+      ],
+      "retiring": [
+        "001"
+      ]
+    },
+    "t": 300,
+    "tokens": {
+      "A (key 1)": "valid",
+      "B (key 2)": "valid"
+    }
+  },
+  {
+    "event": "t=600: A expired (exp 300 + 30 s leeway), B valid, key 1 still published",
+    "jwks": {
+      "active": [
+        "002"
+      ],
+      "next": [
+        "003"
+      ],
+      "retiring": [
+        "001"
+      ]
+    },
+    "t": 600,
+    "tokens": {
+      "A (key 1)": "ExpiredSignatureError",
+      "B (key 2)": "valid"
+    }
+  },
+  {
+    "event": "purge before t=960 removes nothing",
+    "jwks": {
+      "active": [
+        "002"
+      ],
+      "next": [
+        "003"
+      ],
+      "retiring": [
+        "001"
+      ]
+    },
+    "t": 600,
+    "tokens": {
+      "A (key 1)": "ExpiredSignatureError",
+      "B (key 2)": "valid"
+    }
+  },
+  {
+    "event": "t=960: purge removes 1 key",
+    "jwks": {
+      "active": [
+        "002"
+      ],
+      "next": [
+        "003"
+      ],
+      "retiring": []
+    },
+    "t": 960,
+    "tokens": {
+      "A (key 1)": "unknown kid",
+      "B (key 2)": "ExpiredSignatureError"
+    }
+  }
+]

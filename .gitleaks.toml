@@ -1,0 +1,29 @@
+# gitleaks settings for this repository: the default rules, plus an allowlist for the
+# lessons' own demo values (fake tokens in tests and goldens, "demo-only" passwords in READMEs).
+# Anything else that looks like a secret fails the Scans workflow.
+# Author: Animesh Kumar Dubey
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test code, golden files and build output: values here are generated or obviously fake"
+paths = [
+  '''(^|/)tests/''',
+  '''(^|/)src/test/''',
+  '''(^|/)node/test/''',
+  '''_test\.go$''',
+  '''(^|/)target/''',
+  '''__pycache__''',
+  '''(^|/)node_modules/''',
+]
+
+[[allowlists]]
+description = "Demo values that are labelled as such in READMEs and Makefiles"
+regexTarget = "match"
+regexes = [
+  '''(?i)dev-only''',
+  '''(?i)demo-only''',
+  '''(?i)not-a-secret''',
+  '''Bearer lab-token-''',
+  '''AKIAIOSFODNN7EXAMPLE''',
+]

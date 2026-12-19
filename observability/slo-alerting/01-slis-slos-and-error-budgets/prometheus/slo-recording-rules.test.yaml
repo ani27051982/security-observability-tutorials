@@ -1,0 +1,31 @@
+# promtool unit test for the recording rules: 1,000 requests a minute for 2 hours, 1 of them an
+# error (exactly the 0.1% budget) and 5 of them slow (half of the 1% latency budget).
+# Budgets are compared rounded to 4 decimals: 1 - 0.001/0.001 is 8.9e-16 in floating point.
+# Author: Animesh Kumar Dubey
+rule_files: [slo-recording-rules.yaml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # 999 good and 1 bad answer every minute: an error ratio of exactly 0.1%.
+      - series: 'orders_requests_total{outcome="ok"}'
+        values: '0+999x120'
+      - series: 'orders_requests_total{outcome="error"}'
+        values: '0+1x120'
+      # 1,000 answers a minute, 995 of them under 300 ms: a slow ratio of 0.5%.
+      - series: 'orders_request_duration_seconds_bucket{le="0.3"}'
+        values: '0+995x120'
+      - series: 'orders_request_duration_seconds_count'
+        values: '0+1000x120'
+    promql_expr_test:
+      - expr: orders:sli_error:ratio_rate1h
+        eval_time: 2h
+        exp_samples: [{labels: 'orders:sli_error:ratio_rate1h', value: 0.001}]
+      # Exactly on target: the whole budget is used, none remains.
+      - expr: round(orders:error_budget_remaining:ratio_30d{slo="orders-availability"}, 0.0001)
+        eval_time: 2h
+        exp_samples: [{labels: '{slo="orders-availability"}', value: 0}]
+      # 0.5% slow against a 1% budget: half remains.
+      - expr: round(orders:error_budget_remaining:ratio_30d{slo="orders-latency"}, 0.0001)
+        eval_time: 2h
+        exp_samples: [{labels: '{slo="orders-latency"}', value: 0.5}]

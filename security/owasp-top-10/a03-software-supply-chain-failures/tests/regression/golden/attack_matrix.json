@@ -1,0 +1,92 @@
+{
+  "fixed": {
+    "compromised_mirror": {
+      "evidence": {
+        "reason": "hash_mismatch",
+        "status": 422
+      },
+      "succeeded": false
+    },
+    "dependency_confusion": {
+      "evidence": {
+        "picked": "internal 1.0.0",
+        "status": 200
+      },
+      "succeeded": false
+    },
+    "forged_signature": {
+      "evidence": {
+        "reason": "bad_signature",
+        "status": 422
+      },
+      "succeeded": false
+    },
+    "rollback": {
+      "evidence": {
+        "first": 200,
+        "reason": "rollback",
+        "status": 422
+      },
+      "succeeded": false
+    },
+    "typosquat": {
+      "evidence": {
+        "reason": "typosquat",
+        "status": 422
+      },
+      "succeeded": false
+    },
+    "unsigned_plugin": {
+      "evidence": {
+        "reason": "unsigned",
+        "status": 422
+      },
+      "succeeded": false
+    }
+  },
+  "vulnerable": {
+    "compromised_mirror": {
+      "evidence": {
+        "reason": null,
+        "status": 200
+      },
+      "succeeded": true
+    },
+    "dependency_confusion": {
+      "evidence": {
+        "picked": "pypi 99.0.0",
+        "status": 200
+      },
+      "succeeded": true
+    },
+    "forged_signature": {
+      "evidence": {
+        "reason": null,
+        "status": 200
+      },
+      "succeeded": true
+    },
+    "rollback": {
+      "evidence": {
+        "first": 200,
+        "reason": null,
+        "status": 200
+      },
+      "succeeded": true
+    },
+    "typosquat": {
+      "evidence": {
+        "reason": null,
+        "status": 200
+      },
+      "succeeded": true
+    },
+    "unsigned_plugin": {
+      "evidence": {
+        "reason": null,
+        "status": 200
+      },
+      "succeeded": true
+    }
+  }
+}

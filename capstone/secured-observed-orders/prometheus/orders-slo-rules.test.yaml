@@ -1,0 +1,88 @@
+# promtool unit tests for the capstone SLO rules: errors page for the faulty service only,
+# latency pages, a 4xx flood is not an availability problem, and a security-event spike opens a ticket.
+# 1,000 requests a minute per service; faults start at 2h.
+# Author: Animesh Kumar Dubey
+rule_files: [orders-slo-rules.yaml]
+evaluation_interval: 1m
+tests:
+  - name: 20% errors on the Python service page within minutes; the Java service stays quiet
+    interval: 1m
+    input_series:
+      - series: 'orders_http_requests_total{job="orders-python",method="GET",route="/orders",status="200"}'
+        values: '0+1000x120 120800+800x29'
+      - series: 'orders_http_requests_total{job="orders-python",method="GET",route="/orders",status="503"}'
+        values: '0+0x120 200+200x29'
+      - series: 'orders_http_requests_total{job="orders-java",method="GET",route="/orders",status="200"}'
+        values: '0+1000x150'
+      - series: 'orders_http_requests_total{job="orders-java",method="GET",route="/orders",status="503"}'
+        values: '0+0x150'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: OrdersAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 2h10m
+        alertname: OrdersAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page, slo: availability, job: orders-python}
+            exp_annotations:
+              summary: "orders-python burns its availability budget 14.4x too fast (2% of 30 days per hour)"
+
+  - name: 0.8% errors for hours is a slow burn
+    interval: 1m
+    input_series:
+      - series: 'orders_http_requests_total{job="orders-python",method="GET",route="/orders",status="200"}'
+        values: '0+1000x120 120992+992x359'
+      - series: 'orders_http_requests_total{job="orders-python",method="GET",route="/orders",status="503"}'
+        values: '0+0x120 8+8x359'
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: OrdersAvailabilitySlowBurn
+        exp_alerts: []
+      - eval_time: 7h
+        alertname: OrdersAvailabilitySlowBurn
+        exp_alerts:
+          - exp_labels: {severity: page, slo: availability, job: orders-python}
+            exp_annotations:
+              summary: "orders-python burns its availability budget 6x too fast (5% of 30 days per 6 hours)"
+      - eval_time: 7h
+        alertname: OrdersAvailabilityFastBurn
+        exp_alerts: []
+
+  - name: half the requests slower than 250 ms pages the latency SLO
+    interval: 1m
+    input_series:
+      - series: 'orders_http_request_duration_seconds_bucket{job="orders-java",method="GET",route="/orders",le="0.25"}'
+        values: '0+1000x120 120500+500x29'
+      - series: 'orders_http_request_duration_seconds_count{job="orders-java",method="GET",route="/orders"}'
+        values: '0+1000x120 121000+1000x29'
+    alert_rule_test:
+      - eval_time: 2h10m
+        alertname: OrdersLatencyFastBurn
+        exp_alerts: []
+      # 50% slow: the 1h ratio passes 14.4% after 18 minutes, then for: 2m.
+      - eval_time: 2h25m
+        alertname: OrdersLatencyFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page, slo: latency, job: orders-java}
+            exp_annotations:
+              summary: "orders-java: more than 14.4% of requests are slower than 250 ms"
+
+  - name: an attack is 401s and 404s, not an availability incident, but it opens a security ticket
+    interval: 1m
+    input_series:
+      - series: 'orders_http_requests_total{job="orders-python",method="GET",route="/orders",status="200"}'
+        values: '0+1000x120 120400+400x29'
+      - series: 'orders_http_requests_total{job="orders-python",method="GET",route="/orders",status="401"}'
+        values: '0+0x120 600+600x29'
+      - series: 'orders_security_events_total{job="orders-python",event="auth.token_rejected"}'
+        values: '0+0x120 600+600x29'
+    alert_rule_test:
+      - eval_time: 2h10m
+        alertname: OrdersAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 2h10m
+        alertname: OrdersSecurityEventsSpike
+        exp_alerts:
+          - exp_labels: {severity: ticket, team: security, job: orders-python, event: auth.token_rejected}
+            exp_annotations:
+              summary: "orders-python: auth.token_rejected at 10/s; look at the security events in Loki"

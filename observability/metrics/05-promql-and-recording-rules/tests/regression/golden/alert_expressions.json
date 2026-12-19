@@ -1,0 +1,10 @@
+{
+  "0.995": {
+    "OrdersAvailabilityErrorBudgetBurnFast": "(slo:sli_error:ratio_rate1h{slo=\"OrdersAvailability\"} > (14.4 * 0.005) and slo:sli_error:ratio_rate5m{slo=\"OrdersAvailability\"} > (14.4 * 0.005))\nor\n(slo:sli_error:ratio_rate6h{slo=\"OrdersAvailability\"} > (6.0 * 0.005) and slo:sli_error:ratio_rate30m{slo=\"OrdersAvailability\"} > (6.0 * 0.005))",
+    "OrdersAvailabilityErrorBudgetBurnSlow": "(slo:sli_error:ratio_rate1d{slo=\"OrdersAvailability\"} > (3.0 * 0.005) and slo:sli_error:ratio_rate2h{slo=\"OrdersAvailability\"} > (3.0 * 0.005))\nor\n(slo:sli_error:ratio_rate3d{slo=\"OrdersAvailability\"} > (1.0 * 0.005) and slo:sli_error:ratio_rate6h{slo=\"OrdersAvailability\"} > (1.0 * 0.005))"
+  },
+  "0.999": {
+    "OrdersAvailabilityErrorBudgetBurnFast": "(slo:sli_error:ratio_rate1h{slo=\"OrdersAvailability\"} > (14.4 * 0.001) and slo:sli_error:ratio_rate5m{slo=\"OrdersAvailability\"} > (14.4 * 0.001))\nor\n(slo:sli_error:ratio_rate6h{slo=\"OrdersAvailability\"} > (6.0 * 0.001) and slo:sli_error:ratio_rate30m{slo=\"OrdersAvailability\"} > (6.0 * 0.001))",
+    "OrdersAvailabilityErrorBudgetBurnSlow": "(slo:sli_error:ratio_rate1d{slo=\"OrdersAvailability\"} > (3.0 * 0.001) and slo:sli_error:ratio_rate2h{slo=\"OrdersAvailability\"} > (3.0 * 0.001))\nor\n(slo:sli_error:ratio_rate3d{slo=\"OrdersAvailability\"} > (1.0 * 0.001) and slo:sli_error:ratio_rate6h{slo=\"OrdersAvailability\"} > (1.0 * 0.001))"
+  }
+}

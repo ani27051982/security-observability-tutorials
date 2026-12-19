@@ -1,0 +1,23 @@
+# Diagram for 02-validation-pitfalls. Author: Animesh Kumar Dubey
+title: JWT validation pitfalls
+subtitle: four forgeries from public material pass a naive validator; the strict one rejects all
+columns:
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: pub, title: Public material, lines: ["/.well-known/public.pem", "/static/robots.txt"]}
+      - {id: forge, title: Forged tokens, lines: ["alg none", "HS256 with the RSA public key", "kid ../public/robots.txt", "kid ' UNION SELECT '..."]}
+  - name: Naive validator
+    color: amber
+    boxes:
+      - {id: naive, title: "/naive/me", lines: ["alg from the header", "kid into a path and SQL", "no exp, aud, iss checks"]}
+  - name: Strict validator
+    color: green
+    boxes:
+      - {id: strict, title: "/strict/me", lines: ["kid: index into a fixed table", "alg must equal the key's alg", "exp iat iss aud sub required", "leeway 30 s, lifetime cap"]}
+arrows:
+  - {from: pub, to: forge, label: build}
+  - {from: forge, to: naive, label: "200, role admin"}
+  - {from: forge, to: strict, label: "401"}
+notes:
+  - The same matrix runs against the FastAPI and the Spring Boot apps over HTTP.

@@ -1,0 +1,14 @@
+# Grafana data source provisioning: one Prometheus with a fixed uid that the generated dashboards reference.
+# PROMETHEUS_URL comes from the container's environment.
+# Author: Animesh Kumar Dubey
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 1s

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="701" viewBox="0 0 1120 701" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="701" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A01:2025 Broken Access Control: authenticated is not authorised</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">alice (role user) runs five attacks; the vulnerable app answers 200, the fixed app 401/403/404/400/422</text>
+<rect x="40.0" y="99.0" width="300.0" height="496.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable apps</text>
+<rect x="410.0" y="99.0" width="300.0" height="496.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="780.0" y="99.0" width="300.0" height="496.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed apps</text>
+<rect x="65.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">authentication only</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">/admin/** permitAll</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">any signed-in user may call</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">anything</text>
+<rect x="65.0" y="284.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">data access by id</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">invoices.get(id)</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">docs / name</text>
+<text x="83.0" y="376.1" font-size="13" fill="#4a5565">users[me].update(body)</text>
+<rect x="65.0" y="425.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="453.9" font-size="16" font-weight="bold" fill="#1d2430">5 of 5 attacks succeed</text>
+<text x="83.0" y="479.1" font-size="13" fill="#4a5565">bob's 9,800 EUR invoice</text>
+<text x="83.0" y="498.1" font-size="13" fill="#4a5565">db_password leaked</text>
+<text x="83.0" y="517.1" font-size="13" fill="#4a5565">alice becomes admin</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">alice, a real user</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">valid HTTP Basic credentials</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">role: user</text>
+<rect x="435.0" y="265.0" width="250.0" height="153.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">owasp_a01_attacks.py</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">IDOR: walk invoice ids</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">../secret.txt</text>
+<text x="453.0" y="357.1" font-size="13" fill="#4a5565">GET /admin/report</text>
+<text x="453.0" y="376.1" font-size="13" fill="#4a5565">DELETE /api/users/carol</text>
+<text x="453.0" y="395.1" font-size="13" fill="#4a5565">PATCH /api/me {role: admin}</text>
+<rect x="805.0" y="143.0" width="250.0" height="134.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">deny by default</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">router or filter chain checks</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">every route</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">/admin/** needs ROLE_ADMIN</text>
+<text x="823.0" y="254.1" font-size="13" fill="#4a5565">@PreAuthorize on DELETE</text>
+<rect x="805.0" y="303.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="331.9" font-size="16" font-weight="bold" fill="#1d2430">object-level checks</text>
+<text x="823.0" y="357.1" font-size="13" fill="#4a5565">(id, owner) or 404</text>
+<text x="823.0" y="376.1" font-size="13" fill="#4a5565">resolved path must stay in docs</text>
+<text x="823.0" y="395.1" font-size="13" fill="#4a5565">allowlist: display name only</text>
+<rect x="805.0" y="444.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="472.9" font-size="16" font-weight="bold" fill="#1d2430">0 of 5 attacks succeed</text>
+<text x="823.0" y="498.1" font-size="13" fill="#4a5565">401, 403, 404, 400, 422</text>
+<text x="823.0" y="517.1" font-size="13" fill="#4a5565">one security_event JSON line</text>
+<text x="823.0" y="536.1" font-size="13" fill="#4a5565">each</text>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<rect x="564.0" y="242.0" width="34.4" height="20" fill="white"/>
+<text x="568.0" y="255.2" font-size="12" fill="#4a5565">runs</text>
+<polyline points="435.0,341.5 375.0,341.5 375.0,200.5 315.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,200.5 325.0,195.5 325.0,205.5" fill="#3d4756"/>
+<rect x="317.0" y="317.5" width="96.4" height="20" fill="white"/>
+<text x="321.0" y="330.7" font-size="12" fill="#4a5565">same requests</text>
+<polyline points="190.0,258.0 190.0,284.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,284.0 185.0,274.0 195.0,274.0" fill="#3d4756"/>
+<polyline points="190.0,399.0 190.0,425.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,425.0 185.0,415.0 195.0,415.0" fill="#3d4756"/>
+<polyline points="685.0,341.5 745.0,341.5 745.0,210.0 805.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,210.0 795.0,215.0 795.0,205.0" fill="#3d4756"/>
+<rect x="687.0" y="317.5" width="96.4" height="20" fill="white"/>
+<text x="691.0" y="330.7" font-size="12" fill="#4a5565">same requests</text>
+<polyline points="930.0,277.0 930.0,303.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,303.0 925.0,293.0 935.0,293.0" fill="#3d4756"/>
+<polyline points="930.0,418.0 930.0,444.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,444.0 925.0,434.0 935.0,434.0" fill="#3d4756"/>
+<text x="40.0" y="633.0" font-size="15" fill="#4a5565">- The same attack script runs in-process, against uvicorn and against the Spring Boot jars; all four match</text>
+<text x="40.0" y="656.0" font-size="15" fill="#4a5565">tests/regression/golden/attack_matrix.json.</text>
+</svg>

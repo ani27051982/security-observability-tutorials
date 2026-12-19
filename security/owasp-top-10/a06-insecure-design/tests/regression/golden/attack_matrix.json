@@ -1,0 +1,70 @@
+{
+  "coupon_reuse": {
+    "fixed": {
+      "statuses": [
+        201,
+        409,
+        409
+      ]
+    },
+    "vulnerable": {
+      "statuses": [
+        201,
+        201,
+        201
+      ]
+    }
+  },
+  "negative_quantity": {
+    "fixed": {
+      "balance": 10000,
+      "order": 422,
+      "pay": null
+    },
+    "vulnerable": {
+      "balance": 17500,
+      "order": 201,
+      "pay": 200
+    }
+  },
+  "no_daily_limit": {
+    "fixed": {
+      "balance": 7000,
+      "statuses": [
+        200,
+        429,
+        429
+      ]
+    },
+    "vulnerable": {
+      "balance": 1000,
+      "statuses": [
+        200,
+        200,
+        200
+      ]
+    }
+  },
+  "ship_unpaid": {
+    "fixed": {
+      "balance": 10000,
+      "ship": 409
+    },
+    "vulnerable": {
+      "balance": 10000,
+      "ship": 200
+    }
+  },
+  "withdraw_race_10x4000": {
+    "fixed": {
+      "accepted": 1,
+      "paid_out": 4000,
+      "wallet": 6000
+    },
+    "vulnerable": {
+      "accepted": 10,
+      "paid_out": 40000,
+      "wallet": 6000
+    }
+  }
+}

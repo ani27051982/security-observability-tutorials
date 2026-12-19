@@ -1,0 +1,51 @@
+# Alerts on the synthetic checks: a check failing now, the success-rate SLO burning too fast,
+# a slow journey, and the prober itself gone (who watches the watcher).
+# Author: Animesh Kumar Dubey
+groups:
+  - name: synthetic-checks
+    rules:
+      # Success-rate SLI per check, from the prober's counters.
+      - record: synthetic:probe_success:ratio_rate5m
+        expr: |
+          sum by (check) (rate(synthetic_probes_total{result="success"}[5m]))
+            / sum by (check) (rate(synthetic_probes_total[5m]))
+      - record: synthetic:probe_success:ratio_rate1h
+        expr: |
+          sum by (check) (rate(synthetic_probes_total{result="success"}[1h]))
+            / sum by (check) (rate(synthetic_probes_total[1h]))
+
+      # The last probes of a check failed for a full minute: users are seeing it now.
+      - alert: SyntheticCheckFailing
+        expr: synthetic_probe_success == 0
+        for: 1m
+        labels: {severity: page, team: orders}
+        annotations:
+          summary: Synthetic check {{ $labels.check }} has failed for 1 minute
+          runbook: https://runbooks.example.invalid/synthetic-check-failing
+
+      # SLO: 99% of probes succeed (30 days). Page on a 14.4x burn over 1h and 5m.
+      - alert: SyntheticSLOFastBurn
+        expr: |
+          (1 - synthetic:probe_success:ratio_rate1h) > (14.4 * (1 - 0.99))
+            and (1 - synthetic:probe_success:ratio_rate5m) > (14.4 * (1 - 0.99))
+        for: 2m
+        labels: {severity: page, team: orders}
+        annotations:
+          summary: Check {{ $labels.check }} burns its 99% success-rate budget 14.4x too fast
+
+      # A journey that works but takes more than a second, for 5 minutes: a ticket, not a page.
+      - alert: SyntheticCheckSlow
+        expr: |
+          histogram_quantile(0.9, sum by (check, le) (rate(synthetic_probe_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels: {severity: ticket, team: orders}
+        annotations:
+          summary: 90% of {{ $labels.check }} probes are slower than {{ $value | humanizeDuration }}
+
+      # No probes means no alerts: page someone who can fix the prober.
+      - alert: ProberDown
+        expr: up{job="prober"} == 0 or absent(up{job="prober"})
+        for: 1m
+        labels: {severity: page, team: observability}
+        annotations:
+          summary: The synthetic prober is not being scraped; synthetic alerts are blind

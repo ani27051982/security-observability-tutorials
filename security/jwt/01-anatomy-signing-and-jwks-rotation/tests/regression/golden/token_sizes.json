@@ -1,0 +1,26 @@
+{
+  "ES256": {
+    "header_chars": 51,
+    "payload_chars": 162,
+    "signature_chars": 86,
+    "token_chars": 301
+  },
+  "EdDSA": {
+    "header_chars": 51,
+    "payload_chars": 162,
+    "signature_chars": 86,
+    "token_chars": 301
+  },
+  "HS256": {
+    "header_chars": 51,
+    "payload_chars": 162,
+    "signature_chars": 43,
+    "token_chars": 258
+  },
+  "RS256": {
+    "header_chars": 51,
+    "payload_chars": 162,
+    "signature_chars": 342,
+    "token_chars": 557
+  }
+}

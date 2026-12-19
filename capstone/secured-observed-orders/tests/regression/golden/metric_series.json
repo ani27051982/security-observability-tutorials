@@ -1,0 +1,8 @@
+[
+  "orders_http_request_duration_seconds_bucket{le,method,route}",
+  "orders_http_request_duration_seconds_count{method,route}",
+  "orders_http_request_duration_seconds_created{method,route}",
+  "orders_http_request_duration_seconds_sum{method,route}",
+  "orders_http_requests_created{method,route,status}",
+  "orders_http_requests_total{method,route,status}"
+]

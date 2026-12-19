@@ -1,0 +1,123 @@
+{
+  "examples": [
+    {
+      "client": "server-rendered web app",
+      "client_type": "confidential",
+      "flow": "authorization_code+pkce",
+      "instead": null,
+      "reason": "a user signs in through the identity provider's page; PKCE binds the code to this client"
+    },
+    {
+      "client": "single-page app, no backend",
+      "client_type": "public",
+      "flow": "authorization_code+pkce",
+      "instead": null,
+      "reason": "a user signs in through the identity provider's page; PKCE binds the code to this client, which is the only binding a public client has"
+    },
+    {
+      "client": "mobile app",
+      "client_type": "public",
+      "flow": "authorization_code+pkce",
+      "instead": null,
+      "reason": "a user signs in through the identity provider's page; PKCE binds the code to this client, which is the only binding a public client has"
+    },
+    {
+      "client": "nightly billing job",
+      "client_type": "confidential",
+      "flow": "client_credentials",
+      "instead": null,
+      "reason": "no user: the client acts on its own behalf"
+    },
+    {
+      "client": "smart TV app",
+      "client_type": "public",
+      "flow": "device_code",
+      "instead": null,
+      "reason": "the user cannot use a browser on this device, so they approve on a second one"
+    },
+    {
+      "client": "CLI on a build server",
+      "client_type": "public",
+      "flow": "device_code",
+      "instead": null,
+      "reason": "the user cannot use a browser on this device, so they approve on a second one"
+    },
+    {
+      "client": "script with no credential store",
+      "client_type": "-",
+      "flow": "refused",
+      "instead": "workload identity (a platform-issued key or token)",
+      "reason": "a client with no user must authenticate as itself, and this one cannot keep a credential"
+    },
+    {
+      "client": "legacy SPA asking for implicit",
+      "client_type": "-",
+      "flow": "refused",
+      "instead": "authorization_code+pkce",
+      "reason": "implicit returns the access token in the URL fragment: it leaks through browser history, Referer headers and logs, and cannot be bound to the client"
+    },
+    {
+      "client": "first-party app asking for password",
+      "client_type": "-",
+      "flow": "refused",
+      "instead": "authorization_code+pkce",
+      "reason": "the password grant hands the user's password to the client and skips MFA, SSO and consent at the identity provider"
+    }
+  ],
+  "flows": [
+    {
+      "client": "any (public or confidential)",
+      "flow": "authorization_code+pkce",
+      "front_channel": "browser redirect",
+      "grant_type": "authorization_code",
+      "oauth_2_1": "required, PKCE mandatory",
+      "use_for": "web apps, SPAs (through a BFF), mobile and desktop apps",
+      "user": "yes"
+    },
+    {
+      "client": "confidential only",
+      "flow": "client_credentials",
+      "front_channel": "none",
+      "grant_type": "client_credentials",
+      "oauth_2_1": "kept",
+      "use_for": "service to service, batch jobs, daemons",
+      "user": "no"
+    },
+    {
+      "client": "usually public",
+      "flow": "device_code",
+      "front_channel": "user types a code on a phone",
+      "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+      "oauth_2_1": "separate RFC 8628",
+      "use_for": "smart TVs, consoles, CLIs on headless machines",
+      "user": "yes, on a second device"
+    },
+    {
+      "client": "the client the token was issued to",
+      "flow": "refresh_token",
+      "front_channel": "none",
+      "grant_type": "refresh_token",
+      "oauth_2_1": "kept; public clients must rotate or bind",
+      "use_for": "renewing access tokens without a new login",
+      "user": "earlier"
+    },
+    {
+      "client": "public",
+      "flow": "implicit",
+      "front_channel": "token in the URL fragment",
+      "grant_type": "(response_type=token)",
+      "oauth_2_1": "removed",
+      "use_for": "nothing: tokens leak through history, Referer and logs; use authorization code + PKCE",
+      "user": "yes"
+    },
+    {
+      "client": "any",
+      "flow": "password",
+      "front_channel": "the app collects the password",
+      "grant_type": "password",
+      "oauth_2_1": "removed",
+      "use_for": "nothing: the app sees the password, MFA and SSO are bypassed; use authorization code + PKCE",
+      "user": "yes"
+    }
+  ]
+}

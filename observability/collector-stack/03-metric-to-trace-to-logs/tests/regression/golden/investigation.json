@@ -1,0 +1,54 @@
+{
+  "bucket_le": "1",
+  "exemplar_series_labels": [
+    "__name__",
+    "deployment_environment_name",
+    "http_route",
+    "instance",
+    "job",
+    "le",
+    "service_name"
+  ],
+  "logs": [
+    {
+      "body_starts": "checkout",
+      "in_slow_span": false,
+      "severity": "INFO"
+    },
+    {
+      "body_starts": "payments",
+      "in_slow_span": true,
+      "severity": "WARN"
+    },
+    {
+      "body_starts": "checkout",
+      "in_slow_span": false,
+      "severity": "INFO"
+    }
+  ],
+  "loki_labels_on_the_warning": [
+    "app_customer_id",
+    "deployment_environment_name",
+    "detected_level",
+    "flags",
+    "scope_name",
+    "server_address",
+    "service_instance_id",
+    "service_name",
+    "severity_number",
+    "severity_text",
+    "span_id",
+    "telemetry_sdk_language",
+    "telemetry_sdk_name",
+    "telemetry_sdk_version",
+    "trace_id"
+  ],
+  "slow_exemplars_over_500ms": 1,
+  "slowest_child": "payments.charge",
+  "slowest_child_over_800ms": true,
+  "spans": [
+    "POST /checkout",
+    "inventory.reserve",
+    "payments.charge"
+  ]
+}

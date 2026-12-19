@@ -1,0 +1,31 @@
+[
+  {
+    "attributes": [
+      "enduser.id",
+      "http.request.method",
+      "http.response.status_code",
+      "http.route",
+      "url.path"
+    ],
+    "kind": "SERVER",
+    "name": "POST /orders",
+    "parent": null
+  },
+  {
+    "attributes": [
+      "db.operation",
+      "db.system"
+    ],
+    "kind": "INTERNAL",
+    "name": "db.insert",
+    "parent": "POST /orders"
+  },
+  {
+    "attributes": [
+      "fault.latency_ms"
+    ],
+    "kind": "INTERNAL",
+    "name": "fault.latency",
+    "parent": "POST /orders"
+  }
+]

@@ -1,0 +1,27 @@
+# Diagram for the image-scanning lesson. Author: Animesh Kumar Dubey
+title: Scanning an image with Trivy and a severity gate
+subtitle: what the metadata says is installed is what gets reported; acceptances expire
+columns:
+  - name: Build (in the test)
+    color: gray
+    boxes:
+      - {id: ctx, title: Generated context, lines: [3 dist-info METADATA files, no Python, no code]}
+      - {id: img, title: scan-target image, lines: ["busybox:1.37.0, USER 65532", docker save -> image.tar]}
+  - name: Trivy 0.77
+    color: amber
+    boxes:
+      - {id: db, title: Vulnerability DB, lines: [cached in --cache-dir]}
+      - {id: scan, title: trivy image --input, lines: [19 findings, "1 CRITICAL, 8 HIGH, 10 MEDIUM"]}
+  - name: Gate
+    color: red
+    boxes:
+      - {id: gate, title: "--severity CRITICAL --exit-code 1", lines: [PyYAML CVE-2020-14343 fails it]}
+      - {id: ignore, title: .trivyignore.yaml, lines: [statement + expired_at, "lint: at most 90 days"]}
+arrows:
+  - {from: ctx, to: img}
+  - {from: img, to: scan}
+  - {from: db, to: scan}
+  - {from: scan, to: gate}
+  - {from: ignore, to: gate, label: until expiry}
+notes:
+  - The same rules live in supplychain_imagescan.policy, so they are tested offline and agree with Trivy's exit code.

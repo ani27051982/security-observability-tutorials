@@ -1,0 +1,38 @@
+# Diagram spec for the A06 Insecure Design lesson; rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: A06 Insecure Design, the same shop twice
+subtitle: "five abuse cases; the fix puts each business rule where it cannot be skipped"
+columns:
+  - name: Attacker (one script)
+    color: red
+    boxes:
+      - {id: neg, title: "Negative values", lines: ["quantity -5", "amount -50000"]}
+      - {id: coupon, title: "Coupon replay", lines: ["WELCOME20 on every order"]}
+      - {id: burst, title: "Burst of 10 withdrawals", lines: ["4000 each from a 10000 wallet"]}
+      - {id: skip, title: "Skip a workflow step", lines: ["ship an unpaid order"]}
+  - name: Vulnerable shop
+    color: amber
+    boxes:
+      - {id: vtypes, title: "Any integer accepted", lines: ["total -7500 credits the wallet"]}
+      - {id: vrace, title: "read, check, await, write", lines: ["all 10 read 10000", "40000 paid out"]}
+      - {id: vflow, title: "Endpoints, no state machine", lines: ["coupon never recorded", "ship ignores status"]}
+  - name: Fixed shop
+    color: green
+    boxes:
+      - {id: ftypes, title: "Request types", lines: ["quantity 1..10, amount > 0", "else 422"]}
+      - {id: freserve, title: "One conditional UPDATE", lines: ["WHERE balance >= :amount", "AND day total <= 5000"]}
+      - {id: fflow, title: "Compare-and-set", lines: ["created -> paid -> shipped", "else 409"]}
+  - name: Database
+    color: blue
+    boxes:
+      - {id: db, title: "SQLite / H2", lines: ["CHECK (balance >= 0)", "PRIMARY KEY (owner, coupon)", "CHECK (total > 0)", "same SQL on PostgreSQL"]}
+arrows:
+  - {from: neg, to: vtypes}
+  - {from: coupon, to: vflow}
+  - {from: burst, to: vrace}
+  - {from: skip, to: vflow}
+  - {from: ftypes, to: db}
+  - {from: freserve, to: db, label: "rowcount 0 or 1"}
+  - {from: fflow, to: db}
+notes:
+  - "Measured by tests/regression: the burst pays out 40000 cents on vulnerable/ and 4000 on fixed/."

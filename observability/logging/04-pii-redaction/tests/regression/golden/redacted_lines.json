@@ -1,0 +1,60 @@
+[
+  {
+    "body": {
+      "card_number": "[REDACTED]",
+      "email": "j***@example.com",
+      "name": "Jane",
+      "password": "[REDACTED]"
+    },
+    "event": "signup.received",
+    "level": "info",
+    "logger": "accounts"
+  },
+  {
+    "event": "user.loaded",
+    "level": "info",
+    "logger": "accounts",
+    "user": "User(user_id=42, email='j***@example.com')"
+  },
+  {
+    "event": "charging card [CARD ****1111] for j***@example.com",
+    "level": "info",
+    "logger": "payments.sdk"
+  },
+  {
+    "event": "auth.checked",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate",
+      "authorization": "[REDACTED]",
+      "connection": "keep-alive",
+      "cookie": "[REDACTED]",
+      "host": "testserver",
+      "user-agent": "testclient"
+    },
+    "level": "info",
+    "logger": "accounts"
+  },
+  {
+    "event": "payment.failed",
+    "exception": "ValueError: card [CARD ****4444] declined for j***@example.com",
+    "level": "error",
+    "logger": "accounts"
+  },
+  {
+    "event": "127.0.0.1:5000 - \"GET /search?email=j***@example.com&token=[REDACTED] HTTP/1.1\" 200",
+    "level": "info",
+    "logger": "uvicorn.access"
+  },
+  {
+    "event": "connecting to postgresql://[REDACTED]@db:5432/orders",
+    "level": "warning",
+    "logger": "db"
+  },
+  {
+    "detail": "issued [REDACTED_JWT] to j***@example.com",
+    "event": "token.issued",
+    "level": "info",
+    "logger": "auth"
+  }
+]

@@ -1,0 +1,26 @@
+# Diagram for the red-use-and-golden-signals lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: RED for requests, USE for the pool, one query for both languages
+subtitle: "at 50% fast errors the mean latency 'improves' from 200 ms to 102.5 ms; success latency stays 200 ms"
+columns:
+  - name: Apps (same metric names)
+    color: blue
+    boxes:
+      - {id: py, title: orders-python, lines: ["prometheus_client", "GET /metrics"]}
+      - {id: java, title: orders-java, lines: ["Micrometer, actuator", "GET /actuator/prometheus"]}
+  - name: Metrics
+    color: green
+    boxes:
+      - {id: red, title: RED, lines: ["http_server_requests_seconds", "method, uri, status, outcome"]}
+      - {id: use, title: USE, lines: ["db_pool_connections_active / max", "pending, timeout_total"]}
+  - name: Prometheus 3.17
+    color: amber
+    boxes:
+      - {id: q, title: Golden signals, lines: ["traffic, errors by job", "p99 of SUCCESS, saturation"]}
+arrows:
+  - {from: py, to: red, label: scrape}
+  - {from: java, to: use, label: scrape}
+  - {from: red, to: q}
+  - {from: use, to: q}
+notes:
+  - The integration test runs one set of six PromQL queries against both apps and checks the 20% error ratio it sent.

@@ -1,0 +1,13 @@
+# The 75 days of request data the worked example and the regression test use: a quiet previous
+# month, a month with four incidents, then two quiet weeks while the incidents leave the window.
+# Rates are in parts per million of requests. Both the Python and the Java versions generate the
+# same minute buckets from this file.
+# Author: Animesh Kumar Dubey
+seed: 20261219
+days: 75
+baseline: {error_ppm: 200, slow_ppm: 2000}
+incidents:
+  - {name: bad deploy,        day: 38, start: "10:00", minutes: 90,   error_ppm: 50000}
+  - {name: cache node lost,   day: 44, start: "14:00", minutes: 360,  slow_ppm: 80000}
+  - {name: leaking retries,   day: 48, start: "00:00", minutes: 4320, error_ppm: 3000}
+  - {name: dependency outage, day: 56, start: "09:30", minutes: 60,   error_ppm: 300000}

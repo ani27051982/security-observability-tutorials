@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="648" viewBox="0 0 1120 648" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="648" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A gateway Collector: what validate proves and what it cannot</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">receivers -&gt; processors (in order) -&gt; exporters; a stand-in vendor shows what leaves</text>
+<rect x="40.0" y="99.0" width="300.0" height="466.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">In</text>
+<rect x="410.0" y="99.0" width="300.0" height="466.0" rx="16" fill="#f5fcfc" stroke="#127a7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#127a7a">Processors, in this order</text>
+<rect x="780.0" y="99.0" width="300.0" height="466.0" rx="16" fill="#faf8ff" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#6b46c1">Out</text>
+<rect x="65.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">otlp receiver</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">0.0.0.0:4318</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">memory_limiter</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">first: refuse before buffering</text>
+<rect x="435.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">filter/drop-health</text>
+<text x="453.0" y="300.1" font-size="13" fill="#4a5565">/healthz, /readyz</text>
+<rect x="435.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">attributes/strip-secrets</text>
+<text x="453.0" y="403.1" font-size="13" fill="#4a5565">delete auth, hash e-mail</text>
+<rect x="435.0" y="452.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="480.9" font-size="16" font-weight="bold" fill="#1d2430">batch</text>
+<text x="453.0" y="506.1" font-size="13" fill="#4a5565">last</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">otlphttp/vendor</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">token from ${env:...}</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">file/archive</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">local copy</text>
+<polyline points="315.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="43.1" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">spans</text>
+<polyline points="685.0,490.5 745.0,490.5 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<rect x="687.0" y="466.5" width="47.6" height="20" fill="white"/>
+<text x="691.0" y="479.7" font-size="12" fill="#4a5565">egress</text>
+<polyline points="685.0,490.5 745.0,490.5 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
+<rect x="687.0" y="466.5" width="36.7" height="20" fill="white"/>
+<text x="691.0" y="479.7" font-size="12" fill="#4a5565">copy</text>
+<text x="40.0" y="603.0" font-size="15" fill="#4a5565">- validate: types and references. lint: order, egress scrubbing, literal secrets, TLS, pprof, unused.</text>
+</svg>

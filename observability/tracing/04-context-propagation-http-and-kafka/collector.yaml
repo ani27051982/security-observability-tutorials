@@ -1,0 +1,23 @@
+# Collector for the propagation integration test: both services and the consumer export here; spans land in /out.
+# Author: Animesh Kumar Dubey
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  batch:
+    timeout: 200ms
+exporters:
+  file:
+    path: /out/traces.jsonl
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [file]

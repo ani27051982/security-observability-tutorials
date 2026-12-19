@@ -1,0 +1,186 @@
+{
+  "orders-availability": {
+    "20 minutes into it": {
+      "allowed_bad": 34560.0,
+      "bad": 8031,
+      "budget_consumed": 0.232378,
+      "budget_remaining": 0.767622,
+      "burn_rates": {
+        "1d": 1.072,
+        "1h": 17.3276,
+        "3d": 0.4922,
+        "5m": 50.0,
+        "6h": 3.5182
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 157.1,
+      "sli": 0.999768,
+      "slo": "orders-availability",
+      "target": 0.999
+    },
+    "after the outage": {
+      "allowed_bad": 34560.0,
+      "bad": 38648,
+      "budget_consumed": 1.118287,
+      "budget_remaining": -0.118287,
+      "burn_rates": {
+        "1d": 15.4219,
+        "1h": 300.0,
+        "3d": 5.2792,
+        "5m": 300.0,
+        "6h": 57.5196
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 0.0,
+      "sli": 0.998882,
+      "slo": "orders-availability",
+      "target": 0.999
+    },
+    "before the bad deploy": {
+      "allowed_bad": 34560.0,
+      "bad": 7035,
+      "budget_consumed": 0.203559,
+      "budget_remaining": 0.796441,
+      "burn_rates": {
+        "1d": 0.2075,
+        "1h": 0.1404,
+        "3d": 0.204,
+        "5m": 0.2105,
+        "6h": 0.2323
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 2468.27,
+      "sli": 0.999796,
+      "slo": "orders-availability",
+      "target": 0.999
+    },
+    "end of the leak": {
+      "allowed_bad": 34560.0,
+      "bad": 21149,
+      "budget_consumed": 0.61195,
+      "budget_remaining": 0.38805,
+      "burn_rates": {
+        "1d": 2.9818,
+        "1h": 2.9091,
+        "3d": 2.9965,
+        "5m": 3.2727,
+        "6h": 2.9588
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 94.43,
+      "sli": 0.999388,
+      "slo": "orders-availability",
+      "target": 0.999
+    },
+    "last minute": {
+      "allowed_bad": 34560.0,
+      "bad": 34124,
+      "budget_consumed": 0.987384,
+      "budget_remaining": 0.012616,
+      "burn_rates": {
+        "1d": 0.204,
+        "1h": 0.2727,
+        "3d": 0.2086,
+        "5m": 0.0,
+        "6h": 0.2675
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 33.96,
+      "sli": 0.999013,
+      "slo": "orders-availability",
+      "target": 0.999
+    }
+  },
+  "orders-latency": {
+    "20 minutes into it": {
+      "allowed_bad": 345600.0,
+      "bad": 69210,
+      "budget_consumed": 0.20026,
+      "budget_remaining": 0.79974,
+      "burn_rates": {
+        "1d": 0.2004,
+        "1h": 0.1983,
+        "3d": 0.1999,
+        "5m": 0.2,
+        "6h": 0.201
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 2864.88,
+      "sli": 0.997997,
+      "slo": "orders-latency",
+      "target": 0.99
+    },
+    "after the outage": {
+      "allowed_bad": 345600.0,
+      "bad": 93629,
+      "budget_consumed": 0.270917,
+      "budget_remaining": 0.729083,
+      "burn_rates": {
+        "1d": 0.1964,
+        "1h": 0.1333,
+        "3d": 0.1994,
+        "5m": 0.16,
+        "6h": 0.1902
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 2759.99,
+      "sli": 0.997291,
+      "slo": "orders-latency",
+      "target": 0.99
+    },
+    "before the bad deploy": {
+      "allowed_bad": 345600.0,
+      "bad": 69212,
+      "budget_consumed": 0.200266,
+      "budget_remaining": 0.799734,
+      "burn_rates": {
+        "1d": 0.2005,
+        "1h": 0.2035,
+        "3d": 0.2,
+        "5m": 0.2105,
+        "6h": 0.202
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 2850.25,
+      "sli": 0.997997,
+      "slo": "orders-latency",
+      "target": 0.99
+    },
+    "end of the leak": {
+      "allowed_bad": 345600.0,
+      "bad": 93638,
+      "budget_consumed": 0.270943,
+      "budget_remaining": 0.729057,
+      "burn_rates": {
+        "1d": 0.1989,
+        "1h": 0.2091,
+        "3d": 0.1988,
+        "5m": 0.2182,
+        "6h": 0.1996
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 2630.02,
+      "sli": 0.997291,
+      "slo": "orders-latency",
+      "target": 0.99
+    },
+    "last minute": {
+      "allowed_bad": 345600.0,
+      "bad": 69096,
+      "budget_consumed": 0.199931,
+      "budget_remaining": 0.800069,
+      "burn_rates": {
+        "1d": 0.201,
+        "1h": 0.1939,
+        "3d": 0.2008,
+        "5m": 0.1818,
+        "6h": 0.2021
+      },
+      "events": 34560000,
+      "hours_to_exhaustion": 2850.92,
+      "sli": 0.998001,
+      "slo": "orders-latency",
+      "target": 0.99
+    }
+  }
+}

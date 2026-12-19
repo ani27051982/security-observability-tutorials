@@ -322,16 +322,20 @@ def serve_python(app: str, cwd: Path | str, env: dict | None = None, health: str
     """
     import sys
 
+    import tempfile
+
     port = free_port()
+    # Output goes to a file, never a pipe: a chatty app would fill a 64 KB pipe and hang.
+    log = tempfile.NamedTemporaryFile(prefix="serve-", suffix=".log", delete=False)
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", app, "--host", "127.0.0.1", "--port", str(port)],
-                            cwd=cwd, env={**os.environ, **(env or {})}, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                            cwd=cwd, env={**os.environ, **(env or {})}, stdout=log, stderr=subprocess.STDOUT)
     base = f"http://127.0.0.1:{port}"
     try:
         wait_http(base + health, timeout=timeout)
     except Exception:
         proc.terminate()
-        out = proc.communicate(timeout=10)[0]
+        proc.wait(timeout=10)
+        out = Path(log.name).read_text(errors="replace")
         raise AssertionError(f"{app} did not become healthy:\n{out[-4000:]}")
     try:
         yield base
@@ -342,3 +346,5 @@ def serve_python(app: str, cwd: Path | str, env: dict | None = None, health: str
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
+        log.close()
+        Path(log.name).unlink(missing_ok=True)

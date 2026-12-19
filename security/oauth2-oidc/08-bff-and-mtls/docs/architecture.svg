@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="493" viewBox="0 0 1120 493" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="493" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Backend-for-frontend: tokens never reach the browser; mTLS between</text>
+<text x="40.0" y="78.3" font-size="24" font-weight="bold" fill="#1d2430">services</text>
+<text x="40.0" y="108.0" font-size="15" fill="#4a5565">the SPA holds one cookie; the BFF holds the tokens and calls the orders service with a client certificate</text>
+<rect x="40.0" y="131.0" width="300.0" height="279.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="157.9" font-size="16" font-weight="bold" fill="#5f6b7a">Browser</text>
+<rect x="410.0" y="131.0" width="300.0" height="279.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="157.9" font-size="16" font-weight="bold" fill="#2f6fb0">BFF (FastAPI, Spring)</text>
+<rect x="780.0" y="131.0" width="300.0" height="279.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="157.9" font-size="16" font-weight="bold" fill="#2e8b57">Services</text>
+<rect x="65.0" y="175.0" width="250.0" height="96.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="203.9" font-size="16" font-weight="bold" fill="#1d2430">SPA</text>
+<text x="83.0" y="229.1" font-size="13" fill="#4a5565">__Host-bff cookie</text>
+<text x="83.0" y="248.1" font-size="13" fill="#4a5565">Secure, HttpOnly, Strict</text>
+<rect x="435.0" y="175.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="203.9" font-size="16" font-weight="bold" fill="#1d2430">Session store</text>
+<text x="453.0" y="229.1" font-size="13" fill="#4a5565">access + refresh token</text>
+<text x="453.0" y="248.1" font-size="13" fill="#4a5565">refresh 30 s before exp</text>
+<rect x="435.0" y="297.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="325.9" font-size="16" font-weight="bold" fill="#1d2430">POST /logout</text>
+<text x="453.0" y="351.1" font-size="13" fill="#4a5565">X-CSRF header + Origin</text>
+<rect x="805.0" y="175.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="203.9" font-size="16" font-weight="bold" fill="#1d2430">Keycloak</text>
+<text x="823.0" y="229.1" font-size="13" fill="#4a5565">orders-bff (confidential)</text>
+<rect x="805.0" y="278.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="306.9" font-size="16" font-weight="bold" fill="#1d2430">Orders service</text>
+<text x="823.0" y="332.1" font-size="13" fill="#4a5565">mTLS CERT_REQUIRED</text>
+<text x="823.0" y="351.1" font-size="13" fill="#4a5565">SPIFFE allowlist, cnf</text>
+<polyline points="315.0,223.0 435.0,223.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,223.0 425.0,228.0 425.0,218.0" fill="#3d4756"/>
+<rect x="317.0" y="199.0" width="47.0" height="20" fill="white"/>
+<text x="321.0" y="212.2" font-size="12" fill="#4a5565">cookie</text>
+<polyline points="685.0,223.0 745.0,223.0 745.0,213.5 805.0,213.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,213.5 795.0,218.5 795.0,208.5" fill="#3d4756"/>
+<rect x="687.0" y="199.0" width="86.8" height="20" fill="white"/>
+<text x="691.0" y="212.2" font-size="12" fill="#4a5565">code, refresh</text>
+<polyline points="685.0,223.0 745.0,223.0 745.0,326.0 805.0,326.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,326.0 795.0,331.0 795.0,321.0" fill="#3d4756"/>
+<rect x="687.0" y="199.0" width="81.8" height="20" fill="white"/>
+<text x="691.0" y="212.2" font-size="12" fill="#4a5565">mTLS + JWT</text>
+<text x="40.0" y="447.9" font-size="15" fill="#4a5565">- Certificates come from a CA made at test time (cryptography, keytool); a token bound to another cert gets 401.</text>
+</svg>

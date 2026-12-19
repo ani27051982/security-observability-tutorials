@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dashboards as code, Java version: the same Grafana dashboard built with Jackson, checked against the committed JSON.
+  Author: Animesh Kumar Dubey
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>dev.animesh.secobs</groupId>
+    <artifactId>java-parent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../../../../java-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>metrics-dashboards-as-code</artifactId>
+  <name>metrics 06: dashboards as code</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

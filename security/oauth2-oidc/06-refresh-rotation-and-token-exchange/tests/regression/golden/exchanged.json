@@ -1,0 +1,15 @@
+{
+  "act": {
+    "act": {
+      "sub": "edge-gateway"
+    },
+    "sub": "orders-api"
+  },
+  "aud": "inventory-api",
+  "azp": "orders-api",
+  "exp": 1000120,
+  "iat": 1000000,
+  "iss": "http://idp",
+  "scope": "inventory.read",
+  "sub": "alice"
+}

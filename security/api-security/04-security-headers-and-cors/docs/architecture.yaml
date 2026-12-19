@@ -1,0 +1,18 @@
+# Diagram for 04-security-headers-and-cors. Author: Animesh Kumar Dubey
+title: Security headers and CORS
+subtitle: a reflected origin plus credentials lets any page read the victim's account
+columns:
+  - name: Browser
+    color: gray
+    boxes:
+      - {id: evil, title: evil-example.com page, lines: ["fetch(api, credentials: include)"]}
+      - {id: app, title: app.example.com, lines: ["the real frontend"]}
+  - name: API
+    color: amber
+    boxes:
+      - {id: vuln, title: /vulnerable/account, lines: ["origin.endswith(example.com)", "null allowed, credentials true", "no Vary, no security headers"]}
+      - {id: fixed, title: /fixed/account, lines: ["exact origin list, Vary: Origin", "preflight: 3 methods, 2 headers", "HSTS, CSP none, nosniff, no-store"]}
+arrows:
+  - {from: evil, to: vuln, label: reads the data}
+  - {from: evil, to: fixed, label: browser blocks}
+  - {from: app, to: fixed, label: allowed}

@@ -1,0 +1,8 @@
+# A deliberately old lockfile, only ever SCANNED by the tests: never install or run it.
+# Every pin has published advisories; the lesson's scanners must find them.
+# Author: Animesh Kumar Dubey
+requests==2.19.1
+urllib3==1.24.1
+PyYAML==5.3.1
+Jinja2==2.10
+cryptography==3.3.1

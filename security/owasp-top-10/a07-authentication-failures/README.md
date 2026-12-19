@@ -1,0 +1,204 @@
+# A07 Authentication Failures: credential stuffing, a timing oracle, session fixation and a skippable MFA step, attacked and fixed
+
+Author: Animesh Kumar Dubey
+
+> Python 3.13 (FastAPI 0.168, `hashlib.scrypt`) and Java 21 (Spring Boot 4.2.1 on Tomcat,
+> PBKDF2-HMAC-SHA256 from the JDK). Both versions store passwords correctly; the lesson is
+> everything around the hash. Run `make test` from this folder (Python), `make java` for JUnit.
+
+Part of [OWASP Top 10:2025](../README.md). Previous: [A06 Insecure Design](../a06-insecure-design/).
+Next: [A08 Software and Data Integrity Failures](../a08-software-and-data-integrity-failures/).
+Related in engineering-tutorials: [rate-limiting](https://github.com/ani27051982/engineering-tutorials/tree/main/system-design/rate-limiting)
+(the sliding windows behind the throttle, and how to share them across instances with Redis).
+
+![The attacker's four attacks meet the fixed login: throttle first, always one scrypt, a new session id; the session moves from mfa_pending to authenticated only after a TOTP code, and the cookie is __Host-sid](docs/architecture.png)
+
+*Rendered from [docs/architecture.yaml](docs/architecture.yaml) by `tools/render_diagrams.py`.*
+
+```mermaid
+sequenceDiagram
+  participant A as Attacker
+  participant V as Victim browser
+  participant S as Login service (fixed)
+  A->>S: POST /login x20 from one address (leaked pairs)
+  S-->>A: 401 "invalid username or password" (same for every user)
+  A->>S: attempt 21
+  S-->>A: 429 Retry-After: 600
+  A->>V: plants __Host-sid=X (link, sibling subdomain)
+  V->>S: POST /login alice + password, Cookie X
+  S-->>V: Set-Cookie __Host-sid=Y (X deleted), state mfa_pending
+  A->>S: GET /me, Cookie X
+  S-->>A: 401
+  V->>S: POST /mfa 6-digit TOTP
+  S-->>V: Set-Cookie __Host-sid=Z, state authenticated
+```
+
+## The problem
+
+Strong password hashing protects a database dump. It does nothing against an attacker who logs in
+through the front door with passwords leaked from some other site: credential stuffing is the
+most common account-takeover technique because people reuse passwords, and a combo list of a
+billion pairs costs almost nothing. Measured against this lesson's two services:
+
+| Attack | Vulnerable | Fixed |
+|---|---|---|
+| 25 leaked pairs from one address, bob's reused password is the 25th | **bob taken over**; no 429 | 20 x 401, then 429 `Retry-After: 600`; the 25th pair is never checked |
+| Which usernames exist? (messages) | `404 no such user` vs `401 wrong password` | one message for every failure |
+| Which usernames exist? (timing over HTTP, median of 7) | known **141.5 ms**, unknown **1.0 ms** | 154.5 ms and 154.8 ms |
+| Plant a session id, wait for the victim to log in | attacker's `/me` returns alice (cookie **and** `;jsessionid=` URL in Java) | planted id deleted, attacker gets 401 |
+| Register with `123456` | 201 | 422 `password must be 12 to 128 characters` |
+| Log in with the password, skip TOTP | `/me` returns alice, `"mfa": false` | 401 until a code is verified |
+| Guess TOTP codes | unlimited | 5 wrong codes end the session; a used code cannot be replayed |
+
+The table is recorded in [tests/regression/golden/attack_matrix.json](tests/regression/golden/attack_matrix.json);
+the timing row is from the integration test with the production hashing cost.
+
+## When to use it and when not to
+
+**Use all five controls** on any password login a person uses. They cost little: two counters,
+one dummy hash per failed unknown-user login, one cookie attribute set, one state field.
+
+**Not enough on its own** when the attacker controls many addresses (residential proxy networks
+spread a combo list over 100,000 IPs, so 20 per address never triggers). Then the controls that
+still work are the per-username lockout, a check of new and changed passwords against breached
+lists (k-anonymity range queries, as Have I Been Pwned offers), bot detection, and above all MFA
+or passkeys, which make a correct password insufficient. **Prefer passkeys** (WebAuthn) for new
+systems: they remove credential stuffing, phishing and the TOTP step's shared secret at once.
+
+## Requirements
+
+Functional (checked by the tests, Python and Java):
+
+- Every failed login answers 401 `invalid username or password`, whether or not the user exists.
+- 5 failures for one submitted username lock it for 15 minutes (429, `Retry-After: 900`), for real
+  and unknown usernames alike; 20 failures from one client in 10 minutes throttle that client.
+- An unknown username costs one full password hash (median within 0.5x-2x of a known one).
+- Login creates a new session id and deletes the one the browser brought; MFA rotates it again.
+  The cookie is `__Host-sid; Secure; HttpOnly; SameSite=Lax; Path=/` with no `Domain`; Java accepts
+  session ids from cookies only (`server.servlet.session.tracking-modes=cookie`).
+- New passwords are 12-128 characters, not on the common-password list, and do not contain the username.
+- `/me` requires `stage == authenticated`; TOTP (RFC 6238, test vectors from its appendix B)
+  accepts one step of drift, rejects a step already used, and allows 5 wrong codes per session.
+
+Non-functional:
+
+- scrypt n=2^14, r=8, p=5 (one of OWASP's equivalent options to 2^17/8/1, 16 MiB) in Python,
+  PBKDF2-HMAC-SHA256 with 600,000 iterations in Java; tests lower the cost explicitly.
+- The vulnerable app binds to 127.0.0.1 and is started only by tests.
+
+## How it works
+
+### 1. One error, two counters, checked before the hash
+
+```python
+# fixed/python/owasp_a07_fixed/app.py
+wait = throttled(body.username, client)               # per submitted username and per client address
+if wait is not None:
+    raise HTTPException(429, "too many attempts", headers={"Retry-After": str(wait)})
+user = accounts.get(body.username)
+salt, expected = (user.salt, user.pw_hash) if user else (dummy_salt, dummy_hash)
+ok = hmac.compare_digest(hash_password(body.password, salt, scrypt_p), expected) and user is not None
+if not ok:
+    user_failures[body.username].append(clock()); client_failures[client].append(clock())
+    raise HTTPException(401, GENERIC)
+```
+
+Counting the *submitted* username (not the account) is what keeps the lockout from becoming an
+enumeration oracle of its own: `nobody` locks after 5 tries exactly like `alice`. The vulnerable
+version returns `404` before hashing, which leaks existence twice: in the message and in 140 ms of
+missing work. Java does the same in `LoginThrottle` (synchronized deques per key, `Clock` injected).
+
+### 2. Session fixation: never promote a session the browser brought
+
+```java
+// vulnerable/java/.../AuthController.java
+HttpSession session = request.getSession(true);   // same id the browser came with
+session.setAttribute("user", c.username());
+
+// fixed/java/.../AuthController.java
+HttpSession old = request.getSession(false);
+if (old != null) old.invalidate();                // whatever session the browser brought is gone
+HttpSession session = request.getSession(true);
+...
+request.changeSessionId();                        // after MFA: new id, same attributes
+```
+
+The JUnit test plants a real `JSESSIONID` from the attacker's own `GET /login` and replays it after
+the victim logs in over real HTTP: 200 with alice on vulnerable, 401 on fixed. Tomcat's default
+also accepts `;jsessionid=<id>` in the URL, so a link is enough to plant it; the fixed app sets
+`tracking-modes=cookie`. The `__Host-` cookie prefix makes browsers refuse the cookie unless it is
+`Secure`, `Path=/` and has no `Domain`, which shuts the "sibling subdomain sets the parent's
+cookie" route. Spring Security does the rotation for you (`sessionFixation().changeSessionId()` is
+the default); the lesson writes it out so you can see what is being protected.
+
+### 3. MFA is a state, not a flag that nobody reads
+
+```python
+# after the password: stage = "mfa_pending"; /me answers 401
+for step in (-1, 0, 1):
+    counter = int(now // 30) + step
+    if counter > user.last_totp_step and hmac.compare_digest(body.code, totp(user.totp_secret, counter * 30)):
+        user.last_totp_step = counter            # a used code cannot be replayed
+        ...new_session(response, {"user": user.username, "stage": "authenticated"})
+```
+
+Six digits are 10^6 codes; with 3 valid at any time and 5 tries per password login, a blind guess
+succeeds with probability 1.5 x 10^-5 per login, and each login costs the attacker a correct
+password. The vulnerable `/mfa` compares with `==` (Java `String.equals`); the fixed versions use
+`hmac.compare_digest` and `MessageDigest.isEqual`. Over a network that difference is nanoseconds
+and not measurable in a test, so the lesson checks it in the source (an AST test in Python) and
+proves the timing leak that *is* measurable: the missing hash for unknown users.
+
+### 4. A password policy that follows NIST SP 800-63B
+
+Length (12-128, so passphrases fit and nobody DoSes the hash with a 1 MB password), a deny list of
+common and breached passwords, and no composition rules or forced rotation, which make passwords
+more predictable (`Summer2025!` is on the list). `bob` predates the policy and still has
+`Password1`: policies only apply at the next change, which is why the throttle and MFA matter.
+
+## Run it
+
+```bash
+make test             # Python unit, regression and integration
+make unit             # in-process: stuffing, lockout, timing (p=1), fixation, policy, MFA (~6 s)
+make integration      # both services under uvicorn with production scrypt; timing over a socket
+make java             # JUnit: MockMvc plus fixation over real HTTP against Tomcat
+make run-vulnerable   # http://127.0.0.1:8607
+```
+
+## What the tests prove
+
+| Test file | Level | Proves |
+|---|---|---|
+| `tests/unit/test_a07_authentication_unit.py` | unit | RFC 6238 vectors; stuffing works and enumerates on vulnerable, stops at attempt 21 on fixed; lockout identical for real and unknown users and expires after 15 min; timing ratio >4x vs 0.5x-2x; fixation; cookie attributes; password policy; MFA enforced, drift, replay, 5-attempt limit; idle timeout; `==` vs `compare_digest` in the AST |
+| `tests/regression/test_a07_attack_matrix_regression.py` | regression | status sequences, error messages, normalised `Set-Cookie` and policy results match `golden/attack_matrix.json` |
+| `tests/integration/test_a07_login_over_http_integration.py` | integration | the timing oracle over a socket with production cost (~150 ms vs ~1 ms), fixation with raw `Cookie` headers |
+| `vulnerable/java/.../LoginExploitTest.java` | JUnit | the same attacks on Spring MVC, fixation by cookie and by `;jsessionid=` URL over real HTTP |
+| `fixed/java/.../LoginDefenceTest.java` | JUnit | throttle, lockout, timing, policy, MFA state machine, `changeSessionId`, cookie attributes, URL ids ignored |
+
+## Failure modes
+
+| What breaks in production | How it shows up | Fix |
+|---|---|---|
+| Counters in process memory, 4 replicas behind a load balancer | each replica allows 20 per client: 80 | keep counters in Redis (sliding window, see rate-limiting) or at the gateway |
+| Client address taken from `X-Forwarded-For` without a trusted proxy list | attacker sends a new XFF per request, throttle never fires | trust XFF only from your own proxies (the lesson uses the socket address) |
+| Lockout used as a weapon | an attacker locks every account with 5 bad tries each | short lockouts with `Retry-After`, allow login from known devices, rely on MFA rather than long locks |
+| Different code paths for unknown users | 140 ms timing difference, measurable from the internet | dummy hash, same response; also on password reset and registration ("email taken") |
+| Session id kept at login, or URL session ids allowed | fixation tests return 200 | rotate at every privilege change; cookie-only tracking |
+| MFA flag set but not enforced on one endpoint | `/me` with `"mfa": false` | model the session as states and check the state centrally (filter, dependency) |
+| TOTP without replay protection | an observed code works twice within 90 s | remember the last used step per user |
+
+## Real-world notes
+
+- Large providers see credential stuffing as a constant background: login endpoints are rate
+  limited per username, per IP, per ASN and per device fingerprint together, and suspicious
+  successes get a step-up challenge instead of a block.
+- `Retry-After` and 429 are better than silently slowing responses: clients and monitoring can see
+  them, and they cost the server nothing. Alert on the rate of 429s and lockouts ([A09](../a09-security-logging-and-alerting-failures/)).
+- Breached-password checks against a k-anonymity API send only the first 5 hex characters of the
+  SHA-1 of the password; the lesson uses a local list to stay offline.
+- SMS codes are phishable and SIM-swappable; TOTP is phishable too. Passkeys (WebAuthn) are
+  origin-bound and are what NIST SP 800-63B-4 calls phishing-resistant.
+- Spring Security and frameworks like it provide most of this (session rotation, cookie-only
+  sessions, `DelegatingPasswordEncoder`); the per-username lockout, the dummy hash and the
+  breached list are still yours to add.

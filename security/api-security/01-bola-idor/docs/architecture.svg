@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="476" viewBox="0 0 1120 476" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="476" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">BOLA / IDOR: authenticated is not authorized</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">one customer token reads 15 foreign invoices on /vulnerable and none on /fixed</text>
+<rect x="40.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="410.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable</text>
+<rect x="780.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">alice (customer)</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">valid token</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">walks ids 990..1039</text>
+<rect x="435.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/vulnerable/invoices</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">WHERE id = ?</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">owner_id from the query string</text>
+<text x="453.0" y="235.1" font-size="13" fill="#4a5565">PATCH anyone's invoice</text>
+<rect x="805.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/fixed/invoices</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">WHERE id = ? AND owner_id = ?</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">owner from the token</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">not yours = 404 = missing</text>
+<rect x="805.0" y="284.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">Postgres RLS</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">policy owner_id =</text>
+<text x="823.0" y="357.1" font-size="13" fill="#4a5565">current_setting(app.user_id)</text>
+<polyline points="315.0,191.0 375.0,191.0 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="60.9" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">30 x 200</text>
+<polyline points="315.0,191.0 350.0,191.0 350.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="112.4" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">15 own, 35 x 404</text>
+<polyline points="930.0,258.0 930.0,284.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,284.0 925.0,274.0 935.0,274.0" fill="#3d4756"/>
+<rect x="934.0" y="261.0" width="109.7" height="20" fill="white"/>
+<text x="938.0" y="274.2" font-size="12" fill="#4a5565">defence in depth</text>
+</svg>

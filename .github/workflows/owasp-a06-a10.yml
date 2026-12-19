@@ -1,0 +1,114 @@
+# OWASP A06-A10: insecure design, authentication, integrity, logging and alerting, exceptional conditions,
+# each as a vulnerable and a fixed app in Python and Java with exploit tests.
+# Author: Animesh Kumar Dubey
+name: OWASP A06-A10
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "security/owasp-top-10/a06-insecure-design/**"
+      - "security/owasp-top-10/a07-authentication-failures/**"
+      - "security/owasp-top-10/a08-software-and-data-integrity-failures/**"
+      - "security/owasp-top-10/a09-security-logging-and-alerting-failures/**"
+      - "security/owasp-top-10/a10-mishandling-of-exceptional-conditions/**"
+      - ".github/workflows/owasp-a06-a10.yml"
+      - ".github/scripts/**"
+      - "tools/**"
+      - "java-parent/**"
+      - "conftest.py"
+      - "pyproject.toml"
+      - "requirements-*.txt"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owasp-a06-a10-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SECTION: >-
+    security/owasp-top-10/a06-insecure-design
+    security/owasp-top-10/a07-authentication-failures
+    security/owasp-top-10/a08-software-and-data-integrity-failures
+    security/owasp-top-10/a09-security-logging-and-alerting-failures
+    security/owasp-top-10/a10-mishandling-of-exceptional-conditions
+  PROMETHEUS_VERSION: "3.17.0"
+  CI: "true"
+
+jobs:
+  checks:
+    name: Unit, regression and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Write access only so a push to main can publish the coverage badge to the badges branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt
+      # promtool checks and unit-tests the A09 alert rules.
+      - name: Install promtool
+        run: |
+          curl -fsSL "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz" \
+            | tar -xz -C /tmp
+          sudo install -m 0755 "/tmp/prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool" /usr/local/bin/promtool
+          promtool --version
+      - name: Python unit and regression tests, 90% line coverage
+        run: |
+          read -ra LESSONS <<< "$SECTION"
+          COV=()
+          for l in "${LESSONS[@]}"; do COV+=("--cov=$l"); done
+          python -m pytest -m "unit or regression" "${COV[@]}" --cov-report=xml --cov-report=term "${LESSONS[@]}"
+      - name: Java lessons, 90% line coverage each
+        run: |
+          read -ra LESSONS <<< "$SECTION"
+          for l in "${LESSONS[@]}"; do tools/java_section.sh "$l"; done
+      - name: Coverage gate and badge
+        run: |
+          read -ra LESSONS <<< "$SECTION"
+          REPORTS=(--report coverage.xml)
+          while IFS= read -r f; do REPORTS+=(--report "$f"); done < <(find "${LESSONS[@]}" -path '*/target/site/jacoco/jacoco.xml' | sort)
+          python3 .github/scripts/coverage_badge.py "${REPORTS[@]}" --name owasp-a06-a10 --label "owasp-a06-a10 coverage" \
+            --fail-under 90 --out .coverage-badges
+      - name: Publish coverage badge
+        run: bash .github/scripts/publish_coverage_badges.sh
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+  integration:
+    name: Integration in containers
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt
+      # A09 queries Loki and fires an alert in Prometheus; the other lessons run their apps under uvicorn.
+      - name: Pull images
+        run: |
+          docker pull grafana/loki:3.7.11
+          docker pull prom/prometheus:v3.17.0
+      - name: Integration tests
+        run: |
+          read -ra LESSONS <<< "$SECTION"
+          python -m pytest -m integration "${LESSONS[@]}"

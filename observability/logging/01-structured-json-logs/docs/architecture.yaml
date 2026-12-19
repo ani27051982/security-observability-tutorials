@@ -1,0 +1,30 @@
+# Diagram for the structured-json-logs lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: One JSON event per line, from every logger in the process
+subtitle: "the same three requests: 6 shipped events as JSON, 73 as plain text"
+columns:
+  - name: In the process
+    color: blue
+    boxes:
+      - {id: ours, title: Our code, lines: ["structlog / SLF4J key-values", "order.created order_id=o-1"]}
+      - {id: foreign, title: Third-party loggers, lines: ["uvicorn, httpx, Tomcat", "standard library / Logback"]}
+      - {id: ctx, title: Request context, lines: ["request_id, method, path", "contextvars / MDC"]}
+  - name: One pipeline
+    color: green
+    boxes:
+      - {id: proc, title: Shared processors, lines: ["level, logger, timestamp (UTC)", "service, context fields"]}
+      - {id: render, title: JSON renderer, lines: ["traceback -> one field", "newlines escaped"]}
+  - name: Out of the process
+    color: amber
+    boxes:
+      - {id: stdout, title: stdout, lines: ["one event per line", "banner off, JVM notices on stderr"]}
+      - {id: shipper, title: Line-based shipper, lines: ["Collector filelog, Fluent Bit", "splits on newline"]}
+arrows:
+  - {from: ours, to: proc, label: event dict}
+  - {from: foreign, to: proc, label: foreign_pre_chain}
+  - {from: ctx, to: proc, label: merged}
+  - {from: proc, to: render}
+  - {from: render, to: stdout}
+  - {from: stdout, to: shipper, label: 1 line = 1 event}
+notes:
+  - The plain-text logger turns one traceback into 67 extra events and lets a customer name forge an admin login line.

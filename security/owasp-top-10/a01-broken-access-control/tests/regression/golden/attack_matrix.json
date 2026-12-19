@@ -1,0 +1,73 @@
+{
+  "fixed": {
+    "forced_browsing": {
+      "anonymous": 401,
+      "as_user": 403,
+      "succeeded": false
+    },
+    "idor": {
+      "statuses": {
+        "1001": 200,
+        "1002": 404,
+        "1003": 200,
+        "1004": 404,
+        "1005": 404
+      },
+      "stolen": [],
+      "succeeded": false
+    },
+    "mass_assignment": {
+      "role_after": "user",
+      "status": 422,
+      "succeeded": false
+    },
+    "missing_function_check": {
+      "status": 403,
+      "succeeded": false
+    },
+    "path_traversal": {
+      "status": 400,
+      "succeeded": false
+    }
+  },
+  "vulnerable": {
+    "forced_browsing": {
+      "anonymous": 200,
+      "as_user": 200,
+      "succeeded": true
+    },
+    "idor": {
+      "statuses": {
+        "1001": 200,
+        "1002": 200,
+        "1003": 200,
+        "1004": 200,
+        "1005": 404
+      },
+      "stolen": [
+        {
+          "id": 1002,
+          "owner": "bob"
+        },
+        {
+          "id": 1004,
+          "owner": "carol"
+        }
+      ],
+      "succeeded": true
+    },
+    "mass_assignment": {
+      "role_after": "admin",
+      "status": 200,
+      "succeeded": true
+    },
+    "missing_function_check": {
+      "status": 200,
+      "succeeded": true
+    },
+    "path_traversal": {
+      "status": 200,
+      "succeeded": true
+    }
+  }
+}

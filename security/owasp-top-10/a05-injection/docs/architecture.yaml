@@ -1,0 +1,61 @@
+# Architecture diagram for OWASP A05 Injection: one rule (data stays data) across four interpreters.
+# Author: Animesh Kumar Dubey
+title: "A05:2025 Injection: four interpreters, one rule"
+subtitle: "the vulnerable app glues input into code; the fixed app passes it beside the code"
+columns:
+  - name: Payloads
+    color: red
+    boxes:
+      - id: sql
+        title: SQL
+        lines: ["' UNION SELECT ... FROM users--", "admin'--", "' || (SELECT '' FROM pg_sleep(2)) || '"]
+      - id: cmd
+        title: shell
+        lines: ["localhost; echo INJECTED-$((6*7))"]
+      - id: tpl
+        title: template
+        lines: ["{{7*7}}#{7*7}", "Jinja2 globals / SpEL T(Runtime)"]
+      - id: ldap
+        title: LDAP filter
+        lines: ["password: *"]
+  - name: Vulnerable (string building)
+    color: amber
+    boxes:
+      - id: vsql
+        title: "f\"... = '{category}'\""
+        lines: ["users table dumped", "login as admin", "2 s sleep on PostgreSQL"]
+      - id: vcmd
+        title: shell=True / sh -c
+        lines: ["INJECTED-42"]
+      - id: vtpl
+        title: input becomes the template
+        lines: ["49, then SSTI-42 via a shell"]
+      - id: vldap
+        title: filter built from input
+        lines: ["(&(uid=u) (userPassword=p))", "(userPassword=*) matches anyone"]
+  - name: Fixed (data beside code)
+    color: green
+    boxes:
+      - id: fsql
+        title: placeholders ? / %s
+        lines: ["payload is a category name", "0 rows, no sleep"]
+      - id: fcmd
+        title: argv + host name grammar
+        lines: ["400 and a security_event"]
+      - id: ftpl
+        title: constant template, name as variable
+        lines: ["sandbox, autoescape", "Hello {{7*7}}#{7*7}!"]
+      - id: fldap
+        title: escaped lookup, then bind
+        lines: ["the directory checks the password", "empty password refused"]
+arrows:
+  - {from: sql, to: vsql}
+  - {from: cmd, to: vcmd}
+  - {from: tpl, to: vtpl}
+  - {from: ldap, to: vldap}
+  - {from: vsql, to: fsql, label: fix}
+  - {from: vcmd, to: fcmd, label: fix}
+  - {from: vtpl, to: ftpl, label: fix}
+  - {from: vldap, to: fldap, label: fix}
+notes:
+  - "SQLite and H2 in the unit tests, PostgreSQL 18 in integration (Python over HTTP) and in JUnit (Testcontainers)."

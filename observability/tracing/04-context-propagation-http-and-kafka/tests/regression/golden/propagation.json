@@ -1,0 +1,14 @@
+{
+  "kafka_baggage": "app.tenant.id=globex",
+  "kafka_header_keys": [
+    "traceparent",
+    "baggage"
+  ],
+  "tree": [
+    "POST /orders [SERVER] remote_parent=False",
+    "  POST [CLIENT] remote_parent=False",
+    "    POST /payments/charge [SERVER] remote_parent=True",
+    "  orders.created publish [PRODUCER] remote_parent=False",
+    "    orders.created process [CONSUMER] remote_parent=True"
+  ]
+}

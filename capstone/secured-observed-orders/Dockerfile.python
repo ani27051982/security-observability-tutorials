@@ -1,0 +1,14 @@
+# The Python orders service image: slim Python, pinned packages (the same pins as the repo's
+# requirements-lessons.txt, checked by a unit test), a non-root user, no server header.
+# Author: Animesh Kumar Dubey
+FROM python:3.13.18-slim-trixie
+RUN pip install --no-cache-dir fastapi==0.168.3 uvicorn==0.58.0 httpx==0.29.0 "pyjwt[crypto]==2.15.1" \
+      cryptography==51.0.1 prometheus-client==0.27.0 opentelemetry-sdk==1.46.2 opentelemetry-api==1.46.2 \
+      opentelemetry-exporter-otlp-proto-http==1.46.2 \
+ && useradd --uid 10001 --no-create-home app
+COPY python/capstone_orders /app/capstone_orders
+WORKDIR /app
+USER 10001
+EXPOSE 8080
+CMD ["python", "-m", "uvicorn", "capstone_orders.app:app", "--host", "0.0.0.0", "--port", "8080", \
+     "--no-server-header", "--no-access-log"]

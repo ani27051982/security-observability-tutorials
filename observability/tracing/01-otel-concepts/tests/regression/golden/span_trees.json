@@ -1,0 +1,20 @@
+{
+  "declined": [
+    "POST /checkout [SERVER] UNSET {http.response.status_code=402}",
+    "  inventory.reserve [INTERNAL] UNSET {app.items.count=1}",
+    "  SELECT orders [CLIENT] UNSET {db.system.name=postgresql}",
+    "  POST [CLIENT] ERROR {http.response.status_code=402, server.address=payments.internal}"
+  ],
+  "outage": [
+    "POST /checkout [SERVER] ERROR {http.response.status_code=502}",
+    "  inventory.reserve [INTERNAL] UNSET {app.items.count=1}",
+    "  SELECT orders [CLIENT] UNSET {db.system.name=postgresql}",
+    "  POST [CLIENT] ERROR {http.response.status_code=503, server.address=payments.internal}"
+  ],
+  "paid": [
+    "POST /checkout [SERVER] UNSET {http.response.status_code=201}",
+    "  inventory.reserve [INTERNAL] UNSET {app.items.count=1}",
+    "  SELECT orders [CLIENT] UNSET {db.system.name=postgresql}",
+    "  POST [CLIENT] UNSET {http.response.status_code=201, server.address=payments.internal}"
+  ]
+}

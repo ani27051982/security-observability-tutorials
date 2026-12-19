@@ -1,0 +1,59 @@
+{
+  "fixed": [],
+  "vulnerable": [
+    {
+      "job": "*",
+      "message": "no least-privilege top-level permissions",
+      "rule": "CI005",
+      "severity": "error"
+    },
+    {
+      "job": "test-pr",
+      "message": "actions/checkout@v4 is not pinned to a commit SHA",
+      "rule": "CI004",
+      "severity": "error"
+    },
+    {
+      "job": "test-pr",
+      "message": "pull_request_target checks out untrusted pull request code",
+      "rule": "CI001",
+      "severity": "error"
+    },
+    {
+      "job": "test-pr",
+      "message": "${{ github.event.pull_request.title }} is interpolated into a shell script",
+      "rule": "CI002",
+      "severity": "error"
+    },
+    {
+      "job": "test-pr",
+      "message": "${{ github.head_ref }} is interpolated into a shell script",
+      "rule": "CI002",
+      "severity": "error"
+    },
+    {
+      "job": "test-pr",
+      "message": "downloads a script and pipes it to a shell",
+      "rule": "CI003",
+      "severity": "error"
+    },
+    {
+      "job": "publish",
+      "message": "actions/checkout@v4 is not pinned to a commit SHA",
+      "rule": "CI004",
+      "severity": "error"
+    },
+    {
+      "job": "publish",
+      "message": "actions/setup-python@v5 is not pinned to a commit SHA",
+      "rule": "CI004",
+      "severity": "error"
+    },
+    {
+      "job": "publish",
+      "message": "publishes a release without a provenance attestation",
+      "rule": "CI006",
+      "severity": "error"
+    }
+  ]
+}

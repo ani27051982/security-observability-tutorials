@@ -1,0 +1,24 @@
+# Diagram for 05-when-not-to-use-jwt. Author: Animesh Kumar Dubey
+title: Sessions or JWT
+subtitle: a 55-byte cookie that dies on logout, or a self-contained token that lives until exp
+columns:
+  - name: Session
+    color: green
+    boxes:
+      - {id: cookie, title: "Cookie: sid=...", lines: ["256 random bits, 55 bytes", "HttpOnly, Secure, SameSite"]}
+      - {id: store, title: Session store, lines: ["1 lookup, 0.2 us in memory", "logout and ban: immediate"]}
+  - name: JWT
+    color: amber
+    boxes:
+      - {id: bearer, title: "Authorization: Bearer", lines: ["372 B minimal, 2.6 KB with 60", "permissions, 11.3 KB with 300"]}
+      - {id: verify, title: Local verify, lines: ["ES256 about 90 us", "logout: works until exp"]}
+  - name: Limits
+    color: red
+    boxes:
+      - {id: limits, title: Header limits, lines: ["cookie 4 KB", "nginx and Tomcat 8 KB", "Tomcat answers 400"]}
+arrows:
+  - {from: cookie, to: store, label: lookup}
+  - {from: bearer, to: verify, label: signature}
+  - {from: bearer, to: limits, label: grows with claims}
+notes:
+  - The decision table in decision.py is the README's table; tests check every row.

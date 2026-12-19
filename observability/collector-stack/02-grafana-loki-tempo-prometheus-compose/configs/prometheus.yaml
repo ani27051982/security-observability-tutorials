@@ -1,0 +1,10 @@
+# Prometheus: metrics arrive by OTLP push from the Collector (no scrape jobs needed); exemplars are kept.
+# Author: Animesh Kumar Dubey
+global:
+  evaluation_interval: 15s
+otlp:
+  promote_resource_attributes: [service.name, deployment.environment.name]
+  translation_strategy: UnderscoreEscapingWithSuffixes
+storage:
+  exemplars:
+    max_exemplars: 100000

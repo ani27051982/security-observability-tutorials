@@ -1,0 +1,58 @@
+# Diagram for the refresh-rotation-and-token-exchange lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Refresh-token rotation with reuse detection, and RFC 8693 token exchange
+subtitle: a replayed refresh token revokes the whole login; an API swaps the user's token for a narrower one
+columns:
+- name: Client and attacker
+  color: gray
+  boxes:
+  - id: spa
+    title: orders-spa
+    lines:
+    - 'refresh: RT1 -> RT2'
+  - id: thief
+    title: Attacker
+    lines:
+    - replays a copy of RT1
+    color: red
+- name: Token service (Keycloak, mini STS)
+  color: green
+  boxes:
+  - id: fam
+    title: Refresh family
+    lines:
+    - 'reuse: every token revoked'
+    - 'Keycloak: reuse exceeded'
+  - id: ex
+    title: Token exchange
+    lines:
+    - subject sent to requester?
+    - audience, scopes, act
+- name: Services
+  color: blue
+  boxes:
+  - id: orders
+    title: orders-api
+    lines:
+    - holds bob's token
+    - aud orders-api
+  - id: inv
+    title: inventory-api
+    lines:
+    - aud inventory-api
+    - scope inventory.read
+arrows:
+- from: spa
+  to: fam
+  label: RT1
+- from: thief
+  to: fam
+  label: RT1 again
+- from: orders
+  to: ex
+  label: exchange
+- from: ex
+  to: inv
+  label: new token
+notes:
+- Keycloak's standard exchange (V2) sets azp to the requester and adds no act claim; the mini STS adds act.

@@ -1,0 +1,26 @@
+# Diagram for the micrometer-and-otel-metrics lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Two metric APIs, two wire formats, one Prometheus
+subtitle: "orders.placed {order} counter -> orders_placed_total; http.server.request.duration s -> _seconds"
+columns:
+  - name: Instrumentation
+    color: blue
+    boxes:
+      - {id: otel, title: OpenTelemetry API (Python), lines: ["counter, histogram, up-down,", "observable gauge, units"]}
+      - {id: mm, title: Micrometer (Java), lines: ["Counter, Gauge, Timer", "one MeterRegistry"]}
+  - name: Export
+    color: green
+    boxes:
+      - {id: push, title: OTLP/HTTP push, lines: ["dotted names, cumulative", "delta: dropped by Prometheus"]}
+      - {id: pull, title: Prometheus text pull, lines: ["/actuator/prometheus", "Micrometer naming"]}
+  - name: Prometheus 3.17
+    color: amber
+    boxes:
+      - {id: rx, title: OTLP receiver, lines: ["--web.enable-otlp-receiver", "job = service.name"]}
+      - {id: names, title: Stored names, lines: ["_total, _seconds, _bytes, _ratio", "target_info for resources"]}
+arrows:
+  - {from: otel, to: push}
+  - {from: mm, to: pull}
+  - {from: push, to: rx, label: /api/v1/otlp}
+  - {from: pull, to: names, label: scrape}
+  - {from: rx, to: names, label: translate}

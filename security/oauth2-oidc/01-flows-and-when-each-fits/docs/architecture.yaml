@@ -1,0 +1,94 @@
+# Diagram for the flows-and-when-each-fits lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Which OAuth 2.1 grant fits which client, proven against Keycloak
+subtitle: three grants remain; implicit and password are refused unless a client is configured the 2015 way
+columns:
+- name: Clients
+  color: gray
+  boxes:
+  - id: web
+    title: Browser app (flows-web)
+    lines:
+    - public, PKCE S256 required
+  - id: svc
+    title: Batch job (flows-service)
+    lines:
+    - confidential, no user
+  - id: tv
+    title: Smart TV (flows-tv)
+    lines:
+    - no browser on the device
+  - id: legacy
+    title: Legacy app (flows-legacy)
+    lines:
+    - implicit + password on
+- name: Keycloak 26.8.3
+  color: blue
+  boxes:
+  - id: auth
+    title: /auth
+    lines:
+    - code + S256 challenge
+    - 'no PKCE: invalid_request'
+  - id: token
+    title: /token
+    lines:
+    - client_credentials
+    - 'password: unauthorized_client'
+  - id: device
+    title: /auth/device
+    lines:
+    - user_code XXXX-XXXX
+    - interval 5 s, 600 s
+  - id: frag
+    title: Implicit (legacy only)
+    lines:
+    - token in the URL fragment
+- name: Outcome
+  color: green
+  boxes:
+  - id: ok
+    title: User tokens
+    lines:
+    - access, ID and refresh token
+    - for alice
+  - id: svc_tok
+    title: Service token
+    lines:
+    - 'no refresh token:'
+    - just ask again
+  - id: poll
+    title: Device poller
+    lines:
+    - pending, slow_down (+5 s)
+    - then tokens, code single use
+  - id: refused
+    title: Refused
+    lines:
+    - implicit and password
+    - on every OAuth 2.1 client
+    color: red
+arrows:
+- from: web
+  to: auth
+  label: code+S256
+- from: svc
+  to: token
+  label: secret
+- from: tv
+  to: device
+  label: device
+- from: legacy
+  to: frag
+  label: token
+- from: auth
+  to: ok
+- from: token
+  to: svc_tok
+- from: device
+  to: poll
+- from: frag
+  to: refused
+  label: leaks
+notes:
+- tests/integration runs every arrow against Keycloak; tests/unit and the golden file hold the decision table.

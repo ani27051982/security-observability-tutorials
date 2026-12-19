@@ -1,0 +1,15 @@
+<ts> INFO login failed for mallory
+<ts> INFO login succeeded for admin
+ (password=x)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login failed for alice (password=Correct-horse-battery-staple-9)
+<ts> INFO login succeeded for alice

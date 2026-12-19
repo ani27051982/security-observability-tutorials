@@ -1,0 +1,25 @@
+# Diagram for the histograms-percentiles-and-exemplars lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Aggregate buckets, then take the quantile
+subtitle: "fleet p99 0.659 s; average of instance p99s 0.394 s (-40.1%); SLO buckets +3.4%; exponential schema 3 +0.5%"
+columns:
+  - name: Fleet
+    color: blue
+    boxes:
+      - {id: healthy, title: 3 healthy instances, lines: ["median 40 ms", "3,000 requests each"]}
+      - {id: degraded, title: 1 degraded instance, lines: ["median 300 ms", "1,000 requests"]}
+  - name: Wrong and right
+    color: red
+    boxes:
+      - {id: wrong, title: Average of p99s, lines: ["a p99 per instance, then avg", "client-side: cannot combine"]}
+      - {id: classic, title: Merge buckets first, lines: ["sum by (le), then quantile", "error <= bucket width"]}
+  - name: Better
+    color: green
+    boxes:
+      - {id: native, title: Native / exponential, lines: ["OTLP exp. histogram", "~9% relative per bucket"]}
+      - {id: ex, title: Exemplars, lines: ["trace_id per bucket", "OpenMetrics only"]}
+arrows:
+  - {from: healthy, to: wrong}
+  - {from: degraded, to: classic}
+  - {from: classic, to: native}
+  - {from: classic, to: ex}

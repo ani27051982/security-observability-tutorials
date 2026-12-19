@@ -1,0 +1,53 @@
+{
+  "components": {
+    "direct": 2,
+    "v1": 14,
+    "v2": 17
+  },
+  "missing_from_direct_pins": [
+    "pypi/annotated-doc@0.0.7",
+    "pypi/annotated-types@0.8.0",
+    "pypi/anyio@4.16.0",
+    "pypi/click@8.5.1",
+    "pypi/h11@0.16.0",
+    "pypi/idna@3.22",
+    "pypi/opentelemetry-api@1.46.2",
+    "pypi/pydantic-core@2.50.5",
+    "pypi/pydantic@2.14.4",
+    "pypi/starlette@1.11.1",
+    "pypi/typing-extensions@4.16.0",
+    "pypi/typing-inspection@0.4.5"
+  ],
+  "syft_vs_cyclonedx_py_v1": {
+    "both": [
+      "pypi/annotated-doc@0.0.7",
+      "pypi/annotated-types@0.8.0",
+      "pypi/anyio@4.16.0",
+      "pypi/click@8.5.1",
+      "pypi/fastapi@0.168.3",
+      "pypi/h11@0.16.0",
+      "pypi/idna@3.22",
+      "pypi/opentelemetry-api@1.46.2",
+      "pypi/pydantic-core@2.50.5",
+      "pypi/pydantic@2.14.4",
+      "pypi/starlette@1.11.1",
+      "pypi/typing-extensions@4.16.0",
+      "pypi/typing-inspection@0.4.5",
+      "pypi/uvicorn@0.57.0"
+    ],
+    "only_first": [],
+    "only_second": [],
+    "version_differs": []
+  },
+  "v1_to_v2": {
+    "added": [
+      "pypi/certifi@2026.11.20",
+      "pypi/httpcore@1.0.9",
+      "pypi/httpx@0.29.0"
+    ],
+    "changed": [
+      "pypi/uvicorn: 0.57.0 -> 0.58.0"
+    ],
+    "removed": []
+  }
+}

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SBOM lesson, Java version: a small Spring Boot orders API whose CycloneDX SBOM is written at `mvn package`.
+  Author: Animesh Kumar Dubey
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>dev.animesh.secobs</groupId>
+    <artifactId>java-parent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../../../../java-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>supplychain-sbom-app</artifactId>
+  <name>supply-chain 02: SBOMs (orders API)</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+      <!--
+        Spring Boot's parent already runs cyclonedx-maven-plugin 2.9.3 (makeAggregateBom at generate-resources)
+        and writes target/classes/META-INF/sbom/application.cdx.json, so the SBOM ships inside the jar and
+        Actuator serves it at /actuator/sbom/application. We only pin the schema and drop the random serial.
+      -->
+      <plugin>
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+        <configuration>
+          <schemaVersion>1.6</schemaVersion>
+          <includeTestScope>false</includeTestScope>
+          <includeBomSerialNumber>false</includeBomSerialNumber>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

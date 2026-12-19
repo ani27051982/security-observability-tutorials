@@ -1,0 +1,22 @@
+{
+  "fixed": {
+    "rejected_fields": [
+      "credit_cents",
+      "is_verified",
+      "org_id",
+      "role"
+    ],
+    "status": 422
+  },
+  "vulnerable": {
+    "account": {
+      "credit_cents": 1000000,
+      "display_name": "Eve",
+      "email": "eve@example.test",
+      "is_verified": true,
+      "org_id": 2,
+      "role": "admin"
+    },
+    "status": 200
+  }
+}

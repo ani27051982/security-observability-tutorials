@@ -19,3 +19,4 @@ htmlcov/
 .coverage-badges/
 .java-aggregator-*.xml
 kubeconfig*
+coverage/

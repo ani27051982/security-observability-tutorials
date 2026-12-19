@@ -1,0 +1,38 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: From a slow metric to its trace to its logs
+subtitle: the exemplar and the log records carry the trace id; one slow checkout in twenty is found
+columns:
+- name: 1. Metric
+  color: amber
+  boxes:
+  - id: prom
+    title: checkout_duration_seconds
+    lines:
+    - bucket le=1 exemplar
+    - trace_id, span_id
+- name: 2. Trace
+  color: purple
+  boxes:
+  - id: tempo
+    title: Tempo trace
+    lines:
+    - 'slowest child:'
+    - payments.charge, 800 ms
+- name: 3. Logs
+  color: green
+  boxes:
+  - id: loki
+    title: Loki | trace_id=...
+    lines:
+    - 'WARN in that span:'
+    - retrying would double-charge
+arrows:
+- from: prom
+  to: tempo
+  label: trace_id
+- from: tempo
+  to: loki
+  label: trace_id, span_id
+notes:
+- The customer id is in spans and logs, never in metric labels; the exemplar is the high-cardinality pointer.

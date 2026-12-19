@@ -1,0 +1,51 @@
+# Diagram for the scopes-roles-fine-grained-authz lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'Scopes, roles and a Rego policy: three layers of authorization'
+subtitle: scope = what the app may do, role = who the user is, OPA = this user on this order
+columns:
+- name: Users (Keycloak)
+  color: gray
+  boxes:
+  - id: u
+    title: alice, bob, carol, dave
+    lines:
+    - customer, support eu/us,
+    - supervisor
+- name: Orders API (FastAPI, Spring)
+  color: blue
+  boxes:
+  - id: tok
+    title: Token + scope
+    lines:
+    - orders.read / orders.refund
+    - 403 before the policy
+  - id: pre
+    title: '@PreAuthorize'
+    lines:
+    - SCOPE_x and ROLE_y
+    - and @opa.allowed(...)
+- name: OPA 1.23.3
+  color: purple
+  boxes:
+  - id: opa
+    title: orders.authz
+    lines:
+    - owner, region, amount <= 100
+    - no refunding own order
+  - id: closed
+    title: OPA down
+    lines:
+    - deny (fail closed)
+    color: red
+arrows:
+- from: u
+  to: tok
+  label: Bearer
+- from: tok
+  to: opa
+  label: input
+- from: pre
+  to: closed
+  label: timeout
+notes:
+- opa test runs 8 Rego tests; the 32-case decision matrix is a golden file; Keycloak + OPA run it end to end.

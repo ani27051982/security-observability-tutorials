@@ -1,0 +1,1552 @@
+{
+  "all": [
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.7.9.6",
+        "2.8.11.4",
+        "2.9.9"
+      ],
+      "id": "CVE-2019-12086",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.7.9.6",
+        "2.8.11.4",
+        "2.9.9.1"
+      ],
+      "id": "CVE-2019-12384",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 5.9,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.7.9.6",
+        "2.8.11.4",
+        "2.9.9.1"
+      ],
+      "id": "CVE-2019-12814",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 5.9,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.7.9.6",
+        "2.8.11.4",
+        "2.9.9.2"
+      ],
+      "id": "CVE-2019-14379",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.7.9.6",
+        "2.8.11.4",
+        "2.9.9.2"
+      ],
+      "id": "CVE-2019-14439",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-14540",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-14892",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10"
+      ],
+      "id": "CVE-2019-14893",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": null,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-16335",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10.1"
+      ],
+      "id": "CVE-2019-16942",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10.1"
+      ],
+      "id": "CVE-2019-16943",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-17267",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10.1"
+      ],
+      "id": "CVE-2019-17531",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.4",
+        "2.7.9.7",
+        "2.8.11.5",
+        "2.9.10.2"
+      ],
+      "id": "CVE-2019-20330",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-10650",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-10672",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.4",
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-10673",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-10968",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-10969",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-11111",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-11112",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-11113",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-11619",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-11620",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.5"
+      ],
+      "id": "CVE-2020-14060",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.5"
+      ],
+      "id": "CVE-2020-14061",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.5"
+      ],
+      "id": "CVE-2020-14062",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.5"
+      ],
+      "id": "CVE-2020-14195",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.6"
+      ],
+      "id": "CVE-2020-24616",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.6"
+      ],
+      "id": "CVE-2020-24750",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.10.5.1",
+        "2.6.7.4",
+        "2.9.10.7"
+      ],
+      "id": "CVE-2020-25649",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-35490",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-35491",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-35728",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36179",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36180",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36181",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36182",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36183",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36184",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36185",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36186",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36187",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36188",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.8"
+      ],
+      "id": "CVE-2020-36189",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.6.1",
+        "2.13.2.1"
+      ],
+      "id": "CVE-2020-36518",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.4",
+        "2.7.9.7",
+        "2.8.11.5",
+        "2.9.10.3"
+      ],
+      "id": "CVE-2020-8840",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-9546",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.7.9.7",
+        "2.8.11.6",
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-9547",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.7.9.7",
+        "2.8.11.6",
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-9548",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.5",
+        "2.9.10.7"
+      ],
+      "id": "CVE-2021-20190",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.7.1",
+        "2.13.4.2"
+      ],
+      "id": "CVE-2022-42003",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.7.1",
+        "2.13.4"
+      ],
+      "id": "CVE-2022-42004",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 8.2,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.10",
+        "2.21.6",
+        "2.22.2"
+      ],
+      "id": "CVE-2026-19032",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.8",
+        "2.21.4"
+      ],
+      "id": "CVE-2026-54514",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.9",
+        "2.21.5",
+        "2.22.1",
+        "3.1.4"
+      ],
+      "id": "CVE-2026-54515",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.9",
+        "2.21.5",
+        "2.22.1"
+      ],
+      "id": "CVE-2026-59889",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 6.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.9",
+        "2.21.5",
+        "2.22.1"
+      ],
+      "id": "CVE-2026-77310",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.11",
+        "2.21.7",
+        "2.22.3"
+      ],
+      "id": "CVE-2026-91776",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.18.11",
+        "2.21.7",
+        "2.22.3"
+      ],
+      "id": "CVE-2026-91777",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "1.10.0"
+      ],
+      "id": "CVE-2022-42889",
+      "package": "Maven/org.apache.commons:commons-text@1.9",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.2",
+        "2.15.0",
+        "2.3.1"
+      ],
+      "id": "CVE-2021-44228",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 10.0,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.4",
+        "2.17.1",
+        "2.3.2"
+      ],
+      "id": "CVE-2021-44832",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 6.6,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.2",
+        "2.16.0",
+        "2.3.1"
+      ],
+      "id": "CVE-2021-45046",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 9.0,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.3",
+        "2.17.0",
+        "2.3.1"
+      ],
+      "id": "CVE-2021-45105",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 8.6,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.25.3"
+      ],
+      "id": "CVE-2025-68161",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 6.3,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.25.4"
+      ],
+      "id": "CVE-2026-34477",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 6.3,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.25.4"
+      ],
+      "id": "CVE-2026-34479",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 6.9,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.25.4"
+      ],
+      "id": "CVE-2026-34480",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 6.9,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "3.3.2"
+      ],
+      "id": "CVE-2020-36242",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 9.1,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "39.0.1"
+      ],
+      "id": "CVE-2023-0286",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 7.4,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "39.0.1",
+        "94a50a9731f35405f0357fa5f3b177d46a726ab3"
+      ],
+      "id": "CVE-2023-23931",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 6.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "41.0.6",
+        "f09c261ca10a31fe41b1262306db7f8f1da0e48a"
+      ],
+      "id": "CVE-2023-49083",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "42.0.0"
+      ],
+      "id": "CVE-2023-50782",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 8.7,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "42.0.2"
+      ],
+      "id": "CVE-2024-0727",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 5.5,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "46.0.5"
+      ],
+      "id": "CVE-2026-26007",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 8.2,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "46.0.6"
+      ],
+      "id": "CVE-2026-34073",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "49.0.0"
+      ],
+      "id": "CVE-2026-69248",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 6.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "49.0.0"
+      ],
+      "id": "CVE-2026-69249",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 8.7,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "48.0.1"
+      ],
+      "id": "GHSA-537c-gmf6-5ccf",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "41.0.0"
+      ],
+      "id": "GHSA-5cpq-8wj7-hf2v",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": null,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "41.0.3"
+      ],
+      "id": "GHSA-jm77-qphf-c4w8",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": null,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "41.0.4"
+      ],
+      "id": "GHSA-v8gr-m533-ghj9",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": null,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.10.1"
+      ],
+      "id": "CVE-2019-10906",
+      "package": "PyPI/jinja2@2.10",
+      "severity": 8.6,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.11.3"
+      ],
+      "id": "CVE-2020-28493",
+      "package": "PyPI/jinja2@2.10",
+      "severity": 6.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "3.1.3"
+      ],
+      "id": "CVE-2024-22195",
+      "package": "PyPI/jinja2@2.10",
+      "severity": 5.4,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "3.1.4"
+      ],
+      "id": "CVE-2024-34064",
+      "package": "PyPI/jinja2@2.10",
+      "severity": 5.4,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "3.1.5"
+      ],
+      "id": "CVE-2024-56326",
+      "package": "PyPI/jinja2@2.10",
+      "severity": 7.8,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "3.1.6"
+      ],
+      "id": "CVE-2025-27516",
+      "package": "PyPI/jinja2@2.10",
+      "severity": 5.4,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "5.4"
+      ],
+      "id": "CVE-2020-14343",
+      "package": "PyPI/pyyaml@5.3.1",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.20.0",
+        "c45d7c49ea75133e52ab22a8e9e13173938e36ff"
+      ],
+      "id": "CVE-2018-18074",
+      "package": "PyPI/requests@2.19.1",
+      "severity": 7.5,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.31.0",
+        "74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5"
+      ],
+      "id": "CVE-2023-32681",
+      "package": "PyPI/requests@2.19.1",
+      "severity": 6.1,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.32.0"
+      ],
+      "id": "CVE-2024-35195",
+      "package": "PyPI/requests@2.19.1",
+      "severity": 5.6,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.32.4"
+      ],
+      "id": "CVE-2024-47081",
+      "package": "PyPI/requests@2.19.1",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.33.0"
+      ],
+      "id": "CVE-2026-25645",
+      "package": "PyPI/requests@2.19.1",
+      "severity": 5.5,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "1.24.2",
+        "adb358f8e06865406d1f05e581a16cbea2136fbc"
+      ],
+      "id": "CVE-2018-25091",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 6.1,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "1.24.3"
+      ],
+      "id": "CVE-2019-11236",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 6.1,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "1.24.2"
+      ],
+      "id": "CVE-2019-11324",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.7,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "1.25.9",
+        "1dd69c5c5982fae7c87a620d487c2ebf7a6b436b"
+      ],
+      "id": "CVE-2020-26137",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 6.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "01220354d389cd05474713f8c982d05c9b17aafb",
+        "1.26.17",
+        "2.0.6",
+        "644124ecd0b6e417c527191f866daa05a5a2056d"
+      ],
+      "id": "CVE-2023-43804",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.1,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "1.26.18",
+        "2.0.7",
+        "4e98d57809dacab1cbe625fddeec1a290c478ea9"
+      ],
+      "id": "CVE-2023-45803",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 5.7,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "1.26.19",
+        "2.2.2"
+      ],
+      "id": "CVE-2024-37891",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 4.4,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.5.0"
+      ],
+      "id": "CVE-2025-50181",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 5.3,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.0"
+      ],
+      "id": "CVE-2025-66418",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.0"
+      ],
+      "id": "CVE-2025-66471",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.3"
+      ],
+      "id": "CVE-2026-21441",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.7.0"
+      ],
+      "id": "CVE-2026-44431",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.2,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "2.8.0"
+      ],
+      "id": "CVE-2026-97689",
+      "package": "PyPI/urllib3@1.24.1",
+      "severity": 8.9,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    }
+  ],
+  "blocking": [
+    {
+      "fixed": [
+        "2.7.9.6",
+        "2.8.11.4",
+        "2.9.9.2"
+      ],
+      "id": "CVE-2019-14379",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-14540",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-16335",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10.1"
+      ],
+      "id": "CVE-2019-16942",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10.1"
+      ],
+      "id": "CVE-2019-16943",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.8.11.5",
+        "2.9.10"
+      ],
+      "id": "CVE-2019-17267",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.3",
+        "2.8.11.5",
+        "2.9.10.1"
+      ],
+      "id": "CVE-2019-17531",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.4",
+        "2.7.9.7",
+        "2.8.11.5",
+        "2.9.10.2"
+      ],
+      "id": "CVE-2019-20330",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.6.7.4",
+        "2.7.9.7",
+        "2.8.11.5",
+        "2.9.10.3"
+      ],
+      "id": "CVE-2020-8840",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-9546",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.7.9.7",
+        "2.8.11.6",
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-9547",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.7.9.7",
+        "2.8.11.6",
+        "2.9.10.4"
+      ],
+      "id": "CVE-2020-9548",
+      "package": "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "1.10.0"
+      ],
+      "id": "CVE-2022-42889",
+      "package": "Maven/org.apache.commons:commons-text@1.9",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.2",
+        "2.15.0",
+        "2.3.1"
+      ],
+      "id": "CVE-2021-44228",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 10.0,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "2.12.2",
+        "2.16.0",
+        "2.3.1"
+      ],
+      "id": "CVE-2021-45046",
+      "package": "Maven/org.apache.logging.log4j:log4j-core@2.14.1",
+      "severity": 9.0,
+      "tools": [
+        "osv-scanner"
+      ]
+    },
+    {
+      "fixed": [
+        "3.3.2"
+      ],
+      "id": "CVE-2020-36242",
+      "package": "PyPI/cryptography@3.3.1",
+      "severity": 9.1,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    },
+    {
+      "fixed": [
+        "5.4"
+      ],
+      "id": "CVE-2020-14343",
+      "package": "PyPI/pyyaml@5.3.1",
+      "severity": 9.8,
+      "tools": [
+        "osv-scanner",
+        "pip-audit"
+      ]
+    }
+  ],
+  "summary": {
+    "advisories": 108,
+    "by_package": {
+      "Maven/com.fasterxml.jackson.core:jackson-databind@2.9.8": 60,
+      "Maven/org.apache.commons:commons-text@1.9": 1,
+      "Maven/org.apache.logging.log4j:log4j-core@2.14.1": 8,
+      "PyPI/cryptography@3.3.1": 14,
+      "PyPI/jinja2@2.10": 6,
+      "PyPI/pyyaml@5.3.1": 1,
+      "PyPI/requests@2.19.1": 5,
+      "PyPI/urllib3@1.24.1": 13
+    },
+    "found_by": {
+      "osv-scanner": 69,
+      "osv-scanner+pip-audit": 39
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# Diagram for 02-mass-assignment. Author: Animesh Kumar Dubey
+title: Mass assignment
+subtitle: the same JSON body makes an admin on /vulnerable and a 422 on /fixed
+columns:
+  - name: Request
+    color: red
+    boxes:
+      - {id: body, title: PATCH /users/me, lines: ["display_name", "role: admin", "is_verified, credit_cents, org_id"]}
+  - name: Vulnerable
+    color: amber
+    boxes:
+      - {id: bind, title: Bind everything, lines: ["setattr per key / Account(**body)", "Jackson updateValue(entity)"]}
+  - name: Fixed
+    color: green
+    boxes:
+      - {id: dto, title: Allow-list DTO, lines: ["email, display_name only", "unknown key: 422 naming it"]}
+      - {id: server, title: Server-owned fields, lines: ["role, verification, credit", "set by their own flows"]}
+arrows:
+  - {from: body, to: bind, label: all copied}
+  - {from: body, to: dto, label: validated}
+  - {from: dto, to: server, label: untouched}

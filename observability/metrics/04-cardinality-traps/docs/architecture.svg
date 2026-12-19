@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="457" viewBox="0 0 1120 457" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="457" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Every label combination is a series</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">5,000 requests from 2,000 users: 40,000 series (about 156 MiB in Prometheus) naive, 168 fixed</text>
+<rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Naive labels</text>
+<rect x="410.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixes</text>
+<rect x="780.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Result</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">path, user_id, status</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">/users/u-17/orders/o-3</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">series grow with traffic</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">sample_limit: 1000</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">the scrape fails: up = 0</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">Prometheus is protected</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Route template</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">/users/{user_id}/orders/{order_id}</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">status class 2xx</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Bounded label</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">tenant: 20 values</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">the rest: __other__</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Fixed target</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">168 series, whatever the traffic</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">up = 1 under the same limit</text>
+<polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
+<rect x="194.0" y="242.0" width="55.8" height="20" fill="white"/>
+<text x="198.0" y="255.2" font-size="12" fill="#4a5565">scraped</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="22.7" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">fix</text>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,313.0 745.0,313.0 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+</svg>

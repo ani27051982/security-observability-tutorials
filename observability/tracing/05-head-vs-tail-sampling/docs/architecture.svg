@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="483" viewBox="0 0 1120 483" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="483" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Head sampling decides before the request runs; tail sampling after</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">10,000 seeded requests: 98 errors, 200 slow; measured with the SDK and the Collector</text>
+<rect x="40.0" y="99.0" width="300.0" height="301.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Service (head)</text>
+<rect x="410.0" y="99.0" width="300.0" height="301.0" rx="16" fill="#f5fcfc" stroke="#127a7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#127a7a">Collector (tail)</text>
+<rect x="780.0" y="99.0" width="300.0" height="301.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Stored</text>
+<rect x="65.0" y="143.0" width="250.0" height="118.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">ParentBased(TraceIdRatio</text>
+<text x="83.0" y="193.9" font-size="16" font-weight="bold" fill="#1d2430">10%)</text>
+<text x="83.0" y="219.1" font-size="13" fill="#4a5565">keeps 4.1% of errors</text>
+<text x="83.0" y="238.1" font-size="13" fill="#4a5565">obeys the caller's flag</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">tail_sampling</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">decision_wait 2 s</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">holds whole traces</text>
+<rect x="435.0" y="265.0" width="250.0" height="99.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">errors | latency &gt; 500</text>
+<text x="453.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">ms</text>
+<text x="453.0" y="341.1" font-size="13" fill="#4a5565">| 5% probabilistic</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">805 traces</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">100% errors, 100% slow</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">5.2% of the rest</text>
+<polyline points="315.0,202.0 375.0,202.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="178.0" width="74.6" height="20" fill="white"/>
+<text x="321.0" y="191.2" font-size="12" fill="#4a5565">every span</text>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<rect x="564.0" y="242.0" width="72.8" height="20" fill="white"/>
+<text x="568.0" y="255.2" font-size="12" fill="#4a5565">trace done</text>
+<polyline points="685.0,314.5 745.0,314.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="290.5" width="59.3" height="20" fill="white"/>
+<text x="691.0" y="303.7" font-size="12" fill="#4a5565">sampled</text>
+<text x="40.0" y="437.9" font-size="15" fill="#4a5565">- Tail sampling needs every span of a trace on one Collector: route by trace id in front of it.</text>
+</svg>

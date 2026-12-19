@@ -1,0 +1,49 @@
+{
+  "decisions": {
+    "branch build": [
+      "built from refs/heads/main, not a release tag"
+    ],
+    "fork": [
+      "built from https://git.example.test/fork, not https://git.example.test/orders"
+    ],
+    "laptop build": [
+      "builder https://laptop.example.test/dev is not trusted"
+    ],
+    "release from CI": []
+  },
+  "predicate": {
+    "buildDefinition": {
+      "buildType": "https://ci.example.test/orders/docker-build@v1",
+      "externalParameters": {
+        "dockerfile": "image/Dockerfile",
+        "ref": "refs/tags/v1.0.0",
+        "repository": "https://git.example.test/orders"
+      },
+      "internalParameters": {},
+      "resolvedDependencies": [
+        {
+          "digest": {
+            "gitCommit": "0000000000000000000000000000000000000000"
+          },
+          "uri": "git+https://git.example.test/orders@refs/tags/v1.0.0"
+        },
+        {
+          "digest": {
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "uri": "docker://busybox:1.37.0"
+        }
+      ]
+    },
+    "runDetails": {
+      "builder": {
+        "id": "https://ci.example.test/orders/builder@v1"
+      },
+      "metadata": {
+        "finishedOn": "2026-12-19T10:01:30Z",
+        "invocationId": "run-42",
+        "startedOn": "2026-12-19T10:00:00Z"
+      }
+    }
+  }
+}

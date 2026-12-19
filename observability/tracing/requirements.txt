@@ -1,0 +1,9 @@
+# Extra Python packages for the tracing lessons (auto-instrumentation and Kafka), pinned to match
+# opentelemetry-sdk 1.46.2 in requirements-lessons.txt. Author: Animesh Kumar Dubey
+opentelemetry-instrumentation==0.67b2
+opentelemetry-distro==0.67b2
+opentelemetry-instrumentation-asgi==0.67b2
+opentelemetry-instrumentation-fastapi==0.67b2
+opentelemetry-instrumentation-httpx==0.67b2
+opentelemetry-util-http==0.67b2
+confluent-kafka==2.16.2

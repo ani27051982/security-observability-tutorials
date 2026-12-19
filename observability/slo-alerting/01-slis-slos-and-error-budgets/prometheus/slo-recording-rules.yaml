@@ -1,0 +1,24 @@
+# Recording rules: the orders SLIs and the 30-day error budget, computed by Prometheus from the
+# app's counters. The integration test checks they agree with the Python budget report.
+# Author: Animesh Kumar Dubey
+groups:
+  - name: orders-slo-budget
+    rules:
+      # Availability: bad = 5xx answers.
+      - record: orders:sli_error:ratio_rate5m
+        expr: sum(rate(orders_requests_total{outcome="error"}[5m])) / sum(rate(orders_requests_total[5m]))
+      - record: orders:sli_error:ratio_rate1h
+        expr: sum(rate(orders_requests_total{outcome="error"}[1h])) / sum(rate(orders_requests_total[1h]))
+      - record: orders:sli_error:ratio_30d
+        expr: sum(increase(orders_requests_total{outcome="error"}[30d])) / sum(increase(orders_requests_total[30d]))
+      - record: orders:error_budget_remaining:ratio_30d
+        expr: 1 - orders:sli_error:ratio_30d / (1 - 0.999)
+        labels: {slo: orders-availability}
+      # Latency: bad = answers slower than 300 ms (the histogram bucket le="0.3" counts the fast ones).
+      - record: orders:sli_slow:ratio_30d
+        expr: |
+          1 - sum(increase(orders_request_duration_seconds_bucket{le="0.3"}[30d]))
+            / sum(increase(orders_request_duration_seconds_count[30d]))
+      - record: orders:error_budget_remaining:ratio_30d
+        expr: 1 - orders:sli_slow:ratio_30d / (1 - 0.99)
+        labels: {slo: orders-latency}

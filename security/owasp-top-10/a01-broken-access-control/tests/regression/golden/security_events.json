@@ -1,0 +1,39 @@
+[
+  {
+    "invoice": 1002,
+    "method": "GET",
+    "path": "/api/invoices/1002",
+    "reason": "not_owner",
+    "security_event": "access_denied",
+    "user": "alice"
+  },
+  {
+    "invoice": 1004,
+    "method": "GET",
+    "path": "/api/invoices/1004",
+    "reason": "not_owner",
+    "security_event": "access_denied",
+    "user": "alice"
+  },
+  {
+    "method": "GET",
+    "name": "../secret.txt",
+    "path": "/api/files",
+    "security_event": "path_traversal",
+    "user": "alice"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/report",
+    "reason": "role",
+    "security_event": "access_denied",
+    "user": "alice"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/users/carol",
+    "reason": "role",
+    "security_event": "access_denied",
+    "user": "alice"
+  }
+]

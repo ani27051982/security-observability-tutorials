@@ -1,0 +1,11 @@
+{
+  "fields": [
+    "acr",
+    "auth_time",
+    "email",
+    "name",
+    "sub",
+    "username"
+  ],
+  "username": "bob"
+}

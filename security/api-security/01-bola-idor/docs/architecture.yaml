@@ -1,0 +1,21 @@
+# Diagram for 01-bola-idor. Author: Animesh Kumar Dubey
+title: "BOLA / IDOR: authenticated is not authorized"
+subtitle: one customer token reads 15 foreign invoices on /vulnerable and none on /fixed
+columns:
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: alice, title: alice (customer), lines: ["valid token", "walks ids 990..1039"]}
+  - name: Vulnerable
+    color: amber
+    boxes:
+      - {id: vuln, title: /vulnerable/invoices, lines: ["WHERE id = ?", "owner_id from the query string", "PATCH anyone's invoice"]}
+  - name: Fixed
+    color: green
+    boxes:
+      - {id: fixed, title: /fixed/invoices, lines: ["WHERE id = ? AND owner_id = ?", "owner from the token", "not yours = 404 = missing"]}
+      - {id: rls, title: Postgres RLS, lines: ["policy owner_id =", "current_setting(app.user_id)"]}
+arrows:
+  - {from: alice, to: vuln, label: "30 x 200"}
+  - {from: alice, to: fixed, label: "15 own, 35 x 404"}
+  - {from: fixed, to: rls, label: defence in depth}

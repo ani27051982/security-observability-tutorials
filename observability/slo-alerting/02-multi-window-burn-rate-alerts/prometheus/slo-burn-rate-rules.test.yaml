@@ -1,0 +1,73 @@
+# promtool unit tests for the generated burn-rate rules: fast burn, slow burn, a short outage
+# that resets, and traffic exactly on budget that never pages.
+# Every case: 10,000 requests a minute; 7 hours at 0.01% errors (burn 0.1) before the onset at 7h.
+# Input series are written by hand-checked arithmetic; the README derives each expected minute.
+# Author: Animesh Kumar Dubey
+rule_files: [slo-burn-rate-rules.yaml]
+evaluation_interval: 1m
+tests:
+  # 1. Fast burn: 2% errors (burn 20) from 7h. The 1h ratio crosses 14.4x after 44 minutes,
+  #    plus for: 2m. The 6h window is still at 2.9x then, so only the fast alert pages.
+  - name: fast burn pages within the hour
+    interval: 1m
+    input_series:
+      - series: 'orders_requests_total{outcome="error"}'
+        values: '0+1x420 620+200x119'
+      - series: 'orders_requests_total{outcome="ok"}'
+        values: '0+9999x420 4209380+9800x119'
+    alert_rule_test:
+      - {eval_time: 7h40m, alertname: ErrorBudgetFastBurn, exp_alerts: []}
+      - {eval_time: 7h50m, alertname: ErrorBudgetFastBurn, exp_alerts: [{exp_labels: {severity: page, slo: orders-availability, long_window: 1h},
+                                                                       exp_annotations: {summary: "orders-availability burns its error budget at least 14.4x too fast over 1h and 5m", description: "At this rate 2% of the 30-day budget is gone every 1h, and all of it in 50 hours."}}]}
+      - {eval_time: 7h50m, alertname: ErrorBudgetSlowBurn, exp_alerts: []}
+
+  # 2. Slow burn: 0.8% errors (burn 8) from 7h. The 5m window never reaches 14.4x, so the fast
+  #    alert stays quiet; the 6h ratio crosses 6x after about 269 minutes, plus for: 15m.
+  - name: slow burn pages after hours, fast burn never
+    interval: 1m
+    input_series:
+      - series: 'orders_requests_total{outcome="error"}'
+        values: '0+1x420 500+80x359'
+      - series: 'orders_requests_total{outcome="ok"}'
+        values: '0+9999x420 4209500+9920x359'
+    alert_rule_test:
+      - {eval_time: 11h20m, alertname: ErrorBudgetSlowBurn, exp_alerts: []}
+      - {eval_time: 12h, alertname: ErrorBudgetSlowBurn, exp_alerts: [{exp_labels: {severity: page, slo: orders-availability, long_window: 6h},
+                                                                       exp_annotations: {summary: "orders-availability burns its error budget at least 6x too fast over 6h and 30m", description: "At this rate 5% of the 30-day budget is gone every 6h, and all of it in 120 hours."}}]}
+      - {eval_time: 12h, alertname: ErrorBudgetFastBurn, exp_alerts: []}
+
+  # 3. A 5-minute total outage from 7h. The fast alert fires 3 minutes in; once traffic is good
+  #    again the 5m window empties and it stops paging, while the 1h ratio is still 84x.
+  #    The slow alert fires after its for: 15m and resets when the 30m window has emptied.
+  - name: a short outage pages and then resets on the short window
+    interval: 1m
+    input_series:
+      - series: 'orders_requests_total{outcome="error"}'
+        values: '0+1x420 10420+10000x4 50421+1x59'
+      - series: 'orders_requests_total{outcome="ok"}'
+        values: '0+9999x420 4199580+0x4 4209579+9999x59'
+    alert_rule_test:
+      - {eval_time: 7h4m, alertname: ErrorBudgetFastBurn, exp_alerts: [{exp_labels: {severity: page, slo: orders-availability, long_window: 1h},
+                                                                       exp_annotations: {summary: "orders-availability burns its error budget at least 14.4x too fast over 1h and 5m", description: "At this rate 2% of the 30-day budget is gone every 1h, and all of it in 50 hours."}}]}
+      - {eval_time: 7h12m, alertname: ErrorBudgetFastBurn, exp_alerts: []}
+      - {eval_time: 7h20m, alertname: ErrorBudgetSlowBurn, exp_alerts: [{exp_labels: {severity: page, slo: orders-availability, long_window: 6h},
+                                                                       exp_annotations: {summary: "orders-availability burns its error budget at least 6x too fast over 6h and 30m", description: "At this rate 5% of the 30-day budget is gone every 6h, and all of it in 120 hours."}}]}
+      - {eval_time: 7h40m, alertname: ErrorBudgetSlowBurn, exp_alerts: []}
+    promql_expr_test:
+      # Proof that the long window alone would still be paging at 7h12m.
+      - expr: round(slo:sli_error:ratio_rate1h > (14.4 * (1 - 0.999)), 0.001)
+        eval_time: 7h12m
+        exp_samples: [{labels: '{slo="orders-availability"}', value: 0.084}]
+
+  # 4. Exactly on budget (0.1% errors, burn 1) for 8 hours: no page, ever.
+  - name: on-budget traffic never pages
+    interval: 1m
+    input_series:
+      - series: 'orders_requests_total{outcome="error"}'
+        values: '0+10x480'
+      - series: 'orders_requests_total{outcome="ok"}'
+        values: '0+9990x480'
+    alert_rule_test:
+      - {eval_time: 2h, alertname: ErrorBudgetFastBurn, exp_alerts: []}
+      - {eval_time: 8h, alertname: ErrorBudgetFastBurn, exp_alerts: []}
+      - {eval_time: 8h, alertname: ErrorBudgetSlowBurn, exp_alerts: []}

@@ -1,0 +1,62 @@
+{
+  "p50": {
+    "avg of per-instance quantiles": {
+      "error_pct": 146.6,
+      "seconds": 0.1053
+    },
+    "classic, Prometheus default buckets": {
+      "error_pct": 2.8,
+      "seconds": 0.0439
+    },
+    "classic, SLO buckets": {
+      "error_pct": 2.8,
+      "seconds": 0.0439
+    },
+    "exact (raw samples)": {
+      "error_pct": 0.0,
+      "seconds": 0.0427
+    },
+    "exponential, schema 0": {
+      "error_pct": 8.3,
+      "seconds": 0.0463
+    },
+    "exponential, schema 3": {
+      "error_pct": 0.2,
+      "seconds": 0.0428
+    },
+    "max of per-instance quantiles": {
+      "error_pct": 605.5,
+      "seconds": 0.3012
+    }
+  },
+  "p99": {
+    "avg of per-instance quantiles": {
+      "error_pct": -40.1,
+      "seconds": 0.3944
+    },
+    "classic, Prometheus default buckets": {
+      "error_pct": 3.4,
+      "seconds": 0.6813
+    },
+    "classic, SLO buckets": {
+      "error_pct": 3.4,
+      "seconds": 0.6813
+    },
+    "exact (raw samples)": {
+      "error_pct": 0.0,
+      "seconds": 0.6586
+    },
+    "exponential, schema 0": {
+      "error_pct": 16.9,
+      "seconds": 0.7702
+    },
+    "exponential, schema 3": {
+      "error_pct": 0.5,
+      "seconds": 0.662
+    },
+    "max of per-instance quantiles": {
+      "error_pct": 83.5,
+      "seconds": 1.2086
+    }
+  }
+}

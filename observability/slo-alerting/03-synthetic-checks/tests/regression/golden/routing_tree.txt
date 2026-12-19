@@ -1,0 +1,9 @@
+Routing tree:
+.
+└── default-route  receiver: catch-all-tickets
+    ├── {severity="page",team="observability"}  receiver: observability-pager
+    ├── {severity="page",team="orders"}  receiver: orders-pager
+    │   ├── {alertname="SyntheticCheckFailing"}  continue: true  receiver: orders-pager
+    │   └── {alertname="SyntheticCheckFailing"}  receiver: incident-channel
+    └── {severity="ticket"}  receiver: orders-tickets
+

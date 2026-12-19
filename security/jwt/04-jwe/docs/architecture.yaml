@@ -1,0 +1,25 @@
+# Diagram for 04-jwe. Author: Animesh Kumar Dubey
+title: "JWE: sign, then encrypt"
+subtitle: encryption hides the claims; only the inner signature says who wrote them
+columns:
+  - name: Issuer
+    color: blue
+    boxes:
+      - {id: jws, title: Inner JWS, lines: ["ES256, kid sig-1", "321 chars, claims readable"]}
+      - {id: jwe, title: Outer JWE, lines: ["RSA-OAEP-256 + A256GCM", "cty JWT, 898 chars"]}
+  - name: Recipient
+    color: green
+    boxes:
+      - {id: dec, title: Decrypt, lines: ["only RSA-OAEP-256 / A256GCM", "RSA1_5, CBC refused"]}
+      - {id: ver, title: Verify inner JWS, lines: ["trusted issuer key and kid", "iss, aud, exp"]}
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: forged, title: Unsigned JWE, lines: ["claims encrypted to the", "public encryption key"]}
+arrows:
+  - {from: jws, to: jwe, label: encrypt}
+  - {from: jwe, to: dec, label: Bearer}
+  - {from: dec, to: ver, label: plaintext}
+  - {from: forged, to: dec, label: naive accepts}
+notes:
+  - The integration test encrypts with joserfc to the Java app's key and to the Python app's key.

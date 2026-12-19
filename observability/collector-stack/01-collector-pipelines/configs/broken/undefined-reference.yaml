@@ -1,0 +1,14 @@
+# Broken on purpose: the pipeline names an exporter that is not defined. `validate` fails.
+# Author: Animesh Kumar Dubey
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+exporters:
+  debug: {}
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug, otlphttp/vendor]

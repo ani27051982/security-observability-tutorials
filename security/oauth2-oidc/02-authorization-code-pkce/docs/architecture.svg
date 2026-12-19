@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="545" viewBox="0 0 1120 545" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="545" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Authorization code with PKCE, state and nonce, and the attacks they stop</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">verifier stays in the client, S256 challenge goes out, the code is useless to whoever intercepts it</text>
+<rect x="40.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Client (Python by hand,</text>
+<rect x="410.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Authorization server</text>
+<rect x="780.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/login</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">state, nonce, 32-byte verifier</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">kept server-side, single use</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">/callback</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">state check, code + verifier</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">ID token: sig, iss, aud, nonce</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/authorize</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">exact redirect_uri match</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">S256 challenge required</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">/token</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">SHA256(verifier) == challenge</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">code: once, 60 s, same client</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Code interception</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">same URL scheme: no verifier</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">Login CSRF</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">own code into victim's callback</text>
+<rect x="805.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">Redirect tricks</text>
+<text x="823.0" y="403.1" font-size="13" fill="#4a5565">app.example@evil.example</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="66.2" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">challenge</text>
+<polyline points="435.0,191.0 375.0,191.0 375.0,313.0 315.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,313.0 325.0,308.0 325.0,318.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="77.4" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">code+state</text>
+<polyline points="315.0,313.0 435.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,313.0 425.0,318.0 425.0,308.0" fill="#3d4756"/>
+<rect x="317.0" y="289.0" width="50.7" height="20" fill="white"/>
+<text x="321.0" y="302.2" font-size="12" fill="#4a5565">verifier</text>
+<polyline points="805.0,181.5 745.0,181.5 745.0,313.0 685.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="685.0,313.0 695.0,308.0 695.0,318.0" fill="#3d4756"/>
+<rect x="687.0" y="157.5" width="53.2" height="20" fill="white"/>
+<text x="691.0" y="170.7" font-size="12" fill="#4a5565">refused</text>
+<polyline points="805.0,284.5 770.0,284.5 770.0,313.0 315.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,313.0 325.0,308.0 325.0,318.0" fill="#3d4756"/>
+<rect x="317.0" y="260.5" width="53.2" height="20" fill="white"/>
+<text x="321.0" y="273.7" font-size="12" fill="#4a5565">refused</text>
+<polyline points="805.0,387.5 745.0,387.5 745.0,191.0 685.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="685.0,191.0 695.0,186.0 695.0,196.0" fill="#3d4756"/>
+<rect x="687.0" y="363.5" width="30.9" height="20" fill="white"/>
+<text x="691.0" y="376.7" font-size="12" fill="#4a5565">400</text>
+<text x="40.0" y="499.9" font-size="15" fill="#4a5565">- Each attack runs in-process against a mini server with the check off and on, and against Keycloak's own checks.</text>
+</svg>

@@ -1,0 +1,18 @@
+{
+  "None": {
+    "error": "TLS handshake failed",
+    "status": null
+  },
+  "batch": {
+    "error": "caller not allowed",
+    "status": 403
+  },
+  "bff": {
+    "error": null,
+    "status": 200
+  },
+  "rogue": {
+    "error": "TLS handshake failed",
+    "status": null
+  }
+}

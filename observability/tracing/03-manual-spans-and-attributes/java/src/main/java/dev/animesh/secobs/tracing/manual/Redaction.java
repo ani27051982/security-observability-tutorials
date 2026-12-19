@@ -1,0 +1,68 @@
+/*
+ * Redaction rules: by attribute key, and by value (Luhn-checked card numbers, JWTs, AWS key ids, e-mails).
+ * Author: Animesh Kumar Dubey
+ */
+package dev.animesh.secobs.tracing.manual;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public final class Redaction {
+    static final Pattern KEY = Pattern.compile("(?i)(authorization|cookie|password|passwd|secret|api[_.-]?key|card\\.number|cvv|ssn)");
+    static final Pattern PAN = Pattern.compile("\\b\\d(?:[ -]?\\d){12,18}\\b");
+    static final Map<String, Pattern> VALUE_RULES = new LinkedHashMap<>();
+
+    static {
+        VALUE_RULES.put("jwt", Pattern.compile("eyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]+"));
+        VALUE_RULES.put("aws_key_id", Pattern.compile("\\b(AKIA|ASIA)[0-9A-Z]{16}\\b"));
+        VALUE_RULES.put("email", Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"));
+    }
+
+    public record Result(String value, List<String> hits) {
+    }
+
+    private Redaction() {
+    }
+
+    public static boolean luhn(String digits) {
+        int sum = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            int d = digits.charAt(digits.length() - 1 - i) - '0';
+            if (i % 2 == 1) {
+                d = d * 2 > 9 ? d * 2 - 9 : d * 2;
+            }
+            sum += d;
+        }
+        return sum % 10 == 0;
+    }
+
+    public static Result redact(String key, String value) {
+        List<String> hits = new ArrayList<>();
+        if (KEY.matcher(key).find()) {
+            return new Result("[REDACTED:key]", List.of("key"));
+        }
+        Matcher m = PAN.matcher(value);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) {
+            boolean card = luhn(m.group().replaceAll("\\D", ""));
+            if (card) {
+                hits.add("card_number");
+            }
+            m.appendReplacement(sb, Matcher.quoteReplacement(card ? "[REDACTED:card_number]" : m.group()));
+        }
+        m.appendTail(sb);
+        String out = sb.toString();
+        for (var rule : VALUE_RULES.entrySet()) {
+            Matcher r = rule.getValue().matcher(out);
+            while (r.find()) {
+                hits.add(rule.getKey());
+            }
+            out = rule.getValue().matcher(out).replaceAll("[REDACTED:" + rule.getKey() + "]");
+        }
+        return new Result(out, hits);
+    }
+}

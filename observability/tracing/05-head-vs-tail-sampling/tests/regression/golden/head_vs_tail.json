@@ -1,0 +1,40 @@
+{
+  "head 1%": {
+    "errors_kept_percent": 0.0,
+    "kept_traces": 89,
+    "ok_kept_percent": 0.9,
+    "slow_kept_percent": 1.0,
+    "spans_stored": 267
+  },
+  "head 10%": {
+    "errors_kept_percent": 4.1,
+    "kept_traces": 1005,
+    "ok_kept_percent": 10.1,
+    "slow_kept_percent": 12.5,
+    "spans_stored": 3015
+  },
+  "head 50%": {
+    "errors_kept_percent": 41.8,
+    "kept_traces": 4973,
+    "ok_kept_percent": 49.9,
+    "slow_kept_percent": 47.5,
+    "spans_stored": 14919
+  },
+  "tail decided by": {
+    "baseline": 507,
+    "errors": 98,
+    "slow": 200
+  },
+  "tail errors+slow+5%": {
+    "errors_kept_percent": 100.0,
+    "kept_traces": 805,
+    "ok_kept_percent": 5.2,
+    "slow_kept_percent": 100.0,
+    "spans_stored": 2415
+  },
+  "workload": {
+    "error": 98,
+    "ok": 9702,
+    "slow": 200
+  }
+}

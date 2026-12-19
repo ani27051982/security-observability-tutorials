@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="602" viewBox="0 0 1120 602" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="602" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">OpenID Connect login: discovery, every ID token check, userinfo and logout</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">Python with Authlib + joserfc, Java with Spring oauth2Login, both signing alice in through Keycloak</text>
+<rect x="40.0" y="99.0" width="300.0" height="420.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Browser</text>
+<rect x="410.0" y="99.0" width="300.0" height="420.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Relying party</text>
+<rect x="780.0" y="99.0" width="300.0" height="420.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Keycloak</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Session cookie only</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">sid / JSESSIONID</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">HttpOnly, SameSite=Lax</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/login, /callback</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">state, nonce, PKCE</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">code for tokens</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">ID token checks</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">alg, signature (JWKS), iss, aud,</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">azp, exp, iat, nonce, at_hash</text>
+<rect x="435.0" y="387.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">/logout</text>
+<text x="453.0" y="441.1" font-size="13" fill="#4a5565">local session first, then</text>
+<text x="453.0" y="460.1" font-size="13" fill="#4a5565">end_session + id_token_hint</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Discovery + JWKS</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">issuer must match exactly</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">/userinfo</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">sub must equal the ID token's</text>
+<rect x="805.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">end_session</text>
+<text x="823.0" y="403.1" font-size="13" fill="#4a5565">registered redirect only</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,191.0 745.0,191.0 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="66.2" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">metadata</text>
+<polyline points="685.0,313.0 745.0,313.0 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="85.8" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">access token</text>
+<polyline points="685.0,435.0 745.0,435.0 745.0,387.5 805.0,387.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,387.5 795.0,392.5 795.0,382.5" fill="#3d4756"/>
+<rect x="687.0" y="411.0" width="54.4" height="20" fill="white"/>
+<text x="691.0" y="424.2" font-size="12" fill="#4a5565">redirect</text>
+<text x="40.0" y="557.0" font-size="15" fill="#4a5565">- A JWT access token outlives logout until exp (300 s): userinfo answers 401 at once, an offline check does not.</text>
+</svg>

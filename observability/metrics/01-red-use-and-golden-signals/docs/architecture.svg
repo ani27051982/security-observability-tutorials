@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="499" viewBox="0 0 1120 499" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="499" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">RED for requests, USE for the pool, one query for both languages</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">at 50% fast errors the mean latency 'improves' from 200 ms to 102.5 ms; success latency stays 200 ms</text>
+<rect x="40.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Apps (same metric names)</text>
+<rect x="410.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Metrics</text>
+<rect x="780.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Prometheus 3.17</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">orders-python</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">prometheus_client</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">GET /metrics</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">orders-java</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">Micrometer, actuator</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">GET /actuator/prometheus</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">RED</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">http_server_requests_seconds</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">method, uri, status, outcome</text>
+<rect x="435.0" y="265.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">USE</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">db_pool_connections_active /</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">max</text>
+<text x="453.0" y="357.1" font-size="13" fill="#4a5565">pending, timeout_total</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Golden signals</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">traffic, errors by job</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">p99 of SUCCESS, saturation</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="48.2" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">scrape</text>
+<polyline points="315.0,313.0 375.0,313.0 375.0,322.5 435.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,322.5 425.0,327.5 425.0,317.5" fill="#3d4756"/>
+<rect x="317.0" y="289.0" width="48.2" height="20" fill="white"/>
+<text x="321.0" y="302.2" font-size="12" fill="#4a5565">scrape</text>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,322.5 745.0,322.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<text x="40.0" y="453.9" font-size="15" fill="#4a5565">- The integration test runs one set of six PromQL queries against both apps and checks the 20% error ratio it sent.</text>
+</svg>

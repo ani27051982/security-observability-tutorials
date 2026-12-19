@@ -1,0 +1,66 @@
+# OpenTelemetry Collector: tail the services' JSON log files, map them onto the OTel log model, push to Loki.
+# Author: Animesh Kumar Dubey
+#
+# Only service.name becomes a resource attribute (Loki indexes it as the stream label service_name).
+# Everything else (order_id, customer_id, trace_id) stays a log attribute and lands in Loki as structured
+# metadata: queryable, but not part of the index, so 10,000 orders do not become 10,000 streams.
+receivers:
+  filelog/python:
+    include: [/logs/py-*.log]
+    start_at: beginning
+    operators:
+      - type: json_parser
+        timestamp:
+          parse_from: attributes.timestamp
+          layout_type: gotime
+          layout: "2006-01-02T15:04:05.999999999Z07:00"
+        severity:
+          parse_from: attributes.level
+      - type: move
+        from: attributes.service
+        to: resource["service.name"]
+      - type: move
+        from: attributes.event
+        to: body
+      - type: remove
+        field: attributes.timestamp
+  filelog/java:
+    include: [/logs/java-*.log]
+    start_at: beginning
+    operators:
+      - type: json_parser
+        timestamp:
+          parse_from: attributes["@timestamp"]
+          layout_type: gotime
+          layout: "2006-01-02T15:04:05.999999999Z07:00"
+        severity:
+          parse_from: attributes.log.level
+      - type: move
+        from: attributes.service.name
+        to: resource["service.name"]
+      - type: move
+        from: attributes.message
+        to: body
+      - type: remove
+        field: attributes["@timestamp"]
+      - type: remove
+        field: attributes.service
+      - type: remove
+        field: attributes.process
+      - type: remove
+        field: attributes.ecs
+
+processors:
+  batch:
+    timeout: 200ms
+
+exporters:
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+service:
+  pipelines:
+    logs:
+      receivers: [filelog/python, filelog/java]
+      processors: [batch]
+      exporters: [otlphttp/loki]

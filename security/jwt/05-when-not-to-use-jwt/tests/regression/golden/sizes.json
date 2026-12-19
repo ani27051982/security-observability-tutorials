@@ -1,0 +1,38 @@
+[
+  {
+    "claims": "minimal (sub, iss, aud, iat, exp, jti)",
+    "es256_fits_8k_header": true,
+    "es256_fits_one_cookie": true,
+    "extra_gb_per_day_at_1000_rps_vs_session": 27.4,
+    "jwt_es256_header_bytes": 372,
+    "jwt_rs256_header_bytes": 628,
+    "session_cookie_header_bytes": 55
+  },
+  {
+    "claims": "typical (+ email, name, tenant, 3 roles)",
+    "es256_fits_8k_header": true,
+    "es256_fits_one_cookie": true,
+    "extra_gb_per_day_at_1000_rps_vs_session": 40.7,
+    "jwt_es256_header_bytes": 526,
+    "jwt_rs256_header_bytes": 782,
+    "session_cookie_header_bytes": 55
+  },
+  {
+    "claims": "fat (+ 60 permissions)",
+    "es256_fits_8k_header": true,
+    "es256_fits_one_cookie": true,
+    "extra_gb_per_day_at_1000_rps_vs_session": 219.9,
+    "jwt_es256_header_bytes": 2600,
+    "jwt_rs256_header_bytes": 2856,
+    "session_cookie_header_bytes": 55
+  },
+  {
+    "claims": "giant (+ 300 permissions)",
+    "es256_fits_8k_header": false,
+    "es256_fits_one_cookie": false,
+    "extra_gb_per_day_at_1000_rps_vs_session": 974.7,
+    "jwt_es256_header_bytes": 11336,
+    "jwt_rs256_header_bytes": 11592,
+    "session_cookie_header_bytes": 55
+  }
+]

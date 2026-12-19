@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="602" viewBox="0 0 1120 602" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="602" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">One JSON event per line, from every logger in the process</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">the same three requests: 6 shipped events as JSON, 73 as plain text</text>
+<rect x="40.0" y="99.0" width="300.0" height="420.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">In the process</text>
+<rect x="410.0" y="99.0" width="300.0" height="420.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">One pipeline</text>
+<rect x="780.0" y="99.0" width="300.0" height="420.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Out of the process</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Our code</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">structlog / SLF4J key-values</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">order.created order_id=o-1</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Third-party loggers</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">uvicorn, httpx, Tomcat</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">standard library / Logback</text>
+<rect x="65.0" y="387.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">Request context</text>
+<text x="83.0" y="441.1" font-size="13" fill="#4a5565">request_id, method, path</text>
+<text x="83.0" y="460.1" font-size="13" fill="#4a5565">contextvars / MDC</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Shared processors</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">level, logger, timestamp (UTC)</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">service, context fields</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">JSON renderer</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">traceback -&gt; one field</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">newlines escaped</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">stdout</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">one event per line</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">banner off, JVM notices on stderr</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Line-based shipper</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">Collector filelog, Fluent Bit</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">splits on newline</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="68.3" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">event dict</text>
+<polyline points="315.0,313.0 375.0,313.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="289.0" width="114.4" height="20" fill="white"/>
+<text x="321.0" y="302.2" font-size="12" fill="#4a5565">foreign_pre_chain</text>
+<polyline points="315.0,435.0 375.0,435.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="411.0" width="54.5" height="20" fill="white"/>
+<text x="321.0" y="424.2" font-size="12" fill="#4a5565">merged</text>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<polyline points="685.0,313.0 745.0,313.0 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="930.0,239.0 930.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,265.0 925.0,255.0 935.0,255.0" fill="#3d4756"/>
+<rect x="934.0" y="242.0" width="104.5" height="20" fill="white"/>
+<text x="938.0" y="255.2" font-size="12" fill="#4a5565">1 line = 1 event</text>
+<text x="40.0" y="557.0" font-size="15" fill="#4a5565">- The plain-text logger turns one traceback into 67 extra events and lets a customer name forge an admin login line.</text>
+</svg>

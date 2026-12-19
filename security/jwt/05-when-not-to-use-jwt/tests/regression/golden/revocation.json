@@ -1,0 +1,20 @@
+[
+  {
+    "lookups_per_request": 1,
+    "mechanism": "server session",
+    "role_change_visible": "next request",
+    "works_after_revoke_s": 0
+  },
+  {
+    "lookups_per_request": 0,
+    "mechanism": "JWT, 900 s lifetime",
+    "role_change_visible": "next token (up to the lifetime)",
+    "works_after_revoke_s": 900
+  },
+  {
+    "lookups_per_request": 1,
+    "mechanism": "JWT, 900 s + jti deny-list",
+    "role_change_visible": "next token (up to the lifetime)",
+    "works_after_revoke_s": 0
+  }
+]

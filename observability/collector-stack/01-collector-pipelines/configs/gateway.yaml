@@ -1,0 +1,60 @@
+# A gateway Collector: everything the organisation sends to an outside vendor passes through here.
+# memory_limiter first (shed load before it is buffered), drop health checks, strip secrets and
+# personal data, then batch; a local archive keeps the same spans. Author: Animesh Kumar Dubey
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  zpages:
+    endpoint: 127.0.0.1:55679
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 400
+    spike_limit_mib: 100
+  filter/drop-health:
+    error_mode: ignore
+    traces:
+      span:
+        - attributes["http.route"] == "/healthz"
+        - attributes["http.route"] == "/readyz"
+  attributes/strip-secrets:
+    actions:
+      - key: http.request.header.authorization
+        action: delete
+      - key: http.request.header.cookie
+        action: delete
+      - key: user.email
+        action: hash
+  resource/org:
+    attributes:
+      - key: org.collector.tier
+        value: gateway
+        action: upsert
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+exporters:
+  file/archive:
+    path: /out/archive.jsonl
+  otlphttp/vendor:
+    endpoint: ${env:VENDOR_ENDPOINT}
+    headers:
+      authorization: ${env:VENDOR_TOKEN}
+    sending_queue:
+      enabled: true
+      queue_size: 5000
+    retry_on_failure:
+      enabled: true
+      max_elapsed_time: 300s
+service:
+  extensions: [health_check, zpages]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/drop-health, attributes/strip-secrets, resource/org, batch]
+      exporters: [otlphttp/vendor, file/archive]

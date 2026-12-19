@@ -1,0 +1,54 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'A gateway Collector: what validate proves and what it cannot'
+subtitle: receivers -> processors (in order) -> exporters; a stand-in vendor shows what leaves
+columns:
+- name: In
+  color: gray
+  boxes:
+  - id: otlp
+    title: otlp receiver
+    lines:
+    - 0.0.0.0:4318
+- name: Processors, in this order
+  color: teal
+  boxes:
+  - id: mem
+    title: memory_limiter
+    lines:
+    - 'first: refuse before buffering'
+  - id: filter
+    title: filter/drop-health
+    lines:
+    - /healthz, /readyz
+  - id: attrs
+    title: attributes/strip-secrets
+    lines:
+    - delete auth, hash e-mail
+  - id: batch
+    title: batch
+    lines:
+    - last
+- name: Out
+  color: purple
+  boxes:
+  - id: vendor
+    title: otlphttp/vendor
+    lines:
+    - token from ${env:...}
+  - id: archive
+    title: file/archive
+    lines:
+    - local copy
+arrows:
+- from: otlp
+  to: mem
+  label: spans
+- from: batch
+  to: vendor
+  label: egress
+- from: batch
+  to: archive
+  label: copy
+notes:
+- 'validate: types and references. lint: order, egress scrubbing, literal secrets, TLS, pprof, unused.'

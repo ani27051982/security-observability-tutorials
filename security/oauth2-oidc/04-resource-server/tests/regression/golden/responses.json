@@ -1,0 +1,47 @@
+{
+  "ID token (typ=ID)": {
+    "detail": "not an access token",
+    "status": 401,
+    "www_authenticate": "Bearer realm=\"orders\", error=\"invalid_token\", error_description=\"not an access token\""
+  },
+  "another audience": {
+    "detail": "token is for another audience",
+    "status": 401,
+    "www_authenticate": "Bearer realm=\"orders\", error=\"invalid_token\", error_description=\"token is for another audience\""
+  },
+  "another issuer": {
+    "detail": "token from another issuer",
+    "status": 401,
+    "www_authenticate": "Bearer realm=\"orders\", error=\"invalid_token\", error_description=\"token from another issuer\""
+  },
+  "expired 31 s ago (leeway 30 s)": {
+    "detail": "token expired",
+    "status": 401,
+    "www_authenticate": "Bearer realm=\"orders\", error=\"invalid_token\", error_description=\"token expired\""
+  },
+  "good, read": {
+    "detail": null,
+    "status": 200,
+    "www_authenticate": null
+  },
+  "good, write with orders.write": {
+    "detail": null,
+    "status": 201,
+    "www_authenticate": null
+  },
+  "good, write without orders.write": {
+    "detail": "needs scope orders.write",
+    "status": 403,
+    "www_authenticate": "Bearer realm=\"orders\", error=\"insufficient_scope\", error_description=\"needs scope orders.write\", scope=\"orders.write\""
+  },
+  "no token": {
+    "detail": "bearer token required",
+    "status": 401,
+    "www_authenticate": "Bearer realm=\"orders\""
+  },
+  "unknown kid": {
+    "detail": "unknown signing key",
+    "status": 401,
+    "www_authenticate": "Bearer realm=\"orders\", error=\"invalid_token\", error_description=\"unknown signing key\""
+  }
+}

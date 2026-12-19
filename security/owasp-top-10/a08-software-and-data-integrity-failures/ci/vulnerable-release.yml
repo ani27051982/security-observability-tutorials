@@ -1,0 +1,30 @@
+# EXAMPLE ONLY, never run: a release workflow with every pipeline-integrity mistake ci_audit.py knows.
+# It lives outside .github/workflows on purpose. Author: Animesh Kumar Dubey
+name: release (vulnerable example)
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+  release:
+    types: [published]
+
+jobs:
+  test-pr:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Greet the contributor
+        run: echo "Testing ${{ github.event.pull_request.title }} from ${{ github.head_ref }}"
+      - name: Install the build tool
+        run: curl -fsSL https://example.invalid/install.sh | bash
+      - run: make test
+
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+      - run: python -m build
+      - run: gh release upload "${{ github.event.release.tag_name }}" dist/*

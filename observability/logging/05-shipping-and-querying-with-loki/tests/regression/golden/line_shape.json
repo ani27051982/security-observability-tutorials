@@ -1,0 +1,10 @@
+{
+  "customer_id": "c-1",
+  "event": "payment.failed",
+  "level": "error",
+  "order_id": "o-2",
+  "reason": "card_declined",
+  "service": "checkout-py",
+  "timestamp": "str",
+  "trace_id": "str"
+}

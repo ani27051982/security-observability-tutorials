@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="499" viewBox="0 0 1120 499" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="499" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Multi-window, multi-burn-rate alerts</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">pages fast on big burns, late on slow ones, and stops paging minutes after recovery</text>
+<rect x="40.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Spec</text>
+<rect x="410.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Prometheus</text>
+<rect x="780.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Proof</text>
+<rect x="65.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">slo-spec.yaml</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">99.9% over 30 days</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">1h/5m at 14.4x</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">6h/30m at 6x</text>
+<rect x="65.0" y="284.0" width="250.0" height="96.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">Rule generators</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">Python and Java</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">byte-identical YAML</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Recording rules</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">error ratio over</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">5m, 30m, 1h, 6h</text>
+<rect x="435.0" y="265.0" width="250.0" height="115.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Alert rules</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">long AND short window</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">FastBurn: for 2m</text>
+<text x="453.0" y="357.1" font-size="13" fill="#4a5565">SlowBurn: for 15m</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">promtool test rules</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">fast burn, slow burn</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">outage resets, no alert</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Simulator</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">detection minutes</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">budget spent at page</text>
+<polyline points="190.0,258.0 190.0,284.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,284.0 185.0,274.0 195.0,274.0" fill="#3d4756"/>
+<rect x="194.0" y="261.0" width="41.6" height="20" fill="white"/>
+<text x="198.0" y="274.2" font-size="12" fill="#4a5565">parse</text>
+<polyline points="315.0,332.0 375.0,332.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="308.0" width="62.4" height="20" fill="white"/>
+<text x="321.0" y="321.2" font-size="12" fill="#4a5565">generate</text>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<rect x="564.0" y="242.0" width="93.8" height="20" fill="white"/>
+<text x="568.0" y="255.2" font-size="12" fill="#4a5565">&gt; 14.4 x 0.1%</text>
+<polyline points="685.0,322.5 745.0,322.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="298.5" width="58.1" height="20" fill="white"/>
+<text x="691.0" y="311.7" font-size="12" fill="#4a5565">unit test</text>
+<polyline points="315.0,200.5 350.0,200.5 350.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
+<rect x="317.0" y="176.5" width="74.0" height="20" fill="white"/>
+<text x="321.0" y="189.7" font-size="12" fill="#4a5565">same rules</text>
+<text x="40.0" y="453.9" font-size="15" fill="#4a5565">- A real Prometheus loads the rules with windows divided by 60 and pages on a 5% error rate within a minute.</text>
+</svg>

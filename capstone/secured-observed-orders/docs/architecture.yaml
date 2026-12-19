@@ -1,0 +1,35 @@
+# Diagram for the capstone. Author: Animesh Kumar Dubey
+title: Secured and observed orders service
+subtitle: every attack is refused and recorded; every fault pages and leaves a trace
+columns:
+  - name: Clients
+    color: red
+    boxes:
+      - {id: attack, title: attack.py, lines: ["IDOR, injection", "token tampering", "brute force"]}
+      - {id: faults, title: fault_injector.py, lines: ["errors, latency", "role chaos-engineer"]}
+      - {id: kc, title: Keycloak 26.8.3, lines: ["tokens, JWKS", "brute-force lockout"]}
+  - name: Orders (Python, Java)
+    color: blue
+    boxes:
+      - {id: guard, title: Guards, lines: ["RS256 JWT, iss, aud, exp", "scopes, owner check", "validation, abuse lock"]}
+      - {id: obs, title: Telemetry, lines: ["JSON logs, PII redacted", "RED metrics + exemplars", "OTel spans"]}
+  - name: Collector
+    color: teal
+    boxes:
+      - {id: col, title: OTel Collector, lines: ["OTLP traces", "tails JSON logs"]}
+  - name: Backends
+    color: green
+    boxes:
+      - {id: jaeger, title: Jaeger, lines: ["traces"]}
+      - {id: loki, title: Loki, lines: ["security events"]}
+      - {id: prom, title: Prometheus, lines: ["scrapes /metrics", "SLO burn-rate alerts"]}
+arrows:
+  - {from: attack, to: guard, label: "401, 404, 422, 429"}
+  - {from: faults, to: guard, label: /admin/faults}
+  - {from: kc, to: guard, label: JWKS}
+  - {from: obs, to: col, label: OTLP + files}
+  - {from: col, to: jaeger, label: "traces, logs"}
+  - {from: col, to: loki}
+  - {from: obs, to: prom}
+notes:
+  - The same trace id is in the log line in Loki, the exemplar in Prometheus and the trace in Jaeger.

@@ -1,0 +1,69 @@
+{
+  "default": {
+    "noise_spans": 4,
+    "resource_keys": [
+      "service.name",
+      "telemetry.auto.version",
+      "telemetry.sdk.language",
+      "telemetry.sdk.name",
+      "telemetry.sdk.version"
+    ],
+    "root_attribute_keys": [
+      "http.flavor",
+      "http.host",
+      "http.method",
+      "http.request.header.authorization",
+      "http.route",
+      "http.scheme",
+      "http.server_name",
+      "http.status_code",
+      "http.target",
+      "http.url",
+      "http.user_agent",
+      "net.host.port",
+      "net.peer.ip",
+      "net.peer.port"
+    ],
+    "spans": 7,
+    "tree": [
+      "GET /orders/{order_id} [SERVER] UNSET {\"http.request.header.authorization\": [\"Bearer dev-only-not-a-secret\"], \"http.route\": \"/orders/{order_id}\", \"http.status_code\": 200}",
+      "  GET [CLIENT] UNSET {\"http.status_code\": 200}",
+      "    GET /inventory/{sku} [SERVER] UNSET {\"http.route\": \"/inventory/{sku}\", \"http.status_code\": 200}",
+      "      GET /inventory/{sku} http send [INTERNAL] UNSET {\"http.status_code\": 200}",
+      "      GET /inventory/{sku} http send [INTERNAL] UNSET",
+      "  GET /orders/{order_id} http send [INTERNAL] UNSET {\"http.status_code\": 200}",
+      "  GET /orders/{order_id} http send [INTERNAL] UNSET"
+    ]
+  },
+  "tuned": {
+    "noise_spans": 0,
+    "resource_keys": [
+      "service.name",
+      "telemetry.auto.version",
+      "telemetry.sdk.language",
+      "telemetry.sdk.name",
+      "telemetry.sdk.version"
+    ],
+    "root_attribute_keys": [
+      "client.address",
+      "client.port",
+      "http.request.header.authorization",
+      "http.request.method",
+      "http.response.status_code",
+      "http.route",
+      "network.protocol.version",
+      "server.address",
+      "server.port",
+      "url.path",
+      "url.query",
+      "url.scheme",
+      "user_agent.original"
+    ],
+    "spans": 3,
+    "tree": [
+      "GET /orders/{order_id} [SERVER] UNSET {\"http.request.header.authorization\": [\"[REDACTED]\"], \"http.response.status_code\": 200, \"http.route\": \"/orders/{order_id}\", \"url.query\": \"token=dev-only-not-a-secret\"}",
+      "  GET [CLIENT] UNSET {\"http.response.status_code\": 200}",
+      "    GET /inventory/{sku} [SERVER] UNSET {\"http.response.status_code\": 200, \"http.route\": \"/inventory/{sku}\"}"
+    ]
+  }
+}

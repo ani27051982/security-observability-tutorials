@@ -1,0 +1,33 @@
+{
+  "fixed": {
+    "pickle_cookie": [
+      400,
+      {
+        "detail": "preferences rejected: malformed"
+      }
+    ],
+    "replayed_webhook": {
+      "duplicate": true,
+      "received": "evt_1"
+    },
+    "signed_webhook": 200,
+    "unsigned_webhook": 401
+  },
+  "mirror_swaps_artifact_and_sha256": {
+    "fixed": "manifest signature invalid",
+    "vulnerable": "installed"
+  },
+  "vulnerable": {
+    "pickle_cookie": [
+      200,
+      {
+        "theme": "from-eval"
+      }
+    ],
+    "replayed_webhook": {
+      "received": "evt_1"
+    },
+    "signed_webhook": 200,
+    "unsigned_webhook": 200
+  }
+}

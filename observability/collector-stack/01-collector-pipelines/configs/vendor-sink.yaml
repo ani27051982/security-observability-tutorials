@@ -1,0 +1,24 @@
+# Stands in for the outside vendor in the integration test: receives OTLP, writes what arrived to /out.
+# Author: Animesh Kumar Dubey
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+exporters:
+  file:
+    path: /out/vendor.jsonl
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [file]

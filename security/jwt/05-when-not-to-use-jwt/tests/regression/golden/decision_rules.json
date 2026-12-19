@@ -1,0 +1,37 @@
+[
+  {
+    "because": "use it once to establish a local session; do not use the ID token as an API credential",
+    "use": "JWT (an OIDC ID token is a JWT by definition)",
+    "when": "federated_identity"
+  },
+  {
+    "because": "hundreds of permissions do not fit a cookie or an 8 KB header line; look them up instead",
+    "use": "opaque reference token + introspection, or a session",
+    "when": "large_authorization_data"
+  },
+  {
+    "because": "same site means no cross-domain need; a session revokes instantly and is 55 bytes",
+    "use": "server session in an HttpOnly, Secure, SameSite cookie",
+    "when": "browser_first_party"
+  },
+  {
+    "because": "a JWT works until exp; immediate revocation needs shared state either way",
+    "use": "server session, or JWT + a deny-list (which is a lookup again)",
+    "when": "instant_revocation"
+  },
+  {
+    "because": "a JWT freezes claims until exp",
+    "use": "session, or short JWT (5 min) re-issued on refresh",
+    "when": "claims_change_often"
+  },
+  {
+    "because": "verification is local: no call to the issuer, no shared session store",
+    "use": "short-lived JWT (5 to 15 min), keys from a JWKS",
+    "when": "many_independent_verifiers"
+  },
+  {
+    "because": "machines do not log out; minutes-long tokens bound the damage of a leak",
+    "use": "short-lived JWT (client credentials) or mTLS",
+    "when": "service_to_service"
+  }
+]

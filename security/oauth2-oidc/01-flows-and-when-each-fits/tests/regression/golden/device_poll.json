@@ -1,0 +1,30 @@
+{
+  "polls": [
+    {
+      "error": "authorization_pending",
+      "status": 400,
+      "waited": 5
+    },
+    {
+      "error": "authorization_pending",
+      "status": 400,
+      "waited": 5
+    },
+    {
+      "error": "slow_down",
+      "status": 400,
+      "waited": 5
+    },
+    {
+      "error": "authorization_pending",
+      "status": 400,
+      "waited": 10
+    },
+    {
+      "error": null,
+      "status": 200,
+      "waited": 10
+    }
+  ],
+  "waited_s": 35
+}

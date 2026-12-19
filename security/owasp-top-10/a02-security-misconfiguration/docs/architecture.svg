@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="674" viewBox="0 0 1120 674" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="674" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A02:2025 Security Misconfiguration: same code, different settings</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">six checks and an OWASP ZAP baseline scan against both apps; ZAP sees the headers, the checks see the rest</text>
+<rect x="40.0" y="99.0" width="300.0" height="469.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable settings</text>
+<rect x="410.0" y="99.0" width="300.0" height="469.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Probes</text>
+<rect x="780.0" y="99.0" width="300.0" height="469.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Hardened settings</text>
+<rect x="65.0" y="143.0" width="250.0" height="191.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">what was left on</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">admin / admin</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">debug=True,</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">include-stacktrace=always</text>
+<text x="83.0" y="254.1" font-size="13" fill="#4a5565">/debug/env, actuator exposure *</text>
+<text x="83.0" y="273.1" font-size="13" fill="#4a5565">CORS * with credentials</text>
+<text x="83.0" y="292.1" font-size="13" fill="#4a5565">no security headers</text>
+<text x="83.0" y="311.1" font-size="13" fill="#4a5565">XML external entities on</text>
+<rect x="65.0" y="360.0" width="250.0" height="172.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="388.9" font-size="16" font-weight="bold" fill="#1d2430">6 of 6 checks succeed</text>
+<text x="83.0" y="414.1" font-size="13" fill="#4a5565">traceback with the database</text>
+<text x="83.0" y="433.1" font-size="13" fill="#4a5565">URL</text>
+<text x="83.0" y="452.1" font-size="13" fill="#4a5565">payment API key from the</text>
+<text x="83.0" y="471.1" font-size="13" fill="#4a5565">environment</text>
+<text x="83.0" y="490.1" font-size="13" fill="#4a5565">evil.example reads responses</text>
+<text x="83.0" y="509.1" font-size="13" fill="#4a5565">file read through an entity</text>
+<rect x="435.0" y="143.0" width="250.0" height="172.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">owasp_a02_attacks.py</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">login admin/admin</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">GET /api/orders/7 (crashes)</text>
+<text x="453.0" y="235.1" font-size="13" fill="#4a5565">GET /debug/env, /docs</text>
+<text x="453.0" y="254.1" font-size="13" fill="#4a5565">Origin: https://evil.example</text>
+<text x="453.0" y="273.1" font-size="13" fill="#4a5565">header audit</text>
+<text x="453.0" y="292.1" font-size="13" fill="#4a5565">&lt;!ENTITY leak SYSTEM file://...&gt;</text>
+<rect x="435.0" y="341.0" width="250.0" height="134.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="369.9" font-size="16" font-weight="bold" fill="#1d2430">ZAP baseline 2.17.1</text>
+<text x="453.0" y="395.1" font-size="13" fill="#4a5565">spider + passive rules</text>
+<text x="453.0" y="414.1" font-size="13" fill="#4a5565">vulnerable: 10020 10021 10038</text>
+<text x="453.0" y="433.1" font-size="13" fill="#4a5565">90022</text>
+<text x="453.0" y="452.1" font-size="13" fill="#4a5565">fixed: 90022 (any HTTP 500)</text>
+<rect x="805.0" y="143.0" width="250.0" height="191.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">checked at startup</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">no default: weak password = no</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">start</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">wildcard origin = no start</text>
+<text x="823.0" y="254.1" font-size="13" fill="#4a5565">debug off, /docs off, health only</text>
+<text x="823.0" y="273.1" font-size="13" fill="#4a5565">8 security headers on every</text>
+<text x="823.0" y="292.1" font-size="13" fill="#4a5565">answer</text>
+<text x="823.0" y="311.1" font-size="13" fill="#4a5565">DOCTYPE refused</text>
+<rect x="805.0" y="360.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="388.9" font-size="16" font-weight="bold" fill="#1d2430">0 of 6 checks succeed</text>
+<text x="823.0" y="414.1" font-size="13" fill="#4a5565">500 with a correlation id only</text>
+<text x="823.0" y="433.1" font-size="13" fill="#4a5565">details in the server log</text>
+<text x="823.0" y="452.1" font-size="13" fill="#4a5565">CORS: 403 for evil.example</text>
+<polyline points="435.0,229.0 375.0,229.0 375.0,238.5 315.0,238.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,238.5 325.0,233.5 325.0,243.5" fill="#3d4756"/>
+<rect x="317.0" y="205.0" width="38.7" height="20" fill="white"/>
+<text x="321.0" y="218.2" font-size="12" fill="#4a5565">HTTP</text>
+<polyline points="685.0,229.0 745.0,229.0 745.0,238.5 805.0,238.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,238.5 795.0,243.5 795.0,233.5" fill="#3d4756"/>
+<rect x="687.0" y="205.0" width="38.7" height="20" fill="white"/>
+<text x="691.0" y="218.2" font-size="12" fill="#4a5565">HTTP</text>
+<polyline points="190.0,334.0 190.0,360.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,360.0 185.0,350.0 195.0,350.0" fill="#3d4756"/>
+<polyline points="930.0,334.0 930.0,360.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,360.0 925.0,350.0 935.0,350.0" fill="#3d4756"/>
+<text x="40.0" y="606.0" font-size="15" fill="#4a5565">- Python and Java answer the same way; the Java checks run against embedded Tomcat on a random port, ZAP against the uvicorn</text>
+<text x="40.0" y="629.0" font-size="15" fill="#4a5565">servers.</text>
+</svg>

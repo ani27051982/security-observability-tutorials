@@ -1,0 +1,12 @@
+# Lesson 05 (Java): the reporting-job service account of the lesson realm (demo secret) and the orders
+# API of lesson 04.
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8415
+app:
+  token-url: http://127.0.0.1:8080/realms/oauth2-oidc/protocol/openid-connect/token
+  client-id: reporting-job
+  client-secret: dev-only-not-a-secret-reporting-job
+  orders-url: http://127.0.0.1:8404
+  clock-skew: 30s

@@ -1,0 +1,77 @@
+# The capstone stack: both orders services, Keycloak, the OpenTelemetry Collector, Prometheus,
+# Jaeger and Loki. Every port is published on 127.0.0.1 only; tests choose them with the *_PORT
+# variables. Images for the two services are built first (`make images`).
+# Demo credentials (admin, users) are dev-only-not-a-secret and exist only inside this stack.
+# Author: Animesh Kumar Dubey
+name: ${COMPOSE_PROJECT_NAME:-capstone}
+
+x-orders-env: &orders-env
+  OIDC_ISSUER: http://127.0.0.1:${KC_PORT:-18080}/realms/orders
+  OIDC_AUDIENCE: orders-api
+  OIDC_JWKS_URI: http://keycloak:8080/realms/orders/protocol/openid-connect/certs
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  FAULTS_ENABLED: "true"
+  ABUSE_MAX_FAILURES: "10"
+  ABUSE_WINDOW_S: "60"
+  ABUSE_LOCK_S: ${ABUSE_LOCK_S:-60}
+
+services:
+  keycloak:
+    image: keycloak/keycloak:26.8.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: dev-only-not-a-secret
+      KC_HOSTNAME: http://127.0.0.1:${KC_PORT:-18080}   # fixed "iss", whoever asks
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"             # the services reach it as keycloak:8080
+      KC_HEALTH_ENABLED: "true"
+    volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
+    ports: ["127.0.0.1:${KC_PORT:-18080}:8080"]
+
+  orders-python:
+    image: secobs-capstone/orders-python:test
+    environment:
+      <<: *orders-env
+      SERVICE_NAME: orders-python
+      LOG_FILE: /var/log/orders/orders-python.log
+    volumes: ["${LOG_DIR:-./logs}:/var/log/orders"]
+    ports: ["127.0.0.1:${PY_PORT:-18081}:8080"]
+
+  orders-java:
+    image: secobs-capstone/orders-java:test
+    environment:
+      <<: *orders-env
+      SERVICE_NAME: orders-java
+      SPRING_PROFILES_ACTIVE: logfile
+      LOG_FILE: /var/log/orders/orders-java.log
+      TRACING_EXPORT: "true"
+    volumes: ["${LOG_DIR:-./logs}:/var/log/orders"]
+    ports: ["127.0.0.1:${JAVA_PORT:-18082}:8080"]
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - "./collector/config.yaml:/etc/otelcol/config.yaml:ro"
+      - "${LOG_DIR:-./logs}:/var/log/orders:ro"
+    depends_on: [jaeger, loki]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports: ["127.0.0.1:${JAEGER_PORT:-16686}:16686"]
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes: ["./loki/config.yaml:/etc/loki/config.yaml:ro"]
+    ports: ["127.0.0.1:${LOKI_PORT:-3100}:3100"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --enable-feature=exemplar-storage
+    volumes:
+      - "./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "${RULES_DIR:-../prometheus}:/etc/prometheus/rules:ro"
+    ports: ["127.0.0.1:${PROM_PORT:-9090}:9090"]

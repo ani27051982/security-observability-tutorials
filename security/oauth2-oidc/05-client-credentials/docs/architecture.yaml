@@ -1,0 +1,45 @@
+# Diagram for the client-credentials lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'Service-to-service calls with client credentials: one cached token, renewed early'
+subtitle: the reporting job reads orders with orders.read only; the IdP refuses any scope it was not granted
+columns:
+- name: Reporting job (Python, Spring)
+  color: blue
+  boxes:
+  - id: prov
+    title: Token provider
+    lines:
+    - cache until max(30 s, 10%)
+    - before exp; one lock
+  - id: client
+    title: Orders client
+    lines:
+    - '401: drop token, retry once'
+    - '403: no retry'
+- name: Keycloak
+  color: green
+  boxes:
+  - id: tok
+    title: /token
+    lines:
+    - client_secret_basic
+    - expires_in 300
+- name: Orders API (lesson 04)
+  color: amber
+  boxes:
+  - id: api
+    title: GET /orders
+    lines:
+    - 'orders.read: 200'
+    - 'POST: 403 insufficient_scope'
+arrows:
+- from: prov
+  to: tok
+  label: 1 per 270 s
+- from: client
+  to: api
+  label: Bearer
+- from: prov
+  to: client
+notes:
+- 100 concurrent callers cause one token request; an hour of calls every 10 s takes 14 tokens at a 300 s lifetime.

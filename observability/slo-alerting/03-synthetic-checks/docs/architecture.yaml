@@ -1,0 +1,29 @@
+# Diagram for 03-synthetic-checks. Author: Animesh Kumar Dubey
+title: Synthetic checks from probe to pager
+subtitle: a prober tests the app like a user; its success rate is an SLI; Alertmanager routes the page
+columns:
+  - name: Probing
+    color: gray
+    boxes:
+      - {id: target, title: Orders app, lines: ["/healthz", "POST then GET /orders"]}
+      - {id: prober, title: Prober, lines: ["http_2xx and journey", "probe_success (blackbox names)", "synthetic_probes_total"]}
+  - name: Alerting
+    color: blue
+    boxes:
+      - {id: prom, title: Prometheus, lines: ["CheckFailing for 1m", "SLO fast burn", "CheckSlow, ProberDown"]}
+      - {id: am, title: Alertmanager, lines: ["route by team, severity", "inhibit when prober down"]}
+  - name: Receivers
+    color: green
+    boxes:
+      - {id: pager, title: orders-pager, lines: ["+ incident-channel"]}
+      - {id: tickets, title: orders-tickets, lines: ["slow journeys"]}
+      - {id: obs, title: observability-pager, lines: ["ProberDown"]}
+arrows:
+  - {from: prober, to: target, label: every 15 s}
+  - {from: prom, to: prober, label: scrape}
+  - {from: prom, to: am, label: alerts}
+  - {from: am, to: pager, label: routes}
+  - {from: am, to: tickets}
+  - {from: am, to: obs}
+notes:
+  - amtool tests every route; the integration test breaks the app and receives the page on a webhook.

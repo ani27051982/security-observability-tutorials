@@ -1,0 +1,86 @@
+{
+  "datasource_links": [
+    [
+      "loki",
+      "derivedField",
+      "tempo"
+    ],
+    [
+      "prometheus",
+      "exemplar",
+      "tempo"
+    ],
+    [
+      "tempo",
+      "serviceMap",
+      "prometheus"
+    ],
+    [
+      "tempo",
+      "tracesToLogsV2",
+      "loki"
+    ],
+    [
+      "tempo",
+      "tracesToMetrics",
+      "prometheus"
+    ]
+  ],
+  "images": {
+    "grafana": "grafana/grafana:13.3.3",
+    "loki": "grafana/loki:3.7.11",
+    "otelcol": "otel/opentelemetry-collector-contrib:0.167.0",
+    "prometheus": "prom/prometheus:v3.17.0",
+    "tempo": "grafana/tempo:3.1.2"
+  },
+  "pipelines": {
+    "logs": {
+      "exporters": [
+        "otlphttp/loki"
+      ],
+      "processors": [
+        "memory_limiter",
+        "resource/env",
+        "batch"
+      ]
+    },
+    "metrics": {
+      "exporters": [
+        "otlphttp/prometheus"
+      ],
+      "processors": [
+        "memory_limiter",
+        "resource/env",
+        "batch"
+      ]
+    },
+    "traces": {
+      "exporters": [
+        "otlphttp/tempo"
+      ],
+      "processors": [
+        "memory_limiter",
+        "resource/env",
+        "batch"
+      ]
+    }
+  },
+  "published_ports": {
+    "grafana": [
+      "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    ],
+    "loki": [
+      "127.0.0.1:${LOKI_PORT:-3100}:3100"
+    ],
+    "otelcol": [
+      "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318",
+      "127.0.0.1:${OTELCOL_HEALTH_PORT:-13133}:13133"
+    ],
+    "prometheus": [
+      "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    ],
+    "tempo": [
+      "127.0.0.1:${TEMPO_PORT:-3200}:3200"
+    ]
+  }
+}

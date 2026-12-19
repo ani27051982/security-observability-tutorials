@@ -1,0 +1,3 @@
+GET /orders/{id} [SERVER] {http.route=/orders/{id}, http.response.status_code=200, url.query=token=dev-only-not-a-secret, http.request.header.authorization=[Bearer dev-only-not-a-secret]}
+  GET [CLIENT] {http.response.status_code=200, url.full=http://127.0.0.1:PORT/inventory/A1}
+    GET /inventory/{sku} [SERVER] {http.route=/inventory/{sku}, http.response.status_code=200}

@@ -1,0 +1,47 @@
+{
+ "data": [
+  {
+   "exemplars": [
+    {
+     "labels": {
+      "span_id": "034ddd0a3c071d80",
+      "trace_id": "8f1456505aff0af1b594ad0285da6878"
+     },
+     "timestamp": 1797646968.104,
+     "value": "0.020427870999810693"
+    }
+   ],
+   "seriesLabels": {
+    "__name__": "checkout_duration_seconds_bucket",
+    "deployment_environment_name": "compose",
+    "http_route": "/checkout",
+    "instance": "6e96b055-c09d-45cc-9af5-94827007952e",
+    "job": "checkout-correlation",
+    "le": "0.05",
+    "service_name": "checkout-correlation"
+   }
+  },
+  {
+   "exemplars": [
+    {
+     "labels": {
+      "span_id": "7fd1a12f36c311e8",
+      "trace_id": "c2026490c5f905d191221c24c9b2d08b"
+     },
+     "timestamp": 1797646967.969,
+     "value": "0.805890540999826"
+    }
+   ],
+   "seriesLabels": {
+    "__name__": "checkout_duration_seconds_bucket",
+    "deployment_environment_name": "compose",
+    "http_route": "/checkout",
+    "instance": "6e96b055-c09d-45cc-9af5-94827007952e",
+    "job": "checkout-correlation",
+    "le": "1",
+    "service_name": "checkout-correlation"
+   }
+  }
+ ],
+ "status": "success"
+}

@@ -1,0 +1,7 @@
+# The orders API exposes its own SBOM: GET /actuator/sbom/application (CycloneDX JSON built by Maven).
+# Author: Animesh Kumar Dubey
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,sbom

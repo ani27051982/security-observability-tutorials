@@ -1,0 +1,11 @@
+{
+  "Authorization: Bearer abcdefgh12345678": "Authorization: Bearer [REDACTED]",
+  "GET /search?email=a@example.com&token=xyz HTTP/1.1": "GET /search?email=a***@example.com&token=[REDACTED] HTTP/1.1",
+  "at 2026-12-19T10:00:00Z": "at 2026-12-19T10:00:00Z",
+  "card 4111 1111 1111 1111": "card [CARD ****1111]",
+  "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTQyIn0.dev-only-signature": "jwt [REDACTED_JWT]",
+  "mail jane.doe@example.com": "mail j***@example.com",
+  "order 1234567890123456": "order 1234567890123456",
+  "postgresql://orders:dbpw@db:5432/orders": "postgresql://[REDACTED]@db:5432/orders",
+  "trace 4bf92f3577b34da6a3ce929d0e0e4736": "trace 4bf92f3577b34da6a3ce929d0e0e4736"
+}

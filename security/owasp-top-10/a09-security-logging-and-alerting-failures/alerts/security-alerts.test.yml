@@ -1,0 +1,54 @@
+# promtool unit tests for security-alerts.yml: synthetic counters in, expected alerts out.
+# Author: Animesh Kumar Dubey
+rule_files:
+  - security-alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'security_events_total{job="a09-fixed", event="authn_brute_force_suspected"}'
+        values: "0 0 1 1 1 1 1 1 1 1"
+      - series: 'security_events_total{job="a09-fixed", event="authn_login_fail"}'
+        values: "0+30x10"
+      - series: 'security_events_total{job="a09-fixed", event="authz_fail"}'
+        values: "0+3x15"
+      - series: 'up{job="a09-fixed"}'
+        values: "1 1 1 0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: BruteForceSuspected
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BruteForceSuspected
+        exp_alerts:
+          - exp_labels: {job: a09-fixed, severity: page}
+            exp_annotations:
+              summary: "a09-fixed: 10 or more failed logins for one account within 60 s"
+              runbook: "Find the user and source_ip in the authn_brute_force_suspected events (LogQL: | json | event=\"authn_brute_force_suspected\")."
+      - eval_time: 9m
+        alertname: BruteForceSuspected
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: LoginFailureSpike
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: LoginFailureSpike
+        exp_alerts:
+          - exp_labels: {job: a09-fixed, severity: page}
+            exp_annotations:
+              summary: "a09-fixed: more than 50 failed logins in 5 minutes across accounts (credential stuffing?)"
+      - eval_time: 12m
+        alertname: AuthorizationProbing
+        exp_alerts:
+          - exp_labels: {job: a09-fixed, severity: ticket}
+            exp_annotations:
+              summary: "a09-fixed: more than 10 refused admin calls in 10 minutes"
+      - eval_time: 6m
+        alertname: SecurityTelemetryMissing
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: SecurityTelemetryMissing
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: "No security telemetry from a09-fixed for 5 minutes: an attack now would leave no trace"

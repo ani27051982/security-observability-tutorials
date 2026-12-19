@@ -1,0 +1,37 @@
+# Diagram spec for the A10 Mishandling of Exceptional Conditions lesson; rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: "A10 Mishandling of Exceptional Conditions"
+subtitle: "the error path decides: pass or deny, leak or log, release or hold, commit or roll back"
+columns:
+  - name: What goes wrong
+    color: red
+    boxes:
+      - {id: down, title: "Introspection down or slow", lines: ["connection refused", "3 s answer, HTML, no field"]}
+      - {id: boom, title: "Unhandled exception", lines: ["message holds the DSN"]}
+      - {id: bad, title: "Malformed request", lines: ["/render/abc x5"]}
+      - {id: credit, title: "Credit fails", lines: ["target account unknown", "or disk I/O error"]}
+  - name: Vulnerable
+    color: amber
+    boxes:
+      - {id: open, title: "Fail open", lines: ["expired token reads the report"]}
+      - {id: leak, title: "Message + trace to client", lines: ["password and source code"]}
+      - {id: held, title: "Slot never released", lines: ["5 errors: 503 for everyone"]}
+      - {id: half, title: "Debit committed", lines: ["300 gone"]}
+  - name: Fixed
+    color: green
+    boxes:
+      - {id: closed, title: "Fail closed", lines: ["0.5 s timeout", "503 + Retry-After", "only active: true passes"]}
+      - {id: generic, title: "Generic error", lines: ["incident_id to the client", "details to the log"]}
+      - {id: finally, title: "finally: release()", lines: ["422, slot returned"]}
+      - {id: tx, title: "One transaction", lines: ["ROLLBACK on any exception"]}
+arrows:
+  - {from: down, to: open}
+  - {from: boom, to: leak}
+  - {from: bad, to: held}
+  - {from: credit, to: half}
+  - {from: open, to: closed}
+  - {from: leak, to: generic}
+  - {from: held, to: finally}
+  - {from: half, to: tx}
+notes:
+  - "Measured by the tests: the integration test stops the real introspection process; vulnerable/ answers 200, fixed/ 503."

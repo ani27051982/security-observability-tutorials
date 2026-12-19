@@ -1,0 +1,17 @@
+# Broken on purpose: a processor type the Collector does not have (a typo of "batch"). `validate` fails.
+# Author: Animesh Kumar Dubey
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  batchh: {}
+exporters:
+  debug: {}
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batchh]
+      exporters: [debug]

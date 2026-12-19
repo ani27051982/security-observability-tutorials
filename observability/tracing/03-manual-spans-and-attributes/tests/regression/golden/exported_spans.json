@@ -1,0 +1,167 @@
+{
+  "authorized": {
+    "http_status": 201,
+    "redaction_hits": {
+      "card_number": 1,
+      "email": 2
+    },
+    "spans": [
+      {
+        "attributes": {
+          "http.request.method": "POST",
+          "server.address": "acquirer.example",
+          "server.port": 443
+        },
+        "events": [],
+        "kind": "CLIENT",
+        "name": "POST",
+        "status": "UNSET",
+        "status_description": null
+      },
+      {
+        "attributes": {
+          "app.card.brand": "visa",
+          "app.card.last4": "1111",
+          "app.payment.amount_cents": 4999,
+          "app.payment.currency": "EUR",
+          "app.payment.outcome": "authorized",
+          "app.request.body": "{\"card_number\": \"[REDACTED:card_number]\", \"amount_cents\": 4999, \"email\": \"[REDACTED:email]\", \"currency\": \"EUR\"}"
+        },
+        "events": [
+          {
+            "attributes": {
+              "app.customer.email": "[REDACTED:email]",
+              "app.fraud.score": 0.05
+            },
+            "name": "fraud.checked"
+          }
+        ],
+        "kind": "INTERNAL",
+        "name": "payment.authorize",
+        "status": "UNSET",
+        "status_description": null
+      },
+      {
+        "attributes": {
+          "http.request.method": "POST",
+          "http.response.status_code": 201,
+          "http.route": "/pay"
+        },
+        "events": [],
+        "kind": "SERVER",
+        "name": "POST /pay",
+        "status": "UNSET",
+        "status_description": null
+      }
+    ]
+  },
+  "blocked": {
+    "http_status": 402,
+    "redaction_hits": {
+      "card_number": 1,
+      "email": 2
+    },
+    "spans": [
+      {
+        "attributes": {
+          "app.card.brand": "mastercard",
+          "app.card.last4": "4444",
+          "app.payment.amount_cents": 95000,
+          "app.payment.currency": "EUR",
+          "app.payment.outcome": "blocked",
+          "app.request.body": "{\"card_number\": \"[REDACTED:card_number]\", \"amount_cents\": 95000, \"email\": \"[REDACTED:email]\", \"currency\": \"EUR\"}"
+        },
+        "events": [
+          {
+            "attributes": {
+              "app.customer.email": "[REDACTED:email]",
+              "app.fraud.score": 1.0
+            },
+            "name": "fraud.checked"
+          }
+        ],
+        "kind": "INTERNAL",
+        "name": "payment.authorize",
+        "status": "UNSET",
+        "status_description": null
+      },
+      {
+        "attributes": {
+          "http.request.method": "POST",
+          "http.response.status_code": 402,
+          "http.route": "/pay"
+        },
+        "events": [],
+        "kind": "SERVER",
+        "name": "POST /pay",
+        "status": "UNSET",
+        "status_description": null
+      }
+    ]
+  },
+  "gateway_timeout": {
+    "http_status": 504,
+    "redaction_hits": {
+      "email": 2
+    },
+    "spans": [
+      {
+        "attributes": {
+          "error.type": "GatewayTimeout",
+          "http.request.method": "POST",
+          "server.address": "acquirer.example",
+          "server.port": 443
+        },
+        "events": [
+          {
+            "attributes": {
+              "exception.escaped": "False",
+              "exception.message": "acquirer did not answer in 3000 ms",
+              "exception.type": "tracing_manual.payments.GatewayTimeout"
+            },
+            "name": "exception"
+          }
+        ],
+        "kind": "CLIENT",
+        "name": "POST",
+        "status": "ERROR",
+        "status_description": "gateway timeout"
+      },
+      {
+        "attributes": {
+          "app.card.brand": "visa",
+          "app.card.last4": "0005",
+          "app.payment.amount_cents": 1000,
+          "app.payment.currency": "EUR",
+          "app.payment.outcome": "error",
+          "app.request.body": "{\"card_number\": \"4000000000000005\", \"amount_cents\": 1000, \"email\": \"[REDACTED:email]\", \"currency\": \"EUR\"}"
+        },
+        "events": [
+          {
+            "attributes": {
+              "app.customer.email": "[REDACTED:email]",
+              "app.fraud.score": 0.01
+            },
+            "name": "fraud.checked"
+          }
+        ],
+        "kind": "INTERNAL",
+        "name": "payment.authorize",
+        "status": "ERROR",
+        "status_description": "authorization failed"
+      },
+      {
+        "attributes": {
+          "http.request.method": "POST",
+          "http.response.status_code": 504,
+          "http.route": "/pay"
+        },
+        "events": [],
+        "kind": "SERVER",
+        "name": "POST /pay",
+        "status": "ERROR",
+        "status_description": null
+      }
+    ]
+  }
+}

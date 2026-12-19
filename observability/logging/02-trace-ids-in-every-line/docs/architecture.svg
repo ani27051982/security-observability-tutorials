@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="499" viewBox="0 0 1120 499" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="499" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">The trace id on every log line, across services and thread pools</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">20 checkouts: 120 of 120 lines correlated with the context copied, 100 of 120 with a naive pool</text>
+<rect x="40.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">checkout</text>
+<rect x="410.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">payments</text>
+<rect x="780.0" y="99.0" width="300.0" height="317.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Backends</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Server span</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">continues traceparent</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">returns x-trace-id</text>
+<rect x="65.0" y="265.0" width="250.0" height="115.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Fraud check on a pool</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">copy_context().run /</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">Context.wrap</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">naive: orphan trace</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Server span</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">child of the client span</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">same trace_id</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Log lines of both</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">trace_id, span_id read from</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">the current span at write time</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Jaeger 2.23</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">OTLP/HTTP in</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">GET /api/v3/traces/{id}</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Log store</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">search trace_id=...</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">jump to the trace</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="78.3" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">traceparent</text>
+<polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
+<rect x="194.0" y="242.0" width="53.2" height="20" fill="white"/>
+<text x="198.0" y="255.2" font-size="12" fill="#4a5565">context</text>
+<polyline points="315.0,322.5 375.0,322.5 375.0,313.0 435.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,313.0 425.0,318.0 425.0,308.0" fill="#3d4756"/>
+<rect x="317.0" y="298.5" width="26.3" height="20" fill="white"/>
+<text x="321.0" y="311.7" font-size="12" fill="#4a5565">log</text>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="43.1" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">spans</text>
+<polyline points="685.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="37.6" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">JSON</text>
+<text x="40.0" y="453.9" font-size="15" fill="#4a5565">- The integration test takes the trace id from a log line and finds every logged span id in that Jaeger trace.</text>
+</svg>

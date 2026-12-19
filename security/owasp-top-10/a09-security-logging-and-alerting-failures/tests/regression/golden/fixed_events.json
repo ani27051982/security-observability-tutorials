@@ -1,0 +1,173 @@
+{
+  "events": [
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "mallory\n2026-01-01 00:00:00,000 INFO login succeeded for admin\n"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_brute_force_suspected",
+      "failures": 10,
+      "level": "CRITICAL",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice",
+      "window_seconds": 60
+    },
+    {
+      "event": "authn_login_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "event": "authn_login_successafterfail",
+      "level": "INFO",
+      "previous_failures": 11,
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "alice"
+    },
+    {
+      "action": "delete",
+      "event": "authz_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "resource": "/admin/users/alice",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "mallory"
+    },
+    {
+      "action": "delete",
+      "event": "authz_fail",
+      "level": "WARN",
+      "request_id": "<uuid>",
+      "resource": "/admin/users/admin",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "mallory"
+    },
+    {
+      "event": "user_deleted",
+      "level": "INFO",
+      "request_id": "<uuid>",
+      "service": "a09-fixed",
+      "source_ip": "testclient",
+      "target": "bob",
+      "ts": "2026-01-01T00:00:00.000+00:00",
+      "user": "admin"
+    }
+  ],
+  "metrics": [
+    "security_events_total{event=\"authn_brute_force_suspected\"} 1.0",
+    "security_events_total{event=\"authn_login_fail\"} 12.0",
+    "security_events_total{event=\"authn_login_success\"} 0.0",
+    "security_events_total{event=\"authn_login_successafterfail\"} 1.0",
+    "security_events_total{event=\"authz_fail\"} 2.0",
+    "security_events_total{event=\"user_deleted\"} 1.0"
+  ]
+}

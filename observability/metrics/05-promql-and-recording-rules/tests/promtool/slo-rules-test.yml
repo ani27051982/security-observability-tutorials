@@ -1,0 +1,83 @@
+# promtool unit tests for rules/slo-rules.yml: synthetic traffic, expected recordings and alerts.
+# Run: promtool test rules tests/promtool/slo-rules-test.yml (from this lesson folder)
+# Author: Animesh Kumar Dubey
+rule_files:
+  - ../../rules/slo-rules.yml
+evaluation_interval: 1m
+
+tests:
+  # 2% errors for two hours: a 20x burn. The fast-burn page fires, the error ratio records 0.02.
+  - name: fast burn pages
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SUCCESS"}'
+        values: '0+980x120'
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}'
+        values: '0+20x120'
+    promql_expr_test:
+      - expr: slo:sli_error:ratio_rate5m
+        eval_time: 1h
+        exp_samples:
+          - labels: 'slo:sli_error:ratio_rate5m{slo="OrdersAvailability"}'
+            value: 0.02
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: OrdersAvailabilityErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels: {severity: page, slo: OrdersAvailability}
+            exp_annotations:
+              summary: orders is burning its 99.9% availability error budget
+              runbook: observability/metrics/05-promql-and-recording-rules/README.md
+      - eval_time: 2m
+        alertname: OrdersAvailabilityErrorBudgetBurnFast
+        exp_alerts: []   # pending, not firing: the condition has held for 1 of the 2 minutes "for" asks
+
+  # 0.05% errors: half the budget rate. Nothing fires, ever.
+  - name: within budget stays quiet
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SUCCESS"}'
+        values: '0+1999x600'
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}'
+        values: '0+1x600'
+    alert_rule_test:
+      - eval_time: 10h
+        alertname: OrdersAvailabilityErrorBudgetBurnFast
+        exp_alerts: []
+      - eval_time: 10h
+        alertname: OrdersAvailabilityErrorBudgetBurnSlow
+        exp_alerts: []
+
+  # 0.5% errors for eight hours: a 5x burn. Too slow to page (needs 6x), fast enough for a ticket (3x).
+  - name: slow burn opens a ticket
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SUCCESS"}'
+        values: '0+995x480'
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}'
+        values: '0+5x480'
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: OrdersAvailabilityErrorBudgetBurnFast
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: OrdersAvailabilityErrorBudgetBurnSlow
+        exp_alerts:
+          - exp_labels: {severity: ticket, slo: OrdersAvailability}
+            exp_annotations:
+              summary: orders is burning its 99.9% availability error budget
+              runbook: observability/metrics/05-promql-and-recording-rules/README.md
+
+  # No server errors at all: the error ratio is 0, not absent ("No data" on a dashboard reads like an outage).
+  # (scraped every 15s: a [1m] rate needs more than one sample in its left-open window)
+  - name: zero errors record zero
+    interval: 15s
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="orders",outcome="SUCCESS"}'
+        values: '0+250x40'
+    promql_expr_test:
+      - expr: job:http_server_requests_errors:ratio_rate1m
+        eval_time: 10m
+        exp_samples:
+          - labels: 'job:http_server_requests_errors:ratio_rate1m{job="orders"}'
+            value: 0

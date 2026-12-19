@@ -1,0 +1,81 @@
+{
+  "fixed": {
+    "debug_endpoints": {
+      "secret_in_body": false,
+      "statuses": {
+        "/debug/env": 404,
+        "/docs": 404,
+        "/openapi.json": 404
+      },
+      "succeeded": false
+    },
+    "default_credentials": {
+      "status": 200,
+      "succeeded": false
+    },
+    "missing_headers": {
+      "missing": [],
+      "succeeded": false
+    },
+    "permissive_cors": {
+      "allow_credentials": "true",
+      "allow_origin": null,
+      "preflight_status": 400,
+      "succeeded": false
+    },
+    "verbose_errors": {
+      "leaked": [],
+      "status": 500,
+      "succeeded": false
+    },
+    "xxe": {
+      "status": 400,
+      "succeeded": false
+    }
+  },
+  "vulnerable": {
+    "debug_endpoints": {
+      "secret_in_body": true,
+      "statuses": {
+        "/debug/env": 200,
+        "/docs": 200,
+        "/openapi.json": 200
+      },
+      "succeeded": true
+    },
+    "default_credentials": {
+      "status": 200,
+      "succeeded": true
+    },
+    "missing_headers": {
+      "missing": [
+        "content-security-policy",
+        "strict-transport-security",
+        "x-content-type-options",
+        "x-frame-options",
+        "referrer-policy"
+      ],
+      "succeeded": true
+    },
+    "permissive_cors": {
+      "allow_credentials": "true",
+      "allow_origin": "https://evil.example",
+      "preflight_status": 200,
+      "succeeded": true
+    },
+    "verbose_errors": {
+      "leaked": [
+        "Traceback",
+        "postgresql://",
+        "ConnectionError",
+        ".py"
+      ],
+      "status": 500,
+      "succeeded": true
+    },
+    "xxe": {
+      "status": 200,
+      "succeeded": true
+    }
+  }
+}

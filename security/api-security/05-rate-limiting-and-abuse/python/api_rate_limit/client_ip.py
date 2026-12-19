@@ -1,0 +1,40 @@
+"""Which IP is the client? Only as many X-Forwarded-For entries as you have trusted proxies.
+
+Author: Animesh Kumar Dubey
+
+Each proxy *appends* the address it received the request from. The left of the list is whatever
+the client wrote, so it is attacker-controlled. With N trusted proxies in front of the app, the
+client is the N-th entry from the right; a request that did not come through a trusted proxy is
+keyed by its own peer address.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+
+
+def leftmost_xff(peer: str, xff: str | None) -> str:
+    """VULNERABLE: the attacker writes ``X-Forwarded-For: 1.2.3.<n>`` and gets a fresh bucket each time."""
+    if xff:
+        return xff.split(",")[0].strip()
+    return peer
+
+
+def trusted_client_ip(peer: str, xff: str | None, trusted_proxies: tuple[str, ...], hops: int = 1) -> str:
+    """FIXED: walk from the right, past ``hops`` trusted proxies; never believe the client's own entries."""
+    nets = [ipaddress.ip_network(p) for p in trusted_proxies]
+
+    def trusted(ip: str) -> bool:
+        try:
+            return any(ipaddress.ip_address(ip) in n for n in nets)
+        except ValueError:
+            return False
+
+    if not trusted(peer) or not xff:
+        return peer
+    chain = [p.strip() for p in xff.split(",") if p.strip()]
+    # chain[-1] was added by the proxy nearest to us (it is the address that proxy saw)
+    for _ in range(hops - 1):
+        if chain and trusted(chain[-1]):
+            chain.pop()
+    return chain[-1] if chain else peer

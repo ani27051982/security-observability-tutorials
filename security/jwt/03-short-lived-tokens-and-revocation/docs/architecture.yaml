@@ -1,0 +1,25 @@
+# Diagram for 03-short-lived-tokens-and-revocation. Author: Animesh Kumar Dubey
+title: Short-lived tokens and revocation
+subtitle: a stolen 1-hour token works 2,076 s on average after logout; a deny-list or a version makes it 0
+columns:
+  - name: Client
+    color: gray
+    boxes:
+      - {id: login, title: "POST /login", lines: ["access token: 5 min, jti, ver", "refresh token: opaque, single use"]}
+      - {id: refresh, title: "POST /refresh", lines: ["rotate; reuse revokes the family"]}
+  - name: Replicas
+    color: blue
+    boxes:
+      - {id: a, title: Replica A, lines: ["POST /logout: deny jti", "POST /logout-all: ver + 1"]}
+      - {id: b, title: Replica B, lines: ["GET /me: signature, exp,", "jti not denied, ver current"]}
+  - name: Shared state
+    color: purple
+    boxes:
+      - {id: redis, title: Redis 8.12, lines: ["denylist:<jti> EX exp-now+30", "tokver:<sub> INCR"]}
+arrows:
+  - {from: login, to: a, label: Bearer}
+  - {from: a, to: redis, label: write}
+  - {from: b, to: redis, label: 1 lookup each}
+  - {from: refresh, to: b, label: new pair}
+notes:
+  - With per-process memory instead of Redis, replica B never hears of the logout (tested).

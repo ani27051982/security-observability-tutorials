@@ -1,0 +1,24 @@
+# Diagram for the cardinality-traps lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Every label combination is a series
+subtitle: "5,000 requests from 2,000 users: 40,000 series (about 156 MiB in Prometheus) naive, 168 fixed"
+columns:
+  - name: Naive labels
+    color: red
+    boxes:
+      - {id: naive, title: "path, user_id, status", lines: ["/users/u-17/orders/o-3", "series grow with traffic"]}
+      - {id: limit, title: "sample_limit: 1000", lines: ["the scrape fails: up = 0", "Prometheus is protected"]}
+  - name: Fixes
+    color: green
+    boxes:
+      - {id: tpl, title: Route template, lines: ["/users/{user_id}/orders/{order_id}", "status class 2xx"]}
+      - {id: guard, title: Bounded label, lines: ["tenant: 20 values", "the rest: __other__"]}
+  - name: Result
+    color: amber
+    boxes:
+      - {id: ok, title: Fixed target, lines: ["168 series, whatever the traffic", "up = 1 under the same limit"]}
+arrows:
+  - {from: naive, to: limit, label: scraped}
+  - {from: naive, to: tpl, label: fix}
+  - {from: tpl, to: ok}
+  - {from: guard, to: ok}

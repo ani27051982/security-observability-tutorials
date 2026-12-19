@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="708" viewBox="0 0 1120 708" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="708" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A10 Mishandling of Exceptional Conditions</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">the error path decides: pass or deny, leak or log, release or hold, commit or roll back</text>
+<rect x="40.0" y="99.0" width="300.0" height="526.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">What goes wrong</text>
+<rect x="410.0" y="99.0" width="300.0" height="526.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable</text>
+<rect x="780.0" y="99.0" width="300.0" height="526.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed</text>
+<rect x="65.0" y="143.0" width="250.0" height="118.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Introspection down or</text>
+<text x="83.0" y="193.9" font-size="16" font-weight="bold" fill="#1d2430">slow</text>
+<text x="83.0" y="219.1" font-size="13" fill="#4a5565">connection refused</text>
+<text x="83.0" y="238.1" font-size="13" fill="#4a5565">3 s answer, HTML, no field</text>
+<rect x="65.0" y="287.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">Unhandled exception</text>
+<text x="83.0" y="341.1" font-size="13" fill="#4a5565">message holds the DSN</text>
+<rect x="65.0" y="390.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="418.9" font-size="16" font-weight="bold" fill="#1d2430">Malformed request</text>
+<text x="83.0" y="444.1" font-size="13" fill="#4a5565">/render/abc x5</text>
+<rect x="65.0" y="493.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="521.9" font-size="16" font-weight="bold" fill="#1d2430">Credit fails</text>
+<text x="83.0" y="547.1" font-size="13" fill="#4a5565">target account unknown</text>
+<text x="83.0" y="566.1" font-size="13" fill="#4a5565">or disk I/O error</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Fail open</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">expired token reads the report</text>
+<rect x="435.0" y="246.0" width="250.0" height="99.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">Message + trace to</text>
+<text x="453.0" y="296.9" font-size="16" font-weight="bold" fill="#1d2430">client</text>
+<text x="453.0" y="322.1" font-size="13" fill="#4a5565">password and source code</text>
+<rect x="435.0" y="371.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="399.9" font-size="16" font-weight="bold" fill="#1d2430">Slot never released</text>
+<text x="453.0" y="425.1" font-size="13" fill="#4a5565">5 errors: 503 for everyone</text>
+<rect x="435.0" y="474.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="502.9" font-size="16" font-weight="bold" fill="#1d2430">Debit committed</text>
+<text x="453.0" y="528.1" font-size="13" fill="#4a5565">300 gone</text>
+<rect x="805.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Fail closed</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">0.5 s timeout</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">503 + Retry-After</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">only active: true passes</text>
+<rect x="805.0" y="284.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">Generic error</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">incident_id to the client</text>
+<text x="823.0" y="357.1" font-size="13" fill="#4a5565">details to the log</text>
+<rect x="805.0" y="406.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="434.9" font-size="16" font-weight="bold" fill="#1d2430">finally: release()</text>
+<text x="823.0" y="460.1" font-size="13" fill="#4a5565">422, slot returned</text>
+<rect x="805.0" y="509.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="537.9" font-size="16" font-weight="bold" fill="#1d2430">One transaction</text>
+<text x="823.0" y="563.1" font-size="13" fill="#4a5565">ROLLBACK on any exception</text>
+<polyline points="315.0,202.0 375.0,202.0 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<polyline points="315.0,325.5 375.0,325.5 375.0,295.5 435.0,295.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,295.5 425.0,300.5 425.0,290.5" fill="#3d4756"/>
+<polyline points="315.0,428.5 375.0,428.5 375.0,409.5 435.0,409.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,409.5 425.0,414.5 425.0,404.5" fill="#3d4756"/>
+<polyline points="315.0,541.0 375.0,541.0 375.0,512.5 435.0,512.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,512.5 425.0,517.5 425.0,507.5" fill="#3d4756"/>
+<polyline points="685.0,181.5 745.0,181.5 745.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
+<polyline points="685.0,295.5 745.0,295.5 745.0,332.0 805.0,332.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,332.0 795.0,337.0 795.0,327.0" fill="#3d4756"/>
+<polyline points="685.0,409.5 745.0,409.5 745.0,444.5 805.0,444.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,444.5 795.0,449.5 795.0,439.5" fill="#3d4756"/>
+<polyline points="685.0,512.5 745.0,512.5 745.0,547.5 805.0,547.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,547.5 795.0,552.5 795.0,542.5" fill="#3d4756"/>
+<text x="40.0" y="663.0" font-size="15" fill="#4a5565">- Measured by the tests: the integration test stops the real introspection process; vulnerable/ answers 200, fixed/ 503.</text>
+</svg>

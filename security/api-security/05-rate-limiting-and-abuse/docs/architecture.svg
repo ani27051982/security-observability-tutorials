@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="457" viewBox="0 0 1490 457" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1490" height="457" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Rate limiting and abuse</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">token buckets per IP, per account and per user; 429 with the exact Retry-After</text>
+<rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="410.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Edge</text>
+<rect x="780.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">API</text>
+<rect x="1150.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#faf8ff" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="1162.0" y="125.9" font-size="16" font-weight="bold" fill="#6b46c1">State</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Credential stuffing</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">X-Forwarded-For rotated</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">every request</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Trusted proxy</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">appends the peer address</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">app reads that entry only</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/fixed/login</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">IP: 5, then 1 per 12 s</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">account: 5, then 1 per 180 s</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">/fixed/orders</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">per user: 10, then 5 per s</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">429 + Retry-After + RateLimit</text>
+<rect x="1175.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="1193.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Redis Lua bucket</text>
+<text x="1193.0" y="197.1" font-size="13" fill="#4a5565">one bucket for all replicas</text>
+<text x="1193.0" y="216.1" font-size="13" fill="#4a5565">key expires when full</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="59.9" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">requests</text>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="55.5" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">client IP</text>
+<polyline points="1055.0,191.0 1175.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,191.0 1165.0,196.0 1165.0,186.0" fill="#3d4756"/>
+<rect x="1057.0" y="167.0" width="34.0" height="20" fill="white"/>
+<text x="1061.0" y="180.2" font-size="12" fill="#4a5565">take</text>
+<polyline points="1055.0,313.0 1115.0,313.0 1115.0,191.0 1175.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,191.0 1165.0,196.0 1165.0,186.0" fill="#3d4756"/>
+<rect x="1057.0" y="289.0" width="34.0" height="20" fill="white"/>
+<text x="1061.0" y="302.2" font-size="12" fill="#4a5565">take</text>
+</svg>

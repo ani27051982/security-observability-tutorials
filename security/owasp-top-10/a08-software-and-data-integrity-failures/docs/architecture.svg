@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="790" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A08 Software and Data Integrity Failures</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">verify who made the bytes before acting on them</text>
+<rect x="40.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Untrusted input</text>
+<rect x="410.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Verification (fixed)</text>
+<rect x="780.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Effect</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">prefs cookie</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">a pickle / Java object stream</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">with a __reduce__ or readObject</text>
+<rect x="65.0" y="265.0" width="250.0" height="118.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">POST</text>
+<text x="83.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">/webhooks/payment</text>
+<text x="83.0" y="341.1" font-size="13" fill="#4a5565">order 1 status paid</text>
+<text x="83.0" y="360.1" font-size="13" fill="#4a5565">from anyone</text>
+<rect x="65.0" y="409.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="437.9" font-size="16" font-weight="bold" fill="#1d2430">Download mirror</text>
+<text x="83.0" y="463.1" font-size="13" fill="#4a5565">plugin and its sha256</text>
+<text x="83.0" y="482.1" font-size="13" fill="#4a5565">both replaced</text>
+<rect x="65.0" y="531.0" width="250.0" height="118.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="559.9" font-size="16" font-weight="bold" fill="#1d2430">Pull request from a</text>
+<text x="83.0" y="581.9" font-size="16" font-weight="bold" fill="#1d2430">fork</text>
+<text x="83.0" y="607.1" font-size="13" fill="#4a5565">title with shell code</text>
+<text x="83.0" y="626.1" font-size="13" fill="#4a5565">workflow on pull_request_target</text>
+<rect x="435.0" y="143.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">JSON + HMAC-SHA256</text>
+<text x="453.0" y="193.9" font-size="16" font-weight="bold" fill="#1d2430">tag</text>
+<text x="453.0" y="219.1" font-size="13" fill="#4a5565">tag checked before parsing</text>
+<text x="453.0" y="238.1" font-size="13" fill="#4a5565">Java: JEP 290 allowlist</text>
+<rect x="435.0" y="287.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">X-Signature t=...,</text>
+<text x="453.0" y="337.9" font-size="16" font-weight="bold" fill="#1d2430">v1=...</text>
+<text x="453.0" y="363.1" font-size="13" fill="#4a5565">HMAC over the raw body</text>
+<text x="453.0" y="382.1" font-size="13" fill="#4a5565">300 s window, event id once</text>
+<rect x="435.0" y="431.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="459.9" font-size="16" font-weight="bold" fill="#1d2430">Ed25519 manifest</text>
+<text x="453.0" y="481.9" font-size="16" font-weight="bold" fill="#1d2430">signature</text>
+<text x="453.0" y="507.1" font-size="13" fill="#4a5565">pinned public key</text>
+<text x="453.0" y="526.1" font-size="13" fill="#4a5565">hash, then version &gt; installed</text>
+<rect x="435.0" y="575.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="603.9" font-size="16" font-weight="bold" fill="#1d2430">ci_audit.py</text>
+<text x="453.0" y="629.1" font-size="13" fill="#4a5565">CI001..CI006</text>
+<text x="453.0" y="648.1" font-size="13" fill="#4a5565">SHA pins, env not ${{ }}</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Preferences</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">only dicts and strings</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">Order paid</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">only when the provider says so</text>
+<rect x="805.0" y="349.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">Plugin installed</text>
+<text x="823.0" y="403.1" font-size="13" fill="#4a5565">only what the release key</text>
+<text x="823.0" y="422.1" font-size="13" fill="#4a5565">signed</text>
+<rect x="805.0" y="471.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="823.0" y="499.9" font-size="16" font-weight="bold" fill="#1d2430">Release</text>
+<text x="823.0" y="525.1" font-size="13" fill="#4a5565">with build provenance</text>
+<polyline points="315.0,191.0 375.0,191.0 375.0,202.0 435.0,202.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,202.0 425.0,207.0 425.0,197.0" fill="#3d4756"/>
+<polyline points="315.0,324.0 375.0,324.0 375.0,346.0 435.0,346.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,346.0 425.0,351.0 425.0,341.0" fill="#3d4756"/>
+<polyline points="315.0,457.0 375.0,457.0 375.0,490.0 435.0,490.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,490.0 425.0,495.0 425.0,485.0" fill="#3d4756"/>
+<polyline points="315.0,590.0 375.0,590.0 375.0,623.0 435.0,623.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,623.0 425.0,628.0 425.0,618.0" fill="#3d4756"/>
+<polyline points="685.0,202.0 745.0,202.0 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<polyline points="685.0,346.0 745.0,346.0 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
+<polyline points="685.0,490.0 745.0,490.0 745.0,397.0 805.0,397.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,397.0 795.0,402.0 795.0,392.0" fill="#3d4756"/>
+<polyline points="685.0,623.0 745.0,623.0 745.0,509.5 805.0,509.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,509.5 795.0,514.5 795.0,504.5" fill="#3d4756"/>
+<text x="40.0" y="745.0" font-size="15" fill="#4a5565">- On vulnerable/ the pickle cookie runs code in the uvicorn process (integration test checks the process id).</text>
+</svg>

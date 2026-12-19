@@ -1,0 +1,26 @@
+# Diagram for 01-slis-slos-and-error-budgets. Author: Animesh Kumar Dubey
+title: SLIs, SLOs and error budgets from request data
+subtitle: one budget formula, computed by the library and by Prometheus, checked against each other
+columns:
+  - name: Requests
+    color: gray
+    boxes:
+      - {id: users, title: Users, lines: ["GET /orders/{id}", "health checks excluded"]}
+      - {id: data, title: Request data, lines: ["POST /v1/budget", "75-day scenario.yaml"]}
+  - name: Orders service
+    color: blue
+    boxes:
+      - {id: app, title: slo_budget app, lines: ["counts ok / error", "latency histogram", "minute buckets"]}
+      - {id: lib, title: Budget library, lines: ["SLI = good / valid", "budget = (1 - target) x valid", "burn = error ratio / budget"]}
+  - name: Decisions
+    color: green
+    boxes:
+      - {id: prom, title: Prometheus, lines: ["recording rules", "budget remaining 30d"]}
+      - {id: policy, title: budget-policy.yaml, lines: ["freeze, page, slow-down", "ticket, caution, normal"]}
+arrows:
+  - {from: users, to: app, label: requests}
+  - {from: data, to: lib, label: buckets}
+  - {from: app, to: prom, label: /metrics}
+  - {from: lib, to: policy, label: report}
+notes:
+  - The integration test checks that Prometheus and the library give the same remaining budget (-19 at 2% errors).

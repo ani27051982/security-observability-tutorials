@@ -1,0 +1,12 @@
+# Lesson 03 (Java): the confidential client oidc-web of the lesson realm. The secret is the realm's
+# demo value; set APP_OIDC_CLIENT_SECRET for anything else.
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8413
+app:
+  oidc:
+    issuer: http://127.0.0.1:8080/realms/oauth2-oidc
+    client-id: oidc-web
+    client-secret: dev-only-not-a-secret-oidc-web
+    post-logout-redirect-uri: "{baseUrl}/logged-out"

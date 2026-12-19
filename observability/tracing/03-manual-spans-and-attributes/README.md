@@ -1,0 +1,162 @@
+# Manual spans and attributes: events, exceptions, links, limits, and keeping card numbers out of your traces
+
+Author: Animesh Kumar Dubey
+
+> OpenTelemetry SDK 1.46.2 (Python), 1.68.0 (Java), **Go 1.27 with go.opentelemetry.io/otel 1.48.0**, FastAPI, Spring Boot
+> 4.2.1, otel/opentelemetry-collector-contrib 0.167.0 (redaction processor). `make test`, `make java`, `make go`.
+
+Builds on [01-otel-concepts](../01-otel-concepts/) and [02-auto-instrumentation](../02-auto-instrumentation/) (agents
+give you HTTP spans; this lesson adds what only your code knows). Links between traces come back in
+[04-context-propagation-http-and-kafka](../04-context-propagation-http-and-kafka/). Pattern background:
+[distributed tracing (Go)](https://github.com/ani27051982/engineering-tutorials/tree/main/designpatterns/go/microservices/distributedtracing).
+
+![POST /pay is one trace (POST /pay SERVER, payment.authorize with a fraud.checked event, POST acquirer CLIENT with one exception event and ERROR on timeout); POST /settle starts a new trace whose settlement.batch span links to each payment; before storage spans pass span limits, the RedactingExporter and the Collector's redaction processor](docs/architecture.png)
+
+*Rendered from [docs/architecture.yaml](docs/architecture.yaml) ([SVG](docs/architecture.svg)).*
+
+```mermaid
+flowchart LR
+  subgraph T1[trace of one payment]
+    S["POST /pay SERVER"] --> A["payment.authorize<br/>event fraud.checked"] --> G["POST acquirer CLIENT<br/>exception event, ERROR"]
+  end
+  B["settlement.batch CONSUMER<br/>new trace"] -. link .-> A
+  A --> L[span limits 32 attrs / 256 chars] --> R[RedactingExporter] -->|OTLP| C[Collector redaction] --> DB[(backend)]
+```
+
+## The problem
+
+Business context lives in manual spans: amounts, card brand, fraud score, outcome. So do the leaks.
+A developer adds `span.set_attribute("app.request.body", json.dumps(body))` to debug a payment, and
+every card number and e-mail address for the next 30 days of retention sits in a tracing backend that
+the whole engineering org can search. One such attribute puts that backend in PCI DSS scope.
+
+The tests reproduce it: with `PAYMENTS_DEBUG_BODY=1` and no redaction, the card number and the e-mail
+are in the exported spans. With the redacting exporter they are replaced and counted
+(`card_number: 1, email: 2`). With the SDK redaction switched off, the Collector's `redaction`
+processor still masks them (`****`, `redaction.masked.count`).
+
+The other three things manual instrumentation gets wrong:
+
+* **Exceptions recorded twice.** Python's `start_as_current_span` records an escaping exception by
+  default; if you also call `record_exception`, the span carries two `exception` events. The tests
+  assert exactly one, with `exception.type`, `exception.message` and a stack trace.
+* **Status for business outcomes.** A payment blocked by the fraud check is a correct answer, not an
+  error: `app.payment.outcome=blocked`, status UNSET. Marking it ERROR makes the error rate a fraud rate.
+* **Unbounded attributes.** A 10,000-character body costs 10 KB per span in every backend. With
+  `max_span_attribute_length=256` and 32 attributes per span, the tests measure: the value is cut
+  to 256 characters, 41 attributes become 32 and 9 are counted as dropped.
+
+**Links** answer the batch question: a settlement run settles 3 payments from 3 different traces. It
+cannot have three parents, so it starts a new trace and links to each payment span.
+
+## When to use it and when not to
+
+**Use manual spans** for operations that mean something to the business or that no library sees
+(authorization decisions, batch jobs, retries inside one call), and for attributes you will query by.
+
+**Do not** wrap every function: a span costs about 140 bytes and a context switch; the trace becomes
+unreadable long before it becomes expensive. Do not put identifiers of people in attributes unless
+you need to search by them and your backend's access and retention allow it.
+
+## Requirements
+
+**Functional**
+
+* `POST /pay` -> one trace: `POST /pay` SERVER -> `payment.authorize` -> `POST` CLIENT (acquirer).
+* `payment.authorize` has exactly these attributes: amount, currency, brand, last 4 digits, outcome; one `fraud.checked` event.
+* A gateway timeout (card ending 0005): one `exception` event, status ERROR "gateway timeout" on the
+  client span, "authorization failed" on its parent, ERROR on the server span (504).
+* A blocked payment (score >= 0.8): HTTP 402, status UNSET, `app.payment.outcome=blocked`.
+* `POST /settle` -> a new root `settlement.batch` (CONSUMER) with one link per authorized payment.
+* Redaction by key (`authorization`, `cookie`, `password`, `cvv`, ...) and by value: Luhn-valid card
+  numbers (a 16-digit order id that fails Luhn is kept), JWTs, AWS access key ids, e-mail addresses.
+* Python, Java and Go implement the same rules and pass the same cases.
+
+**Non-functional**
+
+* Go: `go test -coverprofile` at **99.2%** of statements, included in the section badge.
+* The Collector config is the second line of defence and is exercised in the integration test.
+
+## How it works
+
+Python records the exception itself, once, and tells the context manager not to:
+
+```python
+with tracer.start_as_current_span("POST", kind=SpanKind.CLIENT, record_exception=False, ...) as client:
+    try:
+        auth = gateway(card)
+    except GatewayTimeout as exc:
+        client.record_exception(exc)
+        client.set_status(Status(StatusCode.ERROR, "gateway timeout"))
+        client.set_attribute("error.type", "GatewayTimeout")
+        raise
+```
+
+Go has no context manager, so the same rule is explicit: `client.RecordError(err)`, then
+`client.SetStatus(codes.Error, "gateway timeout")`. Java: `client.recordException(e)` in the `catch`.
+
+The redactor is an exporter wrapper, because a finished span is read-only in all three SDKs:
+
+```python
+# python/tracing_manual/redact.py
+return ReadableSpan(name=span.name, context=span.context, parent=span.parent, attributes=attrs, events=events, ...)
+```
+```go
+// go/redact.go
+stub := tracetest.SpanStubFromReadOnlySpan(s)
+stub.Attributes = redactAttrs(stub.Attributes, r.Hits)
+out[i] = stub.Snapshot()
+```
+```java
+// RedactingSpanExporter.java
+return new DelegatingSpanData(span) { public Attributes getAttributes() { return attributes; } ... };
+```
+
+Card numbers are matched as 13 to 19 digits (with spaces or dashes) **and** a passing Luhn check,
+which is what keeps order ids and timestamps out of the false positives.
+
+Links and limits:
+
+```python
+links = [Link(ctx, {"app.link.reason": "settles"}) for ctx in pending]
+with tracer.start_as_current_span("settlement.batch", kind=SpanKind.CONSUMER, links=links): ...
+LIMITS = SpanLimits(max_span_attributes=32, max_span_attribute_length=256, max_events=16, max_links=64)
+```
+
+## Run it
+
+```bash
+make unit regression integration    # Python; integration runs the redacting Collector
+make java                           # Spring Boot version, 90% gate
+make go                             # Go version with coverage
+make run                            # payments on :8000; PAYMENTS_DEBUG_BODY=1 to see the leak
+```
+
+## What the tests prove
+
+| Test | Level | Proves |
+|---|---|---|
+| `tests/unit/test_manual_spans_unit.py` | unit | attributes, event, one exception event, statuses, links across traces, the leak without redaction and its removal with it, seven redaction rules, span limits (256 chars, 32 kept, 9 dropped) |
+| `tests/regression/test_manual_spans_regression.py` | regression | every exported span (attributes, events, statuses) for authorized, timeout and blocked payments, with the debug body redacted |
+| `tests/integration/test_manual_spans_integration.py` | integration | with SDK redaction off, the Collector's redaction processor masks the card and the e-mail in span and event attributes |
+| `go/payments_test.go` | Go | the same tree, statuses, links, limits and redaction rules in Go (99.2% coverage) |
+| `java/.../PaymentsControllerTest.java`, `RedactionTest.java` | Java | the same in Java |
+
+## Failure modes
+
+| What breaks | How it shows | Fix |
+|---|---|---|
+| Debug attributes with request bodies | card numbers, e-mails, tokens searchable in the tracing UI | redact in the SDK and in the Collector; block `*.body` attributes in review |
+| `record_exception` plus the default handler | two exception events, doubled error counts in span-metrics | record once, `record_exception=False` on the context manager |
+| Business outcomes as ERROR | error-rate SLOs burn on fraud declines | outcome attribute, status UNSET |
+| A batch job as the child of one request | one giant trace, or the other requests lose their link | new root plus links |
+| No span limits | multi-KB spans, exporter timeouts, dropped batches | `SpanLimits` / `OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT` |
+| Regex-only card detection | order ids masked, real cards with spaces missed | digits with separators plus Luhn, as here |
+
+## Real-world notes
+
+* PCI DSS requirement 3 is about where the full card number is stored; teams that let it reach traces
+  or logs either scrub at every hop or accept the backend into the cardholder-data environment.
+* The Collector's `redaction` processor can also run in allow-list mode (`allow_all_keys: false`),
+  which drops every attribute not listed: stricter, and the right default for data leaving your organisation.
+* Links are how messaging and batch systems are traced at scale (lesson 04 uses them at the edge too); backends draw them as "follows from" references.

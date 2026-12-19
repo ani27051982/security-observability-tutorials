@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="518" viewBox="0 0 1120 518" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="518" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">JWT validation pitfalls</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">four forgeries from public material pass a naive validator; the strict one rejects all</text>
+<rect x="40.0" y="99.0" width="300.0" height="336.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="410.0" y="99.0" width="300.0" height="336.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Naive validator</text>
+<rect x="780.0" y="99.0" width="300.0" height="336.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Strict validator</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Public material</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">/.well-known/public.pem</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">/static/robots.txt</text>
+<rect x="65.0" y="265.0" width="250.0" height="134.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Forged tokens</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">alg none</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">HS256 with the RSA public key</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">kid ../public/robots.txt</text>
+<text x="83.0" y="376.1" font-size="13" fill="#4a5565">kid ' UNION SELECT '...</text>
+<rect x="435.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/naive/me</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">alg from the header</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">kid into a path and SQL</text>
+<text x="453.0" y="235.1" font-size="13" fill="#4a5565">no exp, aud, iss checks</text>
+<rect x="805.0" y="143.0" width="250.0" height="134.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/strict/me</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">kid: index into a fixed table</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">alg must equal the key's alg</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">exp iat iss aud sub required</text>
+<text x="823.0" y="254.1" font-size="13" fill="#4a5565">leeway 30 s, lifetime cap</text>
+<polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
+<rect x="194.0" y="242.0" width="37.5" height="20" fill="white"/>
+<text x="198.0" y="255.2" font-size="12" fill="#4a5565">build</text>
+<polyline points="315.0,332.0 375.0,332.0 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
+<rect x="317.0" y="308.0" width="102.7" height="20" fill="white"/>
+<text x="321.0" y="321.2" font-size="12" fill="#4a5565">200, role admin</text>
+<polyline points="315.0,332.0 350.0,332.0 350.0,210.0 805.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,210.0 795.0,215.0 795.0,205.0" fill="#3d4756"/>
+<rect x="317.0" y="308.0" width="30.9" height="20" fill="white"/>
+<text x="321.0" y="321.2" font-size="12" fill="#4a5565">401</text>
+<text x="40.0" y="472.9" font-size="15" fill="#4a5565">- The same matrix runs against the FastAPI and the Spring Boot apps over HTTP.</text>
+</svg>

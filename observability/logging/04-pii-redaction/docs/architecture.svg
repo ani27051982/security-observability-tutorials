@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="624" viewBox="0 0 1120 624" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="624" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Redact in the process, after formatting, before writing</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">7 generated secrets, 8 ways to log them: all 7 leak without redaction, none with it</text>
+<rect x="40.0" y="99.0" width="300.0" height="442.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Leak paths</text>
+<rect x="410.0" y="99.0" width="300.0" height="442.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Last processor</text>
+<rect x="780.0" y="99.0" width="300.0" height="442.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Out</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Whole request model</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">password, card_number</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">logged as one field</text>
+<rect x="65.0" y="265.0" width="250.0" height="118.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Headers and query</text>
+<text x="83.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">strings</text>
+<text x="83.0" y="341.1" font-size="13" fill="#4a5565">Authorization, Cookie</text>
+<text x="83.0" y="360.1" font-size="13" fill="#4a5565">uvicorn access log ?token=</text>
+<rect x="65.0" y="409.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="437.9" font-size="16" font-weight="bold" fill="#1d2430">Exceptions and objects</text>
+<text x="83.0" y="463.1" font-size="13" fill="#4a5565">card in an error message</text>
+<text x="83.0" y="482.1" font-size="13" fill="#4a5565">e-mail in a repr / toString</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">By key</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">password, token, api_key,</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">authorization -&gt; [REDACTED]</text>
+<rect x="435.0" y="265.0" width="250.0" height="115.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">By pattern</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">e-mail -&gt; j***@example.com</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">Luhn card -&gt; [CARD ****1111]</text>
+<text x="453.0" y="357.1" font-size="13" fill="#4a5565">JWT, bearer, URL credentials</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">stdout</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">nothing to delete later</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">order 1234567890123456 kept</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,324.0 375.0,324.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,457.0 375.0,457.0 375.0,322.5 435.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,322.5 425.0,327.5 425.0,317.5" fill="#3d4756"/>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<polyline points="685.0,322.5 745.0,322.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="298.5" width="63.1" height="20" fill="white"/>
+<text x="691.0" y="311.7" font-size="12" fill="#4a5565">JSON line</text>
+<text x="40.0" y="579.0" font-size="15" fill="#4a5565">- Python: a structlog processor after format_exc_info. Java: a Spring Boot structured-logging value processor.</text>
+</svg>

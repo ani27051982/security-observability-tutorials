@@ -1,0 +1,60 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'One Collector, three stores, one Grafana: the stack in Docker Compose'
+subtitle: every port on 127.0.0.1; datasources provisioned with links between them
+columns:
+- name: App
+  color: blue
+  boxes:
+  - id: app
+    title: checkout
+    lines:
+    - traces, metrics, logs
+    - one Resource
+- name: Collector
+  color: teal
+  boxes:
+  - id: col
+    title: otelcol-contrib 0.167.0
+    lines:
+    - memory_limiter, resource, batch
+- name: Stores
+  color: purple
+  boxes:
+  - id: tempo
+    title: Tempo 3.1.2
+    lines:
+    - traces
+  - id: loki
+    title: Loki 3.7.11
+    lines:
+    - logs, OTLP ingest
+  - id: prom
+    title: Prometheus v3.17.0
+    lines:
+    - OTLP receiver, exemplars
+- name: UI
+  color: amber
+  boxes:
+  - id: grafana
+    title: Grafana 13.3.3
+    lines:
+    - no anonymous access
+arrows:
+- from: app
+  to: col
+  label: OTLP/HTTP
+- from: col
+  to: tempo
+  label: per signal
+- from: col
+  to: loki
+- from: col
+  to: prom
+- from: tempo
+  to: grafana
+  label: datasources
+- from: loki
+  to: grafana
+- from: prom
+  to: grafana

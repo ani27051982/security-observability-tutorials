@@ -1,0 +1,56 @@
+{
+  "20 min outage": {
+    "ErrorBudgetFastBurn (long window only)": {
+      "fires_after_onset_min": 3,
+      "still_firing_after_recovery_min": 59
+    },
+    "ErrorBudgetFastBurn (multi-window)": {
+      "fires_after_onset_min": 3,
+      "still_firing_after_recovery_min": 4
+    },
+    "ErrorBudgetSlowBurn (long window only)": {
+      "fires_after_onset_min": 18,
+      "still_firing_after_recovery_min": 357
+    },
+    "ErrorBudgetSlowBurn (multi-window)": {
+      "fires_after_onset_min": 18,
+      "still_firing_after_recovery_min": 29
+    }
+  },
+  "5 min outage": {
+    "ErrorBudgetFastBurn (long window only)": {
+      "fires_after_onset_min": 3,
+      "still_firing_after_recovery_min": 59
+    },
+    "ErrorBudgetFastBurn (multi-window)": {
+      "fires_after_onset_min": 3,
+      "still_firing_after_recovery_min": 4
+    },
+    "ErrorBudgetSlowBurn (long window only)": {
+      "fires_after_onset_min": 18,
+      "still_firing_after_recovery_min": 357
+    },
+    "ErrorBudgetSlowBurn (multi-window)": {
+      "fires_after_onset_min": 18,
+      "still_firing_after_recovery_min": 29
+    }
+  },
+  "60 min outage": {
+    "ErrorBudgetFastBurn (long window only)": {
+      "fires_after_onset_min": 3,
+      "still_firing_after_recovery_min": 59
+    },
+    "ErrorBudgetFastBurn (multi-window)": {
+      "fires_after_onset_min": 3,
+      "still_firing_after_recovery_min": 4
+    },
+    "ErrorBudgetSlowBurn (long window only)": {
+      "fires_after_onset_min": 18,
+      "still_firing_after_recovery_min": 357
+    },
+    "ErrorBudgetSlowBurn (multi-window)": {
+      "fires_after_onset_min": 18,
+      "still_firing_after_recovery_min": 29
+    }
+  }
+}

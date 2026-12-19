@@ -1,0 +1,53 @@
+# Diagram for the resource-server lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: A resource server that validates JWT access tokens against the issuer's JWKS
+subtitle: RS256 only, then issuer, audience, time (30 s skew), token type and scope; RFC 6750 error headers
+columns:
+- name: Callers
+  color: gray
+  boxes:
+  - id: reader
+    title: orders-reader
+    lines:
+    - scope orders.read
+    - aud orders-api
+  - id: other
+    title: Wrong tokens
+    lines:
+    - no audience, ID token,
+    - alg none, HS256, forged
+- name: Orders API (FastAPI, Spring)
+  color: blue
+  boxes:
+  - id: val
+    title: Token validation
+    lines:
+    - key by kid from cached JWKS
+    - iss, aud, exp, nbf, typ
+  - id: scope
+    title: Scope per endpoint
+    lines:
+    - GET orders.read
+    - POST orders.write
+- name: Keycloak
+  color: green
+  boxes:
+  - id: jwks
+    title: JWKS (certs)
+    lines:
+    - cached 5 min
+    - 'unknown kid: 1 refetch / 30 s'
+arrows:
+- from: reader
+  to: val
+  label: Bearer
+- from: other
+  to: val
+  label: '401'
+- from: val
+  to: scope
+- from: val
+  to: jwks
+  label: keys
+notes:
+- 'Spring''s default withJwkSetUri decoder downloads the JWKS once per unknown kid: 20 forged tokens, 20 downloads.'

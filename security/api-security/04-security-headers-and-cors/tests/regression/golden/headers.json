@@ -1,0 +1,94 @@
+{
+  "fixed: GET from a sandboxed iframe (null)": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "cross-origin-resource-policy": "same-origin",
+    "referrer-policy": "no-referrer",
+    "status": 200,
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "fixed: GET from evil-example.com": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "cross-origin-resource-policy": "same-origin",
+    "referrer-policy": "no-referrer",
+    "status": 200,
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "fixed: GET from the real frontend": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-origin": "https://app.example.com",
+    "access-control-expose-headers": "RateLimit",
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "cross-origin-resource-policy": "same-origin",
+    "referrer-policy": "no-referrer",
+    "status": 200,
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "fixed: preflight DELETE from evil-example.com": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "cross-origin-resource-policy": "same-origin",
+    "referrer-policy": "no-referrer",
+    "status": 204,
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "fixed: preflight PATCH from the real frontend": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-headers": "authorization, content-type",
+    "access-control-allow-methods": "GET, PATCH, POST",
+    "access-control-allow-origin": "https://app.example.com",
+    "access-control-max-age": "600",
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "cross-origin-resource-policy": "same-origin",
+    "referrer-policy": "no-referrer",
+    "status": 204,
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "vulnerable: GET from a sandboxed iframe (null)": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-origin": "null",
+    "status": 200
+  },
+  "vulnerable: GET from evil-example.com": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-origin": "https://evil-example.com",
+    "status": 200
+  },
+  "vulnerable: GET from the real frontend": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-origin": "https://app.example.com",
+    "status": 200
+  },
+  "vulnerable: preflight DELETE from evil-example.com": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "DELETE",
+    "access-control-allow-origin": "https://evil-example.com",
+    "status": 204
+  },
+  "vulnerable: preflight PATCH from the real frontend": {
+    "access-control-allow-credentials": "true",
+    "access-control-allow-headers": "content-type",
+    "access-control-allow-methods": "PATCH",
+    "access-control-allow-origin": "https://app.example.com",
+    "status": 204
+  }
+}

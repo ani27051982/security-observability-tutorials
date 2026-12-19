@@ -1,0 +1,46 @@
+{
+  "fixed": {
+    "ecb_cut_and_paste": {
+      "role": null,
+      "status": 401,
+      "succeeded": false
+    },
+    "ecb_equal_blocks": {
+      "blocks": 7,
+      "distinct": 7,
+      "succeeded": false
+    },
+    "hardcoded_key": {
+      "role": null,
+      "status": 401,
+      "succeeded": false
+    },
+    "predict_reset_token": {
+      "method": null,
+      "status": 400,
+      "succeeded": false
+    }
+  },
+  "vulnerable": {
+    "ecb_cut_and_paste": {
+      "role": "admin",
+      "status": 200,
+      "succeeded": true
+    },
+    "ecb_equal_blocks": {
+      "blocks": 5,
+      "distinct": 4,
+      "succeeded": true
+    },
+    "hardcoded_key": {
+      "role": "admin",
+      "status": 200,
+      "succeeded": true
+    },
+    "predict_reset_token": {
+      "method": "Mersenne Twister",
+      "status": 200,
+      "succeeded": true
+    }
+  }
+}

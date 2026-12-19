@@ -1,0 +1,6 @@
+{
+  "JWE ECDH-ES+A256KW + A256GCM (nested JWS)": 791,
+  "JWE RSA-OAEP-256 + A256GCM (nested JWS)": 898,
+  "JWE dir + A256GCM (claims only, self-issued)": 273,
+  "JWS ES256": 321
+}

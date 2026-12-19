@@ -1,0 +1,34 @@
+# Collector for the manual-spans lesson: the second line of defence. Whatever an SDK forgot to redact,
+# the redaction processor masks before the batch leaves for storage (card numbers, e-mails, bearer tokens).
+# Author: Animesh Kumar Dubey
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  redaction:
+    allow_all_keys: true
+    blocked_key_patterns:
+      - "(?i).*(authorization|cookie|password|secret).*"
+    blocked_values:
+      - "\\b4[0-9]{12}(?:[0-9]{3})?\\b"                       # Visa
+      - "\\b5[1-5][0-9]{14}\\b"                               # Mastercard
+      - "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"     # e-mail
+      - "eyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]+"  # JWT
+    summary: info
+  batch:
+    timeout: 200ms
+exporters:
+  file:
+    path: /out/traces.jsonl
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [redaction, batch]
+      exporters: [file]

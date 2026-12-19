@@ -1,0 +1,44 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'One trace, two backends: Jaeger 2.23.0 and Tempo, read back through their APIs'
+subtitle: the Collector fans out; both query APIs return OTLP/JSON with different envelopes and id encodings
+columns:
+- name: Services
+  color: blue
+  boxes:
+  - id: apps
+    title: frontend, checkout, payments
+    lines:
+    - one failed charge
+- name: Collector
+  color: teal
+  boxes:
+  - id: col
+    title: otlp -> batch
+    lines:
+    - two otlphttp exporters
+- name: Backends
+  color: purple
+  boxes:
+  - id: jaeger
+    title: Jaeger
+    lines:
+    - GET /api/v3/traces/{id}
+    - no access control
+  - id: tempo
+    title: Tempo
+    lines:
+    - GET /api/v2/traces/{id}
+    - TraceQL, X-Scope-OrgID
+arrows:
+- from: apps
+  to: col
+  label: OTLP/HTTP
+- from: col
+  to: jaeger
+  label: OTLP
+- from: col
+  to: tempo
+  label: tenant shop
+notes:
+- 'X-Scope-OrgID separates tenants but authenticates nobody: put an auth proxy in front of both.'

@@ -1,0 +1,10 @@
+# Accepted image findings, read by `trivy image --ignorefile .trivyignore.yaml`.
+# Author: Animesh Kumar Dubey
+#
+# Every entry needs a statement (why it is acceptable) and expired_at (when it must be looked at again).
+# On that date Trivy reports the finding again and the gate fails: an acceptance cannot be forgotten.
+# The lesson's lint rejects entries without either, or with an expiry more than 90 days ahead.
+vulnerabilities:
+  - id: CVE-2020-14343
+    statement: "PyYAML full_load/unsafe load is never called on untrusted input in this image (scan target only)"
+    expired_at: 2027-03-01

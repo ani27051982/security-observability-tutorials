@@ -1,0 +1,39 @@
+# Architecture diagram for OWASP A02 Security Misconfiguration: the same code, two sets of settings.
+# Author: Animesh Kumar Dubey
+title: "A02:2025 Security Misconfiguration: same code, different settings"
+subtitle: "six checks and an OWASP ZAP baseline scan against both apps; ZAP sees the headers, the checks see the rest"
+columns:
+  - name: Vulnerable settings
+    color: amber
+    boxes:
+      - id: vcfg
+        title: what was left on
+        lines: ["admin / admin", "debug=True, include-stacktrace=always", "/debug/env, actuator exposure *", "CORS * with credentials", "no security headers", "XML external entities on"]
+      - id: vres
+        title: "6 of 6 checks succeed"
+        lines: ["traceback with the database URL", "payment API key from the environment", "evil.example reads responses", "file read through an entity"]
+  - name: Probes
+    color: red
+    boxes:
+      - id: checks
+        title: owasp_a02_attacks.py
+        lines: ["login admin/admin", "GET /api/orders/7 (crashes)", "GET /debug/env, /docs", "Origin: https://evil.example", "header audit", "<!ENTITY leak SYSTEM file://...>"]
+      - id: zap
+        title: ZAP baseline 2.17.1
+        lines: ["spider + passive rules", "vulnerable: 10020 10021 10038 90022", "fixed: 90022 (any HTTP 500)"]
+  - name: Hardened settings
+    color: green
+    boxes:
+      - id: fcfg
+        title: checked at startup
+        lines: ["no default: weak password = no start", "wildcard origin = no start", "debug off, /docs off, health only", "8 security headers on every answer", "DOCTYPE refused"]
+      - id: fres
+        title: "0 of 6 checks succeed"
+        lines: ["500 with a correlation id only", "details in the server log", "CORS: 403 for evil.example"]
+arrows:
+  - {from: checks, to: vcfg, label: HTTP}
+  - {from: checks, to: fcfg, label: HTTP}
+  - {from: vcfg, to: vres}
+  - {from: fcfg, to: fres}
+notes:
+  - "Python and Java answer the same way; the Java checks run against embedded Tomcat on a random port, ZAP against the uvicorn servers."

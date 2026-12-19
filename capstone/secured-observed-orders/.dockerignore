@@ -1,0 +1,5 @@
+# Only the app code and the built jar go into the images. Author: Animesh Kumar Dubey
+*
+!python/capstone_orders/**
+!java/target/orders.jar
+**/__pycache__

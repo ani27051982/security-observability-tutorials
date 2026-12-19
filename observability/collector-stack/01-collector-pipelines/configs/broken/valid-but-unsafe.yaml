@@ -1,0 +1,35 @@
+# Broken on purpose, but `validate` accepts it: memory_limiter after batch, no redaction before an
+# outside exporter, a token written into the file, TLS verification off, pprof open on every interface,
+# and an unused processor. Only the lint in collector_pipelines/lint.py catches these.
+# Author: Animesh Kumar Dubey
+extensions:
+  pprof:
+    endpoint: 0.0.0.0:1777
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  batch: {}
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 400
+  attributes/unused:
+    actions:
+      - key: user.email
+        action: delete
+exporters:
+  otlphttp/vendor:
+    endpoint: https://otlp.vendor.example:4318
+    headers:
+      authorization: Bearer dev-only-not-a-secret
+    tls:
+      insecure_skip_verify: true
+service:
+  extensions: [pprof]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch, memory_limiter]
+      exporters: [otlphttp/vendor]

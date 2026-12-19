@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="560" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Manual spans: attributes, events, exceptions, links, limits and redaction</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">Python, Java and Go versions of one payments service</text>
+<rect x="40.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">POST /pay (one trace)</text>
+<rect x="410.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#faf8ff" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#6b46c1">POST /settle (new trace)</text>
+<rect x="780.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Before storage</text>
+<rect x="65.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">POST /pay</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">SERVER</text>
+<rect x="65.0" y="246.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">payment.authorize</text>
+<text x="83.0" y="300.1" font-size="13" fill="#4a5565">event fraud.checked</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">outcome attribute</text>
+<rect x="65.0" y="368.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="396.9" font-size="16" font-weight="bold" fill="#1d2430">POST acquirer</text>
+<text x="83.0" y="422.1" font-size="13" fill="#4a5565">CLIENT; timeout = one</text>
+<text x="83.0" y="441.1" font-size="13" fill="#4a5565">exception event + ERROR</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">settlement.batch</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">CONSUMER, new root</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">one link per payment</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Span limits</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">32 attributes, 256 chars</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">RedactingExporter</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">Luhn cards, e-mail, JWT, keys</text>
+<rect x="805.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">Collector redaction</text>
+<text x="823.0" y="403.1" font-size="13" fill="#4a5565">second line of defence</text>
+<polyline points="190.0,220.0 190.0,246.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,246.0 185.0,236.0 195.0,236.0" fill="#3d4756"/>
+<rect x="194.0" y="223.0" width="36.5" height="20" fill="white"/>
+<text x="198.0" y="236.2" font-size="12" fill="#4a5565">child</text>
+<polyline points="190.0,342.0 190.0,368.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,368.0 185.0,358.0 195.0,358.0" fill="#3d4756"/>
+<rect x="194.0" y="345.0" width="36.5" height="20" fill="white"/>
+<text x="198.0" y="358.2" font-size="12" fill="#4a5565">child</text>
+<polyline points="435.0,191.0 375.0,191.0 375.0,294.0 315.0,294.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,294.0 325.0,289.0 325.0,299.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="35.5" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">links</text>
+<polyline points="685.0,191.0 745.0,191.0 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="74.6" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">every span</text>
+<polyline points="930.0,220.0 930.0,246.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,246.0 925.0,236.0 935.0,236.0" fill="#3d4756"/>
+<rect x="934.0" y="223.0" width="46.9" height="20" fill="white"/>
+<text x="938.0" y="236.2" font-size="12" fill="#4a5565">export</text>
+<polyline points="930.0,323.0 930.0,349.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,349.0 925.0,339.0 935.0,339.0" fill="#3d4756"/>
+<rect x="934.0" y="326.0" width="38.7" height="20" fill="white"/>
+<text x="938.0" y="339.2" font-size="12" fill="#4a5565">OTLP</text>
+</svg>

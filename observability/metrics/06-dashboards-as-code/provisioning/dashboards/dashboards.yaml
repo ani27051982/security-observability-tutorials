@@ -1,0 +1,13 @@
+# Grafana dashboard provisioning: every JSON file in /var/lib/grafana/dashboards, read-only in the UI.
+# Author: Animesh Kumar Dubey
+apiVersion: 1
+providers:
+  - name: generated
+    folder: Generated
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 10
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

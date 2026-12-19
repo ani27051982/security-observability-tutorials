@@ -1,0 +1,24 @@
+# Diagram for 03-ssrf. Author: Animesh Kumar Dubey
+title: "SSRF: a URL preview that reaches the metadata service"
+subtitle: allow-list the host, resolve once, refuse non-public addresses, connect to the checked IP
+columns:
+  - name: Attacker
+    color: red
+    boxes:
+      - {id: payloads, title: URLs, lines: ["127.0.0.1, 2130706433, 127.1", "[::ffff:127.0.0.1]", "public host that redirects in"]}
+  - name: Preview endpoint
+    color: amber
+    boxes:
+      - {id: vuln, title: /vulnerable, lines: ["any URL, follows redirects"]}
+      - {id: naive, title: /naive, lines: ["string blocklist on the host"]}
+      - {id: fixed, title: /fixed, lines: ["host allow-list, ports", "every address public", "pinned IP, hops re-checked"]}
+  - name: Network
+    color: purple
+    boxes:
+      - {id: meta, title: Metadata service, lines: ["169.254.169.254 (lab: 127.0.0.1)", "fake credentials"]}
+      - {id: cdn, title: Allowed CDN, lines: ["cdn.lab.test -> 127.0.0.2"]}
+arrows:
+  - {from: payloads, to: vuln, label: POST url}
+  - {from: vuln, to: meta, label: leaks}
+  - {from: naive, to: meta, label: bypassed}
+  - {from: fixed, to: cdn, label: only this}

@@ -1,0 +1,10 @@
+# Lesson 07 (Java): tokens from the lesson realm for orders-api; decisions from OPA (policy/orders.rego).
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8417
+app:
+  issuer: http://127.0.0.1:8080/realms/oauth2-oidc
+  jwks-url: ${app.issuer}/protocol/openid-connect/certs
+  audience: orders-api
+  opa-url: http://127.0.0.1:8181

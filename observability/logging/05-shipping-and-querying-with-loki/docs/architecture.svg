@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="480" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">JSON files to Loki through the Collector, queried with escaped LogQL</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">one index label (service_name); order_id, customer_id and trace_id are structured metadata</text>
+<rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Services</text>
+<rect x="410.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">OpenTelemetry Collector</text>
+<rect x="780.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Loki 3.7</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">checkout-py</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">structlog JSON lines</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">logs/py-checkout.log</text>
+<rect x="65.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">checkout-java</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">Spring Boot ECS JSON</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">logs/java-checkout.log</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">filelog receivers</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">json_parser: time, severity</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">service -&gt; service.name</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">otlphttp exporter</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">http://loki:3100/otlp</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">batch 200 ms</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Streams</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">label: service_name</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">metadata: order_id, trace_id</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">LogQL</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">| order_id="o-4"</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">count_over_time by level</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="26.7" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">tail</text>
+<polyline points="315.0,313.0 375.0,313.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<polyline points="685.0,313.0 745.0,313.0 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="38.7" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">OTLP</text>
+<polyline points="930.0,239.0 930.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,265.0 925.0,255.0 935.0,255.0" fill="#3d4756"/>
+<text x="40.0" y="434.9" font-size="15" fill="#4a5565">- An order_id pasted into the query lets customer c-1 read c-2's lines; quoting every value as a literal stops it (proven against Loki).</text>
+</svg>

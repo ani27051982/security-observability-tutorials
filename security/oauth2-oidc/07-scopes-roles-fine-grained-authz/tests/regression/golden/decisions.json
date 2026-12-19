@@ -1,0 +1,198 @@
+{
+  "alice read order 1 (alice, eu, 40)": {
+    "allow": true,
+    "reasons": [
+      "owner reads own order"
+    ]
+  },
+  "alice read order 2 (alice, eu, 250)": {
+    "allow": true,
+    "reasons": [
+      "owner reads own order"
+    ]
+  },
+  "alice read order 3 (erin, us, 30)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "alice read order 4 (bob, eu, 20)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "alice refund order 1 (alice, eu, 40)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this",
+      "nobody refunds their own order"
+    ]
+  },
+  "alice refund order 2 (alice, eu, 250)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this",
+      "nobody refunds their own order"
+    ]
+  },
+  "alice refund order 3 (erin, us, 30)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "alice refund order 4 (bob, eu, 20)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "bob read order 1 (alice, eu, 40)": {
+    "allow": true,
+    "reasons": [
+      "support reads orders of their region"
+    ]
+  },
+  "bob read order 2 (alice, eu, 250)": {
+    "allow": true,
+    "reasons": [
+      "support reads orders of their region"
+    ]
+  },
+  "bob read order 3 (erin, us, 30)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "bob read order 4 (bob, eu, 20)": {
+    "allow": true,
+    "reasons": [
+      "owner reads own order",
+      "support reads orders of their region"
+    ]
+  },
+  "bob refund order 1 (alice, eu, 40)": {
+    "allow": true,
+    "reasons": [
+      "support refunds up to 100 in their region"
+    ]
+  },
+  "bob refund order 2 (alice, eu, 250)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "bob refund order 3 (erin, us, 30)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "bob refund order 4 (bob, eu, 20)": {
+    "allow": false,
+    "reasons": [
+      "nobody refunds their own order",
+      "support refunds up to 100 in their region"
+    ]
+  },
+  "carol read order 1 (alice, eu, 40)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "carol read order 2 (alice, eu, 250)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "carol read order 3 (erin, us, 30)": {
+    "allow": true,
+    "reasons": [
+      "support reads orders of their region"
+    ]
+  },
+  "carol read order 4 (bob, eu, 20)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "carol refund order 1 (alice, eu, 40)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "carol refund order 2 (alice, eu, 250)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "carol refund order 3 (erin, us, 30)": {
+    "allow": true,
+    "reasons": [
+      "support refunds up to 100 in their region"
+    ]
+  },
+  "carol refund order 4 (bob, eu, 20)": {
+    "allow": false,
+    "reasons": [
+      "no rule grants this"
+    ]
+  },
+  "dave read order 1 (alice, eu, 40)": {
+    "allow": true,
+    "reasons": [
+      "supervisor reads any order"
+    ]
+  },
+  "dave read order 2 (alice, eu, 250)": {
+    "allow": true,
+    "reasons": [
+      "supervisor reads any order"
+    ]
+  },
+  "dave read order 3 (erin, us, 30)": {
+    "allow": true,
+    "reasons": [
+      "supervisor reads any order"
+    ]
+  },
+  "dave read order 4 (bob, eu, 20)": {
+    "allow": true,
+    "reasons": [
+      "supervisor reads any order"
+    ]
+  },
+  "dave refund order 1 (alice, eu, 40)": {
+    "allow": true,
+    "reasons": [
+      "supervisor refunds any amount"
+    ]
+  },
+  "dave refund order 2 (alice, eu, 250)": {
+    "allow": true,
+    "reasons": [
+      "supervisor refunds any amount"
+    ]
+  },
+  "dave refund order 3 (erin, us, 30)": {
+    "allow": true,
+    "reasons": [
+      "supervisor refunds any amount"
+    ]
+  },
+  "dave refund order 4 (bob, eu, 20)": {
+    "allow": true,
+    "reasons": [
+      "supervisor refunds any amount"
+    ]
+  }
+}

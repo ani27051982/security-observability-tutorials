@@ -1,0 +1,47 @@
+[
+  {
+    "key": "note",
+    "redacted": "call me on [EMAIL]",
+    "value": "call me on bob@example.com"
+  },
+  {
+    "key": "note",
+    "redacted": "card [CARD], exp 12/30",
+    "value": "card 4111 1111 1111 1111, exp 12/30"
+  },
+  {
+    "key": "note",
+    "redacted": "order 4111111111111112 is not a card (Luhn)",
+    "value": "order 4111111111111112 is not a card (Luhn)"
+  },
+  {
+    "key": "note",
+    "redacted": "Authorization: Bearer [REDACTED]",
+    "value": "Authorization: Bearer abc.def.ghi"
+  },
+  {
+    "key": "note",
+    "redacted": "token [JWT] leaked",
+    "value": "token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJl leaked"
+  },
+  {
+    "key": "password",
+    "redacted": "[REDACTED]",
+    "value": "hunter2"
+  },
+  {
+    "key": "client_secret",
+    "redacted": "[REDACTED]",
+    "value": "s3cr3t"
+  },
+  {
+    "key": "X-Api-Key",
+    "redacted": "[REDACTED]",
+    "value": "k-123"
+  },
+  {
+    "key": "sku",
+    "redacted": "WIDGET-1",
+    "value": "WIDGET-1"
+  }
+]

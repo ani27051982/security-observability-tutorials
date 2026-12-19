@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="545" viewBox="0 0 1120 545" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="545" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Synthetic checks from probe to pager</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">a prober tests the app like a user; its success rate is an SLI; Alertmanager routes the page</text>
+<rect x="40.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Probing</text>
+<rect x="410.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Alerting</text>
+<rect x="780.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Receivers</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Orders app</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">/healthz</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">POST then GET /orders</text>
+<rect x="65.0" y="265.0" width="250.0" height="134.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Prober</text>
+<text x="83.0" y="319.1" font-size="13" fill="#4a5565">http_2xx and journey</text>
+<text x="83.0" y="338.1" font-size="13" fill="#4a5565">probe_success (blackbox</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">names)</text>
+<text x="83.0" y="376.1" font-size="13" fill="#4a5565">synthetic_probes_total</text>
+<rect x="435.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Prometheus</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">CheckFailing for 1m</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">SLO fast burn</text>
+<text x="453.0" y="235.1" font-size="13" fill="#4a5565">CheckSlow, ProberDown</text>
+<rect x="435.0" y="284.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">Alertmanager</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">route by team, severity</text>
+<text x="453.0" y="357.1" font-size="13" fill="#4a5565">inhibit when prober down</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">orders-pager</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">+ incident-channel</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">orders-tickets</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">slow journeys</text>
+<rect x="805.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">observability-pager</text>
+<text x="823.0" y="403.1" font-size="13" fill="#4a5565">ProberDown</text>
+<polyline points="190.0,265.0 190.0,239.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,239.0 195.0,249.0 185.0,249.0" fill="#3d4756"/>
+<rect x="194.0" y="242.0" width="71.1" height="20" fill="white"/>
+<text x="198.0" y="255.2" font-size="12" fill="#4a5565">every 15 s</text>
+<polyline points="435.0,200.5 375.0,200.5 375.0,332.0 315.0,332.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,332.0 325.0,327.0 325.0,337.0" fill="#3d4756"/>
+<rect x="317.0" y="176.5" width="48.2" height="20" fill="white"/>
+<text x="321.0" y="189.7" font-size="12" fill="#4a5565">scrape</text>
+<polyline points="560.0,258.0 560.0,284.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,284.0 555.0,274.0 565.0,274.0" fill="#3d4756"/>
+<rect x="564.0" y="261.0" width="42.0" height="20" fill="white"/>
+<text x="568.0" y="274.2" font-size="12" fill="#4a5565">alerts</text>
+<polyline points="685.0,332.0 745.0,332.0 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<rect x="687.0" y="308.0" width="46.0" height="20" fill="white"/>
+<text x="691.0" y="321.2" font-size="12" fill="#4a5565">routes</text>
+<polyline points="685.0,332.0 745.0,332.0 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
+<polyline points="685.0,332.0 745.0,332.0 745.0,387.5 805.0,387.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,387.5 795.0,392.5 795.0,382.5" fill="#3d4756"/>
+<text x="40.0" y="499.9" font-size="15" fill="#4a5565">- amtool tests every route; the integration test breaks the app and receives the page on a webhook.</text>
+</svg>

@@ -1,0 +1,28 @@
+# Diagram for the levels-and-sampling lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Fewer log lines without losing the requests that matter
+subtitle: "10,000 requests: 70.27 GB/day logging everything, 4.69 GB/day sampled, all 100 failures complete"
+columns:
+  - name: Per line
+    color: blue
+    boxes:
+      - {id: level, title: Level, lines: ["temporary DEBUG with a TTL", "admin token, reverts itself"]}
+      - {id: rate, title: Rate limit, lines: ["noisy events only: cache.miss", "10/s, then 'suppressed: N'"]}
+  - name: Per request
+    color: green
+    boxes:
+      - {id: buffer, title: Request buffer, lines: ["hold every line of the request", "decide when it ends"]}
+      - {id: decide, title: Keep the request if, lines: ["it failed or was slow", "or keep_trace(id, 10%)"]}
+  - name: Output
+    color: amber
+    boxes:
+      - {id: out, title: stdout, lines: ["whole requests only", "3,840 of 60,000 lines"]}
+      - {id: other, title: Same decision everywhere, lines: ["56 random bits of the trace id", "Python and Java agree"]}
+arrows:
+  - {from: level, to: buffer}
+  - {from: rate, to: decide}
+  - {from: buffer, to: decide}
+  - {from: decide, to: out, label: flush or drop}
+  - {from: decide, to: other}
+notes:
+  - "Random per-line sampling at 10% writes 6,031 lines and leaves 5 of 4,711 requests complete; WARN-only leaves 0 of 100 failures explained."

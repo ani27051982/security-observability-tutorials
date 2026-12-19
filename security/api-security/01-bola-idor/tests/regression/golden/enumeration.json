@@ -1,0 +1,22 @@
+{
+  "/fixed": {
+    "foreign_cents": 0,
+    "foreign_invoices": 0,
+    "found": 15,
+    "requests": 50,
+    "statuses": {
+      "200": 15,
+      "404": 35
+    }
+  },
+  "/vulnerable": {
+    "foreign_cents": 240000,
+    "foreign_invoices": 15,
+    "found": 30,
+    "requests": 50,
+    "statuses": {
+      "200": 30,
+      "404": 20
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "fixed": {
+    "login_set_cookie": "__Host-sid=<id>; HttpOnly; Path=/; SameSite=lax; Secure",
+    "me_with_password_only": 401,
+    "register": {
+      "123456": 422,
+      "Password123!": 422,
+      "plum-tractor-anvil-77": 201
+    },
+    "stuffing": {
+      "bob_compromised": false,
+      "messages": [
+        "invalid username or password",
+        "too many attempts"
+      ],
+      "statuses": [
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        429,
+        429,
+        429,
+        429,
+        429
+      ]
+    }
+  },
+  "vulnerable": {
+    "login_set_cookie": "sid=<id>; Path=/; SameSite=lax",
+    "me_with_password_only": 200,
+    "register": {
+      "123456": 201,
+      "Password123!": 201,
+      "plum-tractor-anvil-77": 201
+    },
+    "stuffing": {
+      "bob_compromised": true,
+      "messages": [
+        "no such user",
+        "wrong password"
+      ],
+      "statuses": [
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        401,
+        401,
+        401,
+        401,
+        200
+      ]
+    }
+  }
+}

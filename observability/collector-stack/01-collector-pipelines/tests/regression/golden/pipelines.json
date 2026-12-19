@@ -1,0 +1,43 @@
+{
+  "broken/undefined-reference.yaml": {
+    "findings": [
+      "traces: no memory_limiter; a traffic spike becomes an out-of-memory kill"
+    ],
+    "pipelines": [
+      "traces: otlp -> debug, otlphttp/vendor"
+    ]
+  },
+  "broken/unknown-type.yaml": {
+    "findings": [
+      "traces: no memory_limiter; a traffic spike becomes an out-of-memory kill"
+    ],
+    "pipelines": [
+      "traces: otlp -> batchh -> debug"
+    ]
+  },
+  "broken/valid-but-unsafe.yaml": {
+    "findings": [
+      "traces: memory_limiter must be the first processor, not batch",
+      "traces: exports outside (otlphttp/vendor) with no processor that removes data",
+      "processor attributes/unused is defined but no pipeline uses it",
+      "otlphttp/vendor: headers.authorization holds a literal credential; use ${env:...}",
+      "otlphttp/vendor: TLS verification is off for https://otlp.vendor.example:4318",
+      "pprof: listens on 0.0.0.0:1777; bind it to 127.0.0.1"
+    ],
+    "pipelines": [
+      "traces: otlp -> batch -> memory_limiter -> otlphttp/vendor"
+    ]
+  },
+  "gateway.yaml": {
+    "findings": [],
+    "pipelines": [
+      "traces: otlp -> memory_limiter -> filter/drop-health -> attributes/strip-secrets -> resource/org -> batch -> otlphttp/vendor, file/archive"
+    ]
+  },
+  "vendor-sink.yaml": {
+    "findings": [],
+    "pipelines": [
+      "traces: otlp -> memory_limiter -> file"
+    ]
+  }
+}

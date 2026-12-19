@@ -1,0 +1,34 @@
+# Collector for the auto-instrumentation lesson: strips secrets the agent cannot, before anything is stored.
+# The Python agent redacts known signature parameters (sig, X-Amz-Signature) but not ?token=; the
+# transform processor rewrites them, and the redaction processor drops captured Authorization headers.
+# Author: Animesh Kumar Dubey
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  transform/redact-query:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - replace_pattern(attributes["url.query"], "(?i)(token|api_key|access_token|password)=[^&]*", "$$1=REDACTED")
+          - replace_pattern(attributes["url.full"], "(?i)(token|api_key|access_token|password)=[^&]*", "$$1=REDACTED")
+          - delete_key(attributes, "http.request.header.authorization")
+          - delete_key(attributes, "http.request.header.cookie")
+  batch:
+    timeout: 200ms
+exporters:
+  file:
+    path: /out/traces.jsonl
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/redact-query, batch]
+      exporters: [file]

@@ -1,0 +1,50 @@
+{
+  "down": {
+    "orders-health": {
+      "reason": "unexpected_status",
+      "status_code": 503,
+      "success": false
+    },
+    "orders-journey": {
+      "reason": "create_failed",
+      "status_code": 503,
+      "success": false
+    }
+  },
+  "ok": {
+    "orders-health": {
+      "reason": "",
+      "status_code": 200,
+      "success": true
+    },
+    "orders-journey": {
+      "reason": "",
+      "status_code": 200,
+      "success": true
+    }
+  },
+  "read_fails": {
+    "orders-health": {
+      "reason": "",
+      "status_code": 200,
+      "success": true
+    },
+    "orders-journey": {
+      "reason": "read_failed",
+      "status_code": 404,
+      "success": false
+    }
+  },
+  "wrong_body": {
+    "orders-health": {
+      "reason": "body_mismatch",
+      "status_code": 200,
+      "success": false
+    },
+    "orders-journey": {
+      "reason": "body_mismatch",
+      "status_code": 200,
+      "success": false
+    }
+  }
+}

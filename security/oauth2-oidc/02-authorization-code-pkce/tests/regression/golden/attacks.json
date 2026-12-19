@@ -1,0 +1,147 @@
+{
+  "code_interception": [
+    {
+      "attacker_got_tokens": true,
+      "attacker_status": 200,
+      "client_uses_pkce": false,
+      "detail": "tokens issued"
+    },
+    {
+      "attacker_got_tokens": false,
+      "attacker_status": 400,
+      "client_uses_pkce": true,
+      "detail": "PKCE verification failed"
+    }
+  ],
+  "id_token_replay": [
+    {
+      "callback_status": 400,
+      "check_nonce": true,
+      "detail": "nonce mismatch: this ID token was not issued for this login",
+      "logged_in_as": null
+    },
+    {
+      "callback_status": 302,
+      "check_nonce": false,
+      "detail": "session started",
+      "logged_in_as": "mallory"
+    }
+  ],
+  "login_csrf": [
+    {
+      "as_requires_pkce": false,
+      "callback_status": 302,
+      "check_state": false,
+      "detail": "session started",
+      "use_pkce": false,
+      "victim_logged_in_as": "mallory"
+    },
+    {
+      "as_requires_pkce": false,
+      "callback_status": 400,
+      "check_state": true,
+      "detail": "state mismatch: this callback does not belong to a login we started",
+      "use_pkce": false,
+      "victim_logged_in_as": null
+    },
+    {
+      "as_requires_pkce": false,
+      "callback_status": 302,
+      "check_state": false,
+      "detail": "session started",
+      "use_pkce": true,
+      "victim_logged_in_as": "mallory"
+    },
+    {
+      "as_requires_pkce": true,
+      "callback_status": 400,
+      "check_state": false,
+      "detail": "PKCE verification failed",
+      "use_pkce": true,
+      "victim_logged_in_as": null
+    }
+  ],
+  "redirect_manipulation": {
+    "exact": [
+      {
+        "code_sent_to_host": "app.example",
+        "redirect_uri": "https://app.example/cb",
+        "status": 302
+      },
+      {
+        "code_sent_to_host": null,
+        "redirect_uri": "https://app.example.evil.example/steal",
+        "status": 400
+      },
+      {
+        "code_sent_to_host": null,
+        "redirect_uri": "https://app.example@evil.example/steal",
+        "status": 400
+      },
+      {
+        "code_sent_to_host": null,
+        "redirect_uri": "https://app.example/redirect?to=https://evil.example",
+        "status": 400
+      }
+    ],
+    "prefix": [
+      {
+        "code_sent_to_host": "app.example",
+        "redirect_uri": "https://app.example/cb",
+        "status": 302
+      },
+      {
+        "code_sent_to_host": "app.example.evil.example",
+        "redirect_uri": "https://app.example.evil.example/steal",
+        "status": 302
+      },
+      {
+        "code_sent_to_host": "evil.example",
+        "redirect_uri": "https://app.example@evil.example/steal",
+        "status": 302
+      },
+      {
+        "code_sent_to_host": "app.example",
+        "redirect_uri": "https://app.example/redirect?to=https://evil.example",
+        "status": 302
+      }
+    ]
+  },
+  "token_endpoint": [
+    {
+      "case": "first use with the right verifier",
+      "result": "tokens issued",
+      "status": 200
+    },
+    {
+      "case": "the same code again",
+      "result": "unknown or used code",
+      "status": 400
+    },
+    {
+      "case": "a different redirect_uri",
+      "result": "redirect_uri differs from the authorization request",
+      "status": 400
+    },
+    {
+      "case": "a wrong verifier",
+      "result": "PKCE verification failed",
+      "status": 400
+    },
+    {
+      "case": "no verifier",
+      "result": "PKCE verification failed",
+      "status": 400
+    },
+    {
+      "case": "another client's id",
+      "result": "code was issued to another client",
+      "status": 400
+    },
+    {
+      "case": "a verifier for a code issued without a challenge",
+      "result": "code_verifier sent for a code issued without a challenge (PKCE downgrade)",
+      "status": 400
+    }
+  ]
+}

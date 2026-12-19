@@ -1,0 +1,99 @@
+# Capstone: one orders service, secured and observed, attacked and faulted in Docker Compose.
+# Author: Animesh Kumar Dubey
+name: Capstone
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "capstone/**"
+      - ".github/workflows/capstone.yml"
+      - ".github/scripts/**"
+      - "tools/**"
+      - "java-parent/**"
+      - "conftest.py"
+      - "pyproject.toml"
+      - "requirements-*.txt"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capstone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SECTION: capstone
+  CI: "true"
+  PROMETHEUS_IMAGE: prom/prometheus:v3.17.0
+
+jobs:
+  checks:
+    name: Unit, regression and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Write access only so a push to main can publish the coverage badge to the badges branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt
+      - name: promtool from the pinned image
+        run: |
+          mkdir -p "$HOME/bin"
+          id=$(docker create "$PROMETHEUS_IMAGE") && docker cp "$id:/bin/promtool" "$HOME/bin/" && docker rm "$id"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Python unit and regression tests, 90% line coverage
+        run: python -m pytest -m "unit or regression" --cov="$SECTION" --cov-report=xml --cov-report=term "$SECTION"
+      - name: Java lessons, 90% line coverage each
+        run: tools/java_section.sh "$SECTION"
+      - name: Coverage gate and badge
+        run: tools/coverage_section.sh "$SECTION" capstone
+      - name: Publish coverage badge
+        run: bash .github/scripts/publish_coverage_badges.sh
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+  integration:
+    name: Integration in Docker Compose
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt
+      - name: The Java parent (the test builds the service jar)
+        run: mvn -B -q -ntp -f java-parent/pom.xml install
+      - name: Pull the images in parallel
+        run: |
+          for image in keycloak/keycloak:26.8.3 otel/opentelemetry-collector-contrib:0.167.0 \
+              jaegertracing/jaeger:2.23.0 grafana/loki:3.7.11 "$PROMETHEUS_IMAGE" \
+              python:3.13.18-slim-trixie eclipse-temurin:21.0.13_9-jre-noble; do
+            docker pull -q "$image" &
+          done
+          wait
+      - name: Integration tests (build both images, Compose up, attacks, faults, Loki, Jaeger, Prometheus)
+        run: python -m pytest -m integration "$SECTION"

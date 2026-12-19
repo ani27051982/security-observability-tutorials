@@ -1,0 +1,30 @@
+{
+  "ES256": {
+    "alg": "ES256",
+    "crv": "P-256",
+    "kid": "<2 chars>",
+    "kty": "EC",
+    "use": "sig",
+    "x": "<43 chars>",
+    "y": "<43 chars>"
+  },
+  "EdDSA": {
+    "alg": "EdDSA",
+    "crv": "Ed25519",
+    "kid": "<2 chars>",
+    "kty": "OKP",
+    "use": "sig",
+    "x": "<43 chars>"
+  },
+  "RS256": {
+    "alg": "RS256",
+    "e": "AQAB",
+    "key_ops": [
+      "verify"
+    ],
+    "kid": "<2 chars>",
+    "kty": "RSA",
+    "n": "<342 chars>",
+    "use": "sig"
+  }
+}

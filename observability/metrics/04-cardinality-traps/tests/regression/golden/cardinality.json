@@ -1,0 +1,44 @@
+{
+  "2000 requests, 2000 users": {
+    "fixed": {
+      "estimated_prometheus_memory_mib": 0.7,
+      "exposition_bytes": 20090,
+      "series": 168,
+      "tenants_reported_as_other": 1200
+    },
+    "naive": {
+      "estimated_prometheus_memory_mib": 62.5,
+      "exposition_bytes": 1626324,
+      "series": 16000,
+      "tenants_reported_as_other": null
+    }
+  },
+  "500 requests, 500 users": {
+    "fixed": {
+      "estimated_prometheus_memory_mib": 0.7,
+      "exposition_bytes": 20102,
+      "series": 168,
+      "tenants_reported_as_other": 300
+    },
+    "naive": {
+      "estimated_prometheus_memory_mib": 15.6,
+      "exposition_bytes": 401324,
+      "series": 4000,
+      "tenants_reported_as_other": null
+    }
+  },
+  "5000 requests, 2000 users": {
+    "fixed": {
+      "estimated_prometheus_memory_mib": 0.7,
+      "exposition_bytes": 20209,
+      "series": 168,
+      "tenants_reported_as_other": 3000
+    },
+    "naive": {
+      "estimated_prometheus_memory_mib": 156.2,
+      "exposition_bytes": 4056804,
+      "series": 40000,
+      "tenants_reported_as_other": null
+    }
+  }
+}

@@ -1,0 +1,49 @@
+# Diagram for the bff-and-mtls lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'Backend-for-frontend: tokens never reach the browser; mTLS between services'
+subtitle: the SPA holds one cookie; the BFF holds the tokens and calls the orders service with a client certificate
+columns:
+- name: Browser
+  color: gray
+  boxes:
+  - id: spa
+    title: SPA
+    lines:
+    - __Host-bff cookie
+    - Secure, HttpOnly, Strict
+- name: BFF (FastAPI, Spring)
+  color: blue
+  boxes:
+  - id: bff
+    title: Session store
+    lines:
+    - access + refresh token
+    - refresh 30 s before exp
+  - id: csrf
+    title: POST /logout
+    lines:
+    - X-CSRF header + Origin
+- name: Services
+  color: green
+  boxes:
+  - id: kc
+    title: Keycloak
+    lines:
+    - orders-bff (confidential)
+  - id: orders
+    title: Orders service
+    lines:
+    - mTLS CERT_REQUIRED
+    - SPIFFE allowlist, cnf
+arrows:
+- from: spa
+  to: bff
+  label: cookie
+- from: bff
+  to: kc
+  label: code, refresh
+- from: bff
+  to: orders
+  label: mTLS + JWT
+notes:
+- Certificates come from a CA made at test time (cryptography, keytool); a token bound to another cert gets 401.

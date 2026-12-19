@@ -1,0 +1,25 @@
+# Diagram for the dashboards-as-code lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Dashboards generated, validated, provisioned
+subtitle: "6 panels; every query checked against lesson 01's metric contract and lesson 05's recording rules"
+columns:
+  - name: Code
+    color: blue
+    boxes:
+      - {id: py, title: builder.py, lines: ["Panel, Dashboard", "2 x 12-column grid"]}
+      - {id: java, title: DashboardBuilder.java, lines: ["same JSON, node for node"]}
+  - name: Checks
+    color: green
+    boxes:
+      - {id: val, title: validate.py, lines: ["ids, grid, data source", "unknown metrics, variables"]}
+      - {id: json, title: red-overview.json, lines: ["committed = generated", "schemaVersion 41"]}
+  - name: Grafana 13.3
+    color: amber
+    boxes:
+      - {id: prov, title: Provisioning, lines: ["data source uid prometheus", "dashboards folder, read-only"]}
+      - {id: q, title: /api/ds/query, lines: ["every panel returns data", "from the real app"]}
+arrows:
+  - {from: py, to: val}
+  - {from: java, to: json}
+  - {from: val, to: prov}
+  - {from: json, to: q}

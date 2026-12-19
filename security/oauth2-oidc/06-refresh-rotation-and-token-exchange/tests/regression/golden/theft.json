@@ -1,0 +1,14 @@
+{
+  "events": [
+    "issue",
+    "rotate",
+    "reuse"
+  ],
+  "family_revoked": true,
+  "log": [
+    "client refreshes: ok",
+    "attacker replays the stolen first token: refresh token reused: every token of this login is revoked",
+    "client refreshes again: refresh token revoked",
+    "attacker tries the client's newest token: refresh token revoked"
+  ]
+}

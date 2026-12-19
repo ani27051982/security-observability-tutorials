@@ -1,0 +1,77 @@
+# Architecture diagram for OWASP A03 Software Supply Chain Failures: two indexes, a lockfile, signed plugins.
+# Author: Animesh Kumar Dubey
+title: 'A03:2025 Software Supply Chain Failures: where your build gets its code'
+subtitle: the attacker publishes acme-billing-utils 99.0.0 publicly; pip --extra-index-url installs it, a hash-pinned lock does not
+columns:
+- name: Sources
+  color: gray
+  boxes:
+  - id: public
+    title: public index
+    lines:
+    - acme-billing-utils 99.0.0 (attacker)
+    - reqeusts 2.32.3 (typosquat)
+    - requests 2.32.3
+  - id: internal
+    title: internal index
+    lines:
+    - acme-billing-utils 1.0.0
+    - acme-auth-client 2.1.0 (tampered on the mirror)
+  - id: upload
+    title: plugin uploads
+    lines:
+    - unsigned
+    - signed by the attacker's key
+    - signed old 1.4.0 (rollback)
+- name: Vulnerable build and service
+  color: amber
+  boxes:
+  - id: vres
+    title: highest version on any index
+    lines:
+    - = pip --extra-index-url
+    - no hash, any name
+  - id: vplug
+    title: checksum sent with the upload
+    lines:
+    - signature ignored
+    - no version check
+  - id: vout
+    title: 6 of 6 attacks succeed
+    lines:
+    - 99.0.0 runs its code at import
+    - backdoored mirror build accepted
+- name: Fixed build and service
+  color: green
+  boxes:
+  - id: fres
+    title: route + lock + hash
+    lines:
+    - acme-* only from internal
+    - name, version, sha256 from the lock
+    - near-miss names = typosquat
+  - id: fplug
+    title: Ed25519 over {name, version, sha256}
+    lines:
+    - digest computed here
+    - trusted key ids only
+    - newer versions only
+  - id: fout
+    title: 0 of 6 attacks succeed
+    lines:
+    - 422 with a reason code
+    - security_event per refusal
+arrows:
+- from: public
+  to: vres
+  label: 99.0.0 wins
+- from: upload
+  to: vplug
+- from: vplug
+  to: vout
+- from: fres
+  to: fplug
+- from: fplug
+  to: fout
+notes:
+- The integration test repeats the dependency confusion with the real pip against two local PEP 503 indexes.

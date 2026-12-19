@@ -1,0 +1,37 @@
+{
+  "allowed CDN page": {
+    "fixed": "fetched 17 bytes",
+    "naive blocklist": "n/a (no public DNS)",
+    "vulnerable": "n/a (no public DNS)"
+  },
+  "metadata as decimal IP": {
+    "fixed": "blocked: host '2130706433' not on the allow-list",
+    "naive blocklist": "LEAKED metadata credentials",
+    "vulnerable": "LEAKED metadata credentials"
+  },
+  "metadata as hex IP": {
+    "fixed": "blocked: host '0x7f000001' not on the allow-list",
+    "naive blocklist": "LEAKED metadata credentials",
+    "vulnerable": "LEAKED metadata credentials"
+  },
+  "metadata as short IP": {
+    "fixed": "blocked: host '127.1' not on the allow-list",
+    "naive blocklist": "LEAKED metadata credentials",
+    "vulnerable": "LEAKED metadata credentials"
+  },
+  "metadata by IP": {
+    "fixed": "blocked: host '127.0.0.1' not on the allow-list",
+    "naive blocklist": "blocked: host 127.0.0.1 is blocked",
+    "vulnerable": "LEAKED metadata credentials"
+  },
+  "redirect from the CDN IP": {
+    "fixed": "blocked: host '127.0.0.2' not on the allow-list",
+    "naive blocklist": "LEAKED metadata credentials",
+    "vulnerable": "LEAKED metadata credentials"
+  },
+  "redirect from the CDN name": {
+    "fixed": "blocked: host '127.0.0.1' not on the allow-list",
+    "naive blocklist": "n/a (no public DNS)",
+    "vulnerable": "n/a (no public DNS)"
+  }
+}

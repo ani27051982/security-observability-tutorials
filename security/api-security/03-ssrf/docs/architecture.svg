@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="560" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">SSRF: a URL preview that reaches the metadata service</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">allow-list the host, resolve once, refuse non-public addresses, connect to the checked IP</text>
+<rect x="40.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="410.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Preview endpoint</text>
+<rect x="780.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#faf8ff" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#6b46c1">Network</text>
+<rect x="65.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">URLs</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">127.0.0.1, 2130706433, 127.1</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">[::ffff:127.0.0.1]</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">public host that redirects in</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">/vulnerable</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">any URL, follows redirects</text>
+<rect x="435.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">/naive</text>
+<text x="453.0" y="300.1" font-size="13" fill="#4a5565">string blocklist on the host</text>
+<rect x="435.0" y="349.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">/fixed</text>
+<text x="453.0" y="403.1" font-size="13" fill="#4a5565">host allow-list, ports</text>
+<text x="453.0" y="422.1" font-size="13" fill="#4a5565">every address public</text>
+<text x="453.0" y="441.1" font-size="13" fill="#4a5565">pinned IP, hops re-checked</text>
+<rect x="805.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Metadata service</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">169.254.169.254 (lab:</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">127.0.0.1)</text>
+<text x="823.0" y="235.1" font-size="13" fill="#4a5565">fake credentials</text>
+<rect x="805.0" y="284.0" width="250.0" height="77.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">Allowed CDN</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">cdn.lab.test -&gt; 127.0.0.2</text>
+<polyline points="315.0,200.5 375.0,200.5 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<rect x="317.0" y="176.5" width="59.3" height="20" fill="white"/>
+<text x="321.0" y="189.7" font-size="12" fill="#4a5565">POST url</text>
+<polyline points="685.0,181.5 745.0,181.5 745.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
+<rect x="687.0" y="157.5" width="39.3" height="20" fill="white"/>
+<text x="691.0" y="170.7" font-size="12" fill="#4a5565">leaks</text>
+<polyline points="685.0,284.5 745.0,284.5 745.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
+<rect x="687.0" y="260.5" width="65.2" height="20" fill="white"/>
+<text x="691.0" y="273.7" font-size="12" fill="#4a5565">bypassed</text>
+<polyline points="685.0,406.5 745.0,406.5 745.0,322.5 805.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,322.5 795.0,327.5 795.0,317.5" fill="#3d4756"/>
+<rect x="687.0" y="382.5" width="59.1" height="20" fill="white"/>
+<text x="691.0" y="395.7" font-size="12" fill="#4a5565">only this</text>
+</svg>

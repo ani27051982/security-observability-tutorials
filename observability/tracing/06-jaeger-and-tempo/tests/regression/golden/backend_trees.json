@@ -1,0 +1,28 @@
+{
+  "jaeger": {
+    "services": [
+      "checkout",
+      "frontend",
+      "payments"
+    ],
+    "tree": [
+      "frontend: GET /cart/checkout [SERVER] UNSET {http.route=/cart/checkout}",
+      "  frontend: POST [CLIENT] UNSET",
+      "    checkout: POST /checkout [SERVER] ERROR {http.route=/checkout}",
+      "      payments: charge [SERVER] ERROR {http.response.status_code=503}"
+    ]
+  },
+  "tempo": {
+    "services": [
+      "checkout",
+      "frontend",
+      "payments"
+    ],
+    "tree": [
+      "frontend: GET /cart/checkout [SERVER] UNSET {http.route=/cart/checkout}",
+      "  frontend: POST [CLIENT] UNSET",
+      "    checkout: POST /checkout [SERVER] ERROR {http.route=/checkout}",
+      "      payments: charge [SERVER] ERROR {http.response.status_code=503}"
+    ]
+  }
+}

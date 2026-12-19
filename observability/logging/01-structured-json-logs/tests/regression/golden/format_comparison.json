@@ -1,0 +1,14 @@
+{
+  "json": {
+    "events_shipped": 6,
+    "forged_admin_lines": 0,
+    "order_created_bytes": 250,
+    "queryable_by_level": 6
+  },
+  "text": {
+    "events_shipped": 73,
+    "forged_admin_lines": 1,
+    "order_created_bytes": 95,
+    "queryable_by_level": 0
+  }
+}

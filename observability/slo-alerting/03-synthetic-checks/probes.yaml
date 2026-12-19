@@ -1,0 +1,21 @@
+# What the prober checks, blackbox-exporter style: modules say how to probe, checks say what.
+# ${TARGET} is replaced with the base URL of the app under test (TARGET_URL).
+# Read by the Python and the Java prober.
+# Author: Animesh Kumar Dubey
+interval_s: 15
+modules:
+  http_2xx:
+    method: GET
+    valid_status_codes: [200]
+    timeout_s: 2
+  journey:                 # a scripted user journey: create an order, then read it back
+    timeout_s: 3
+    slow_after_ms: 1000    # a journey slower than this counts as failed: users gave up
+checks:
+  - name: orders-health
+    module: http_2xx
+    url: ${TARGET}/healthz
+    body_must_contain: '"status":"ok"'
+  - name: orders-journey
+    module: journey
+    url: ${TARGET}

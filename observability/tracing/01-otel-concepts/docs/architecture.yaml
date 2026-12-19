@@ -1,0 +1,56 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'One checkout, one trace: spans, kinds, resource, semantic conventions'
+subtitle: hand-instrumented, exported over OTLP/HTTP to a Collector that writes OTLP/JSON
+columns:
+- name: Client
+  color: gray
+  boxes:
+  - id: client
+    title: HTTP client
+    lines:
+    - POST /checkout
+- name: 'shop (Resource: service.name=shop)'
+  color: blue
+  boxes:
+  - id: server
+    title: POST /checkout
+    lines:
+    - SERVER, root span
+    - http.route, status 4xx = UNSET
+  - id: reserve
+    title: inventory.reserve
+    lines:
+    - INTERNAL
+  - id: db
+    title: SELECT orders
+    lines:
+    - CLIENT, db.system.name
+    - db.query.text with $1
+  - id: pay
+    title: POST (payments)
+    lines:
+    - CLIENT, 4xx = ERROR
+- name: Pipeline
+  color: teal
+  boxes:
+  - id: sdk
+    title: SDK span processor
+    lines:
+    - resource sent once per batch
+  - id: col
+    title: Collector
+    lines:
+    - otlp receiver -> batch -> file
+arrows:
+- from: client
+  to: server
+  label: request
+- from: pay
+  to: sdk
+  label: ended spans
+- from: sdk
+  to: col
+  label: OTLP/HTTP
+notes:
+- Resource and scope cost about 300 bytes once per batch; each span about 141 bytes (golden otlp_sizes.json).

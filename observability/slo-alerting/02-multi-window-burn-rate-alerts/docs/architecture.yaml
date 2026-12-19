@@ -1,0 +1,27 @@
+# Diagram for 02-multi-window-burn-rate-alerts. Author: Animesh Kumar Dubey
+title: Multi-window, multi-burn-rate alerts
+subtitle: pages fast on big burns, late on slow ones, and stops paging minutes after recovery
+columns:
+  - name: Spec
+    color: gray
+    boxes:
+      - {id: spec, title: slo-spec.yaml, lines: ["99.9% over 30 days", "1h/5m at 14.4x", "6h/30m at 6x"]}
+      - {id: gen, title: Rule generators, lines: ["Python and Java", "byte-identical YAML"]}
+  - name: Prometheus
+    color: blue
+    boxes:
+      - {id: rec, title: Recording rules, lines: ["error ratio over", "5m, 30m, 1h, 6h"]}
+      - {id: alerts, title: Alert rules, lines: ["long AND short window", "FastBurn: for 2m", "SlowBurn: for 15m"]}
+  - name: Proof
+    color: green
+    boxes:
+      - {id: promtool, title: promtool test rules, lines: ["fast burn, slow burn", "outage resets, no alert"]}
+      - {id: sim, title: Simulator, lines: ["detection minutes", "budget spent at page"]}
+arrows:
+  - {from: spec, to: gen, label: parse}
+  - {from: gen, to: rec, label: generate}
+  - {from: rec, to: alerts, label: "> 14.4 x 0.1%"}
+  - {from: alerts, to: promtool, label: unit test}
+  - {from: spec, to: sim, label: same rules}
+notes:
+  - A real Prometheus loads the rules with windows divided by 60 and pages on a 5% error rate within a minute.

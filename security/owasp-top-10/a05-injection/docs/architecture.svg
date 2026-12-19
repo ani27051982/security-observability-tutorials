@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="790" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A05:2025 Injection: four interpreters, one rule</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">the vulnerable app glues input into code; the fixed app passes it beside the code</text>
+<rect x="40.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Payloads</text>
+<rect x="410.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable (string building)</text>
+<rect x="780.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed (data beside code)</text>
+<rect x="65.0" y="143.0" width="250.0" height="134.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">SQL</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">' UNION SELECT ... FROM users--</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">admin'--</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">' || (SELECT '' FROM pg_sleep(2))</text>
+<text x="83.0" y="254.1" font-size="13" fill="#4a5565">|| '</text>
+<rect x="65.0" y="303.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="331.9" font-size="16" font-weight="bold" fill="#1d2430">shell</text>
+<text x="83.0" y="357.1" font-size="13" fill="#4a5565">localhost; echo</text>
+<text x="83.0" y="376.1" font-size="13" fill="#4a5565">INJECTED-$((6*7))</text>
+<rect x="65.0" y="425.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="453.9" font-size="16" font-weight="bold" fill="#1d2430">template</text>
+<text x="83.0" y="479.1" font-size="13" fill="#4a5565">{{7*7}}#{7*7}</text>
+<text x="83.0" y="498.1" font-size="13" fill="#4a5565">Jinja2 globals / SpEL T(Runtime)</text>
+<rect x="65.0" y="547.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="83.0" y="575.9" font-size="16" font-weight="bold" fill="#1d2430">LDAP filter</text>
+<text x="83.0" y="601.1" font-size="13" fill="#4a5565">password: *</text>
+<rect x="435.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">f"... = '{category}'"</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">users table dumped</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">login as admin</text>
+<text x="453.0" y="235.1" font-size="13" fill="#4a5565">2 s sleep on PostgreSQL</text>
+<rect x="435.0" y="284.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">shell=True / sh -c</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">INJECTED-42</text>
+<rect x="435.0" y="387.0" width="250.0" height="99.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">input becomes the</text>
+<text x="453.0" y="437.9" font-size="16" font-weight="bold" fill="#1d2430">template</text>
+<text x="453.0" y="463.1" font-size="13" fill="#4a5565">49, then SSTI-42 via a shell</text>
+<rect x="435.0" y="512.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="453.0" y="540.9" font-size="16" font-weight="bold" fill="#1d2430">filter built from input</text>
+<text x="453.0" y="566.1" font-size="13" fill="#4a5565">(&amp;(uid=u) (userPassword=p))</text>
+<text x="453.0" y="585.1" font-size="13" fill="#4a5565">(userPassword=*) matches</text>
+<text x="453.0" y="604.1" font-size="13" fill="#4a5565">anyone</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">placeholders ? / %s</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">payload is a category name</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">0 rows, no sleep</text>
+<rect x="805.0" y="265.0" width="250.0" height="99.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">argv + host name</text>
+<text x="823.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">grammar</text>
+<text x="823.0" y="341.1" font-size="13" fill="#4a5565">400 and a security_event</text>
+<rect x="805.0" y="390.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="418.9" font-size="16" font-weight="bold" fill="#1d2430">constant template,</text>
+<text x="823.0" y="440.9" font-size="16" font-weight="bold" fill="#1d2430">name as variable</text>
+<text x="823.0" y="466.1" font-size="13" fill="#4a5565">sandbox, autoescape</text>
+<text x="823.0" y="485.1" font-size="13" fill="#4a5565">Hello {{7*7}}#{7*7}!</text>
+<rect x="805.0" y="534.0" width="250.0" height="137.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="562.9" font-size="16" font-weight="bold" fill="#1d2430">escaped lookup, then</text>
+<text x="823.0" y="584.9" font-size="16" font-weight="bold" fill="#1d2430">bind</text>
+<text x="823.0" y="610.1" font-size="13" fill="#4a5565">the directory checks the</text>
+<text x="823.0" y="629.1" font-size="13" fill="#4a5565">password</text>
+<text x="823.0" y="648.1" font-size="13" fill="#4a5565">empty password refused</text>
+<polyline points="315.0,210.0 375.0,210.0 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
+<polyline points="315.0,351.0 375.0,351.0 375.0,322.5 435.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,322.5 425.0,327.5 425.0,317.5" fill="#3d4756"/>
+<polyline points="315.0,473.0 375.0,473.0 375.0,436.5 435.0,436.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,436.5 425.0,441.5 425.0,431.5" fill="#3d4756"/>
+<polyline points="315.0,585.5 375.0,585.5 375.0,569.5 435.0,569.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,569.5 425.0,574.5 425.0,564.5" fill="#3d4756"/>
+<polyline points="685.0,200.5 745.0,200.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="176.5" width="22.7" height="20" fill="white"/>
+<text x="691.0" y="189.7" font-size="12" fill="#4a5565">fix</text>
+<polyline points="685.0,322.5 745.0,322.5 745.0,314.5 805.0,314.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,314.5 795.0,319.5 795.0,309.5" fill="#3d4756"/>
+<rect x="687.0" y="298.5" width="22.7" height="20" fill="white"/>
+<text x="691.0" y="311.7" font-size="12" fill="#4a5565">fix</text>
+<polyline points="685.0,436.5 745.0,436.5 745.0,449.0 805.0,449.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,449.0 795.0,454.0 795.0,444.0" fill="#3d4756"/>
+<rect x="687.0" y="412.5" width="22.7" height="20" fill="white"/>
+<text x="691.0" y="425.7" font-size="12" fill="#4a5565">fix</text>
+<polyline points="685.0,569.5 745.0,569.5 745.0,602.5 805.0,602.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,602.5 795.0,607.5 795.0,597.5" fill="#3d4756"/>
+<rect x="687.0" y="545.5" width="22.7" height="20" fill="white"/>
+<text x="691.0" y="558.7" font-size="12" fill="#4a5565">fix</text>
+<text x="40.0" y="745.0" font-size="15" fill="#4a5565">- SQLite and H2 in the unit tests, PostgreSQL 18 in integration (Python over HTTP) and in JUnit (Testcontainers).</text>
+</svg>

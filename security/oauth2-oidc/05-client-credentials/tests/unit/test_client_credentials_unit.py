@@ -1,0 +1,179 @@
+"""Unit tests for lesson 05: caching, early refresh, no stampede, retry on 401, no retry on 403.
+
+Author: Animesh Kumar Dubey
+"""
+
+import asyncio
+import base64
+import urllib.parse
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from oauth_client_credentials.service import ApiError, OrdersClient, create_app, from_env
+from oauth_client_credentials.tokens import ClientCredentialsProvider, TokenError
+
+
+class World:
+    """A token endpoint and an orders API behind one MockTransport, and a clock the test moves."""
+
+    def __init__(self, lifetime=300, token_status=200, api_status=None):
+        self.now = 1000.0
+        self.lifetime = lifetime
+        self.token_status = token_status
+        self.api_status = api_status or []  # statuses the API answers with, in order, then 200
+        self.issued = 0
+        self.token_forms = []
+        self.auth_headers = []
+        self.api_tokens = []
+
+    def clock(self):
+        return self.now
+
+    async def handle(self, request: httpx.Request):
+        if request.url.path == "/token":
+            await asyncio.sleep(0.01)  # a real round trip: lets concurrent callers pile up
+            self.token_forms.append(dict(urllib.parse.parse_qsl(request.content.decode())))
+            self.auth_headers.append(request.headers.get("authorization"))
+            if self.token_status != 200:
+                return httpx.Response(self.token_status, json={"error": "invalid_client",
+                                                               "error_description": "bad secret"})
+            self.issued += 1
+            return httpx.Response(200, json={"access_token": f"t{self.issued}", "expires_in": self.lifetime,
+                                             "token_type": "Bearer", "scope": "orders.read"})
+        self.api_tokens.append(request.headers["authorization"])
+        status = self.api_status.pop(0) if self.api_status else 200
+        if status == 401:
+            return httpx.Response(401, headers={"www-authenticate": 'Bearer error="invalid_token"'})
+        if status == 403:
+            return httpx.Response(403, headers={"www-authenticate": 'Bearer error="insufficient_scope"'})
+        if request.method == "POST":
+            return httpx.Response(201, json={"id": 2})
+        return httpx.Response(200, json={"orders": [{"id": 1}]})
+
+    def http(self):
+        return httpx.AsyncClient(transport=httpx.MockTransport(self.handle), base_url="http://test")
+
+    def provider(self, **kw):
+        return ClientCredentialsProvider("http://idp/token", "reporting-job", "s3cret", kw.pop("scope", "orders.read"),
+                                         http=self.http(), clock=self.clock, **kw)
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def test_one_token_serves_many_calls_and_the_secret_travels_in_basic_auth():
+    w = World()
+    p = w.provider()
+
+    async def many():
+        return [await p.token() for _ in range(50)]
+
+    assert set(run(many())) == {"t1"} and p.fetches == 1
+    assert w.token_forms[0] == {"grant_type": "client_credentials", "scope": "orders.read"}
+    assert w.auth_headers[0] == "Basic " + base64.b64encode(b"reporting-job:s3cret").decode()
+
+
+def test_100_concurrent_callers_cause_one_token_request():
+    w = World()
+    p = w.provider()
+
+    async def burst():
+        return await asyncio.gather(*(p.token() for _ in range(100)))
+
+    assert set(run(burst())) == {"t1"} and w.issued == 1
+
+
+@pytest.mark.parametrize("lifetime, renew_after", [(300, 270), (3600, 3240), (60, 30)])
+def test_renewal_happens_before_expiry(lifetime, renew_after):
+    # margin = max(30 s, 10% of the lifetime): 300 s -> 30 s, 3600 s -> 360 s, 60 s -> 30 s
+    w = World(lifetime=lifetime)
+    p = w.provider()
+
+    async def at(offset):
+        w.now = 1000.0 + offset
+        return await p.token()
+
+    assert run(at(0)) == "t1"
+    assert run(at(renew_after - 0.5)) == "t1"
+    assert run(at(renew_after)) == "t2"
+
+
+def test_token_errors_are_raised_with_the_oauth_error_code():
+    w = World(token_status=401)
+    with pytest.raises(TokenError) as e:
+        run(w.provider().token())
+    assert (e.value.status, e.value.error, str(e.value)) == (401, "invalid_client", "invalid_client: bad secret")
+
+
+def test_a_non_json_error_is_reported_by_status():
+    async def handle(request):
+        return httpx.Response(502, text="bad gateway")
+
+    p = ClientCredentialsProvider("http://idp/token", "c", "s", http=httpx.AsyncClient(transport=httpx.MockTransport(handle)))
+    with pytest.raises(TokenError, match="http_502"):
+        run(p.token())
+
+
+def test_no_scope_asks_for_the_clients_defaults():
+    w = World()
+    run(w.provider(scope=None).token())
+    assert w.token_forms[0] == {"grant_type": "client_credentials"}
+
+
+def test_a_401_invalid_token_drops_the_token_and_retries_once():
+    w = World(api_status=[401])
+    p = w.provider()
+    c = OrdersClient("http://api", p, w.http())
+    assert run(c.orders()) == [{"id": 1}]
+    assert w.api_tokens == ["Bearer t1", "Bearer t2"] and c.retries == 1
+
+
+def test_a_second_401_and_a_403_are_not_retried():
+    w = World(api_status=[401, 401])
+    c = OrdersClient("http://api", w.provider(), w.http())
+    with pytest.raises(ApiError) as e:
+        run(c.orders())
+    assert e.value.status == 401 and len(w.api_tokens) == 2
+    w = World(api_status=[403])
+    c = OrdersClient("http://api", w.provider(), w.http())
+    with pytest.raises(ApiError, match="insufficient_scope"):
+        run(c.create("x"))
+    assert len(w.api_tokens) == 1 and w.issued == 1
+
+
+def test_invalidate_ignores_a_token_that_is_no_longer_cached():
+    w = World()
+    p = w.provider()
+    run(p.token())
+    p.invalidate("old")
+    assert p.cached.value == "t1"
+
+
+def test_the_report_endpoint():
+    w = World()
+    app = create_app(w.provider(), "http://api", http=w.http())
+    tc = TestClient(app)
+    for _ in range(3):
+        r = tc.get("/report")
+    assert r.json() == {"orders": 1, "token_requests": 1, "retries": 0, "scope": "orders.read"}
+    assert tc.get("/healthz").json() == {"status": "ok"}
+    w.api_status = [403]
+    assert tc.post("/report/annotate").json()["status"] == 403
+    assert tc.post("/report/annotate").status_code == 200
+
+
+def test_the_report_endpoint_when_things_fail():
+    w = World(api_status=[403])
+    tc = TestClient(create_app(w.provider(), "http://api", http=w.http()))
+    assert tc.get("/report").json()["status"] == 403
+    w = World(token_status=401)
+    tc = TestClient(create_app(w.provider(), "http://api", http=w.http()))
+    assert tc.get("/report").json()["error"] == "no token"
+
+
+def test_from_env_defaults_to_the_reporting_job():
+    app = from_env({})
+    assert app.state.client.provider.client_id == "reporting-job" and app.state.client.provider.scope is None

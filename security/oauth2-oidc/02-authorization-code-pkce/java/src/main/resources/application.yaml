@@ -1,0 +1,9 @@
+# Lesson 02 (Java): a public client (flows-web) of the lesson realm, signing in with code + PKCE.
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8412
+app:
+  oidc:
+    issuer: http://127.0.0.1:8080/realms/oauth2-oidc
+    client-id: flows-web

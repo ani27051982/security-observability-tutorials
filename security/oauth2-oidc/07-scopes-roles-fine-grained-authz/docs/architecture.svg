@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="480" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Scopes, roles and a Rego policy: three layers of authorization</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">scope = what the app may do, role = who the user is, OPA = this user on this order</text>
+<rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#5f6b7a">Users (Keycloak)</text>
+<rect x="410.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Orders API (FastAPI, Spring)</text>
+<rect x="780.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#faf8ff" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#6b46c1">OPA 1.23.3</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">alice, bob, carol, dave</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">customer, support eu/us,</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">supervisor</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Token + scope</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">orders.read / orders.refund</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">403 before the policy</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">@PreAuthorize</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">SCOPE_x and ROLE_y</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">and @opa.allowed(...)</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">orders.authz</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">owner, region, amount &lt;= 100</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">no refunding own order</text>
+<rect x="805.0" y="265.0" width="250.0" height="77.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">OPA down</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">deny (fail closed)</text>
+<polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="48.0" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">Bearer</text>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="38.9" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">input</text>
+<polyline points="685.0,313.0 745.0,313.0 745.0,303.5 805.0,303.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,303.5 795.0,308.5 795.0,298.5" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="54.8" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">timeout</text>
+<text x="40.0" y="434.9" font-size="15" fill="#4a5565">- opa test runs 8 Rego tests; the 32-case decision matrix is a golden file; Keycloak + OPA run it end to end.</text>
+</svg>

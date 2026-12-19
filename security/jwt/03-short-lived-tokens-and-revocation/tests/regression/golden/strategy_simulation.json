@@ -1,0 +1,83 @@
+[
+  {
+    "access_ttl_s": 300,
+    "denylist_peak_entries": 0,
+    "stolen_token_works_s_max": 270,
+    "stolen_token_works_s_mean": 128.0,
+    "store_lookups_per_request": 0.0,
+    "strategy": "none",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 300,
+    "denylist_peak_entries": 14,
+    "stolen_token_works_s_max": 0,
+    "stolen_token_works_s_mean": 0.0,
+    "store_lookups_per_request": 1.0,
+    "strategy": "denylist",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 300,
+    "denylist_peak_entries": 0,
+    "stolen_token_works_s_max": 0,
+    "stolen_token_works_s_mean": 0.0,
+    "store_lookups_per_request": 1.0,
+    "strategy": "versions",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 900,
+    "denylist_peak_entries": 0,
+    "stolen_token_works_s_max": 870,
+    "stolen_token_works_s_mean": 433.0,
+    "store_lookups_per_request": 0.0,
+    "strategy": "none",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 900,
+    "denylist_peak_entries": 19,
+    "stolen_token_works_s_max": 0,
+    "stolen_token_works_s_mean": 0.0,
+    "store_lookups_per_request": 1.0,
+    "strategy": "denylist",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 900,
+    "denylist_peak_entries": 0,
+    "stolen_token_works_s_max": 0,
+    "stolen_token_works_s_mean": 0.0,
+    "store_lookups_per_request": 1.0,
+    "strategy": "versions",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 3600,
+    "denylist_peak_entries": 0,
+    "stolen_token_works_s_max": 3570,
+    "stolen_token_works_s_mean": 2075.5,
+    "store_lookups_per_request": 0.0,
+    "strategy": "none",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 3600,
+    "denylist_peak_entries": 47,
+    "stolen_token_works_s_max": 0,
+    "stolen_token_works_s_mean": 0.0,
+    "store_lookups_per_request": 1.0,
+    "strategy": "denylist",
+    "users": 60
+  },
+  {
+    "access_ttl_s": 3600,
+    "denylist_peak_entries": 0,
+    "stolen_token_works_s_max": 0,
+    "stolen_token_works_s_mean": 0.0,
+    "store_lookups_per_request": 1.0,
+    "strategy": "versions",
+    "users": 60
+  }
+]

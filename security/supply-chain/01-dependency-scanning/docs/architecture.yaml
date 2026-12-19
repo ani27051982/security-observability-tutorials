@@ -1,0 +1,32 @@
+# Diagram for the dependency-scanning lesson. Author: Animesh Kumar Dubey
+title: Scanning dependencies with two tools and one gate
+subtitle: an old lockfile and pom.xml, scanned (never installed), findings merged by alias, gated narrowly
+columns:
+  - name: Targets (scan only)
+    color: gray
+    boxes:
+      - {id: req, title: requirements.txt, lines: [5 pinned PyPI packages]}
+      - {id: pom, title: pom.xml, lines: [log4j-core 2.14.1, commons-text 1.9, jackson-databind 2.9.8]}
+  - name: Scanners
+    color: amber
+    boxes:
+      - {id: osv, title: OSV-Scanner 2.8, lines: [offline OSV databases, --no-resolve]}
+      - {id: pa, title: pip-audit 2.10, lines: [PyPI JSON API, --no-deps --disable-pip]}
+  - name: Normalise and merge
+    color: blue
+    boxes:
+      - {id: norm, title: supplychain_depscan, lines: [all aliases per finding, merge on overlap]}
+      - {id: gold, title: golden findings, lines: [108 advisories, 17 blocking]}
+  - name: Gate
+    color: red
+    boxes:
+      - {id: gate, title: Fail the build, lines: [CVSS >= 9.0 or must-fix list, acceptances expire]}
+arrows:
+  - {from: req, to: osv}
+  - {from: pom, to: osv}
+  - {from: req, to: pa}
+  - {from: osv, to: norm}
+  - {from: pa, to: norm}
+  - {from: norm, to: gate}
+notes:
+  - OWASP Dependency-Check is left out on purpose; the README explains why.

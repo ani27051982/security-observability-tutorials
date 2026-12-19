@@ -1,0 +1,32 @@
+[
+  {
+    "access_ttl_s": 60,
+    "denylist_entries_at_steady_state": 25,
+    "stolen_token_window_without_revocation_s": 60,
+    "token_refreshes_per_hour": 600000
+  },
+  {
+    "access_ttl_s": 300,
+    "denylist_entries_at_steady_state": 92,
+    "stolen_token_window_without_revocation_s": 300,
+    "token_refreshes_per_hour": 120000
+  },
+  {
+    "access_ttl_s": 900,
+    "denylist_entries_at_steady_state": 258,
+    "stolen_token_window_without_revocation_s": 900,
+    "token_refreshes_per_hour": 40000
+  },
+  {
+    "access_ttl_s": 3600,
+    "denylist_entries_at_steady_state": 1008,
+    "stolen_token_window_without_revocation_s": 3600,
+    "token_refreshes_per_hour": 10000
+  },
+  {
+    "access_ttl_s": 86400,
+    "denylist_entries_at_steady_state": 24008,
+    "stolen_token_window_without_revocation_s": 86400,
+    "token_refreshes_per_hour": 417
+  }
+]

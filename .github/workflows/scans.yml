@@ -1,0 +1,65 @@
+# Repository-wide security scans: secrets (gate), plus Semgrep, OSV-Scanner and Trivy reports.
+# The vulnerable/ apps and the supply-chain lesson's deliberately old targets are left out of the
+# reports: they are meant to be insecure, and their own lessons test that.
+# Author: Animesh Kumar Dubey
+name: Scans
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scans-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: No secrets in the code or its history (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks over every commit
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --no-banner --redact -v
+
+  reports:
+    name: Semgrep, OSV-Scanner and Trivy (reports)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep CE (default rules)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.190.0 semgrep scan --config p/default \
+            --exclude vulnerable --exclude targets --exclude tests --exclude 'src/test' \
+            --metrics off --text --output semgrep.txt || true
+          { echo "### Semgrep"; echo '```'; tail -n 40 semgrep.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: OSV-Scanner (dependencies)
+        run: |
+          curl -fsSL -o /tmp/osv-scanner https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+          chmod +x /tmp/osv-scanner
+          /tmp/osv-scanner scan source -r \
+            --experimental-exclude "g:**/vulnerable/**" --experimental-exclude "g:**/targets/**" \
+            --format markdown . > osv.md || true
+          { echo "### OSV-Scanner"; tail -n 60 osv.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Trivy (misconfiguration and vulnerabilities)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.77.0 fs --scanners vuln,misconfig \
+            --skip-dirs '**/vulnerable' --skip-dirs '**/targets' --severity HIGH,CRITICAL --format table . > trivy.txt 2>&1 || true
+          { echo "### Trivy"; echo '```'; tail -n 60 trivy.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan-reports
+          path: |
+            semgrep.txt
+            osv.md
+            trivy.txt

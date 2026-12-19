@@ -1,0 +1,64 @@
+# Architecture diagram of this lesson, rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'Manual spans: attributes, events, exceptions, links, limits and redaction'
+subtitle: Python, Java and Go versions of one payments service
+columns:
+- name: POST /pay (one trace)
+  color: blue
+  boxes:
+  - id: server
+    title: POST /pay
+    lines:
+    - SERVER
+  - id: auth
+    title: payment.authorize
+    lines:
+    - event fraud.checked
+    - outcome attribute
+  - id: gw
+    title: POST acquirer
+    lines:
+    - CLIENT; timeout = one
+    - exception event + ERROR
+- name: POST /settle (new trace)
+  color: purple
+  boxes:
+  - id: settle
+    title: settlement.batch
+    lines:
+    - CONSUMER, new root
+    - one link per payment
+- name: Before storage
+  color: red
+  boxes:
+  - id: limits
+    title: Span limits
+    lines:
+    - 32 attributes, 256 chars
+  - id: sdk
+    title: RedactingExporter
+    lines:
+    - Luhn cards, e-mail, JWT, keys
+  - id: col
+    title: Collector redaction
+    lines:
+    - second line of defence
+arrows:
+- from: server
+  to: auth
+  label: child
+- from: auth
+  to: gw
+  label: child
+- from: settle
+  to: auth
+  label: links
+- from: settle
+  to: limits
+  label: every span
+- from: limits
+  to: sdk
+  label: export
+- from: sdk
+  to: col
+  label: OTLP

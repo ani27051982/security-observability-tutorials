@@ -1,0 +1,11 @@
+# The real Prometheus blackbox exporter, configured like our prober's http_2xx module, so the
+# integration test can compare their verdicts and metric names.
+# Author: Animesh Kumar Dubey
+modules:
+  http_2xx:
+    prober: http
+    timeout: 2s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp: ['"status":"ok"']

@@ -1,0 +1,28 @@
+# Diagram for the shipping-and-querying-with-loki lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: JSON files to Loki through the Collector, queried with escaped LogQL
+subtitle: "one index label (service_name); order_id, customer_id and trace_id are structured metadata"
+columns:
+  - name: Services
+    color: blue
+    boxes:
+      - {id: py, title: checkout-py, lines: ["structlog JSON lines", "logs/py-checkout.log"]}
+      - {id: java, title: checkout-java, lines: ["Spring Boot ECS JSON", "logs/java-checkout.log"]}
+  - name: OpenTelemetry Collector 0.167
+    color: green
+    boxes:
+      - {id: tail, title: filelog receivers, lines: ["json_parser: time, severity", "service -> service.name"]}
+      - {id: push, title: otlphttp exporter, lines: ["http://loki:3100/otlp", "batch 200 ms"]}
+  - name: Loki 3.7
+    color: amber
+    boxes:
+      - {id: loki, title: Streams, lines: ["label: service_name", "metadata: order_id, trace_id"]}
+      - {id: q, title: LogQL, lines: ["| order_id=\"o-4\"", "count_over_time by level"]}
+arrows:
+  - {from: py, to: tail, label: tail}
+  - {from: java, to: tail}
+  - {from: tail, to: push}
+  - {from: push, to: loki, label: OTLP}
+  - {from: loki, to: q}
+notes:
+  - "An order_id pasted into the query lets customer c-1 read c-2's lines; quoting every value as a literal stops it (proven against Loki)."

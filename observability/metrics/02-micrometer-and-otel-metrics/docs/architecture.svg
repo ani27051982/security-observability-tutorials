@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="479" viewBox="0 0 1120 479" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="479" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Two metric APIs, two wire formats, one Prometheus</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">orders.placed {order} counter -&gt; orders_placed_total; http.server.request.duration s -&gt; _seconds</text>
+<rect x="40.0" y="99.0" width="300.0" height="320.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Instrumentation</text>
+<rect x="410.0" y="99.0" width="300.0" height="320.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Export</text>
+<rect x="780.0" y="99.0" width="300.0" height="320.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Prometheus 3.17</text>
+<rect x="65.0" y="143.0" width="250.0" height="118.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">OpenTelemetry API</text>
+<text x="83.0" y="193.9" font-size="16" font-weight="bold" fill="#1d2430">(Python)</text>
+<text x="83.0" y="219.1" font-size="13" fill="#4a5565">counter, histogram, up-down,</text>
+<text x="83.0" y="238.1" font-size="13" fill="#4a5565">observable gauge, units</text>
+<rect x="65.0" y="287.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="315.9" font-size="16" font-weight="bold" fill="#1d2430">Micrometer (Java)</text>
+<text x="83.0" y="341.1" font-size="13" fill="#4a5565">Counter, Gauge, Timer</text>
+<text x="83.0" y="360.1" font-size="13" fill="#4a5565">one MeterRegistry</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">OTLP/HTTP push</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">dotted names, cumulative</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">delta: dropped by Prometheus</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Prometheus text pull</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">/actuator/prometheus</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">Micrometer naming</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">OTLP receiver</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">--web.enable-otlp-receiver</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">job = service.name</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">Stored names</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">_total, _seconds, _bytes, _ratio</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">target_info for resources</text>
+<polyline points="315.0,202.0 375.0,202.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,335.0 375.0,335.0 375.0,313.0 435.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,313.0 425.0,318.0 425.0,308.0" fill="#3d4756"/>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="76.2" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">/api/v1/otlp</text>
+<polyline points="685.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="48.2" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">scrape</text>
+<polyline points="930.0,239.0 930.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="930.0,265.0 925.0,255.0 935.0,255.0" fill="#3d4756"/>
+<rect x="934.0" y="242.0" width="61.6" height="20" fill="white"/>
+<text x="938.0" y="255.2" font-size="12" fill="#4a5565">translate</text>
+</svg>

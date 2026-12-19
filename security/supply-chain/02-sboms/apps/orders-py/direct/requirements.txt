@@ -1,0 +1,4 @@
+# The orders API's direct dependencies only, as many projects write them: an incomplete SBOM source.
+# Author: Animesh Kumar Dubey
+fastapi==0.168.3
+uvicorn==0.57.0

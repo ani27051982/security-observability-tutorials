@@ -1,0 +1,29 @@
+{
+  "login transaction": {
+    "attributes": [
+      "HttpOnly",
+      "Path=/bff/callback",
+      "SameSite=lax",
+      "Secure"
+    ],
+    "name": "bff_tx"
+  },
+  "logout": {
+    "attributes": [
+      "HttpOnly",
+      "Path=/",
+      "SameSite=strict",
+      "Secure"
+    ],
+    "name": "__Host-bff"
+  },
+  "session": {
+    "attributes": [
+      "HttpOnly",
+      "Path=/",
+      "SameSite=strict",
+      "Secure"
+    ],
+    "name": "__Host-bff"
+  }
+}

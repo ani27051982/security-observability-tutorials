@@ -1,0 +1,143 @@
+{
+ "Results": [
+  {
+   "Target": "Python",
+   "Type": "python-pkg",
+   "Vulnerabilities": [
+    {
+     "FixedVersion": "5.4",
+     "InstalledVersion": "5.3.1",
+     "PkgName": "PyYAML",
+     "Severity": "CRITICAL",
+     "VulnerabilityID": "CVE-2020-14343"
+    },
+    {
+     "FixedVersion": "2.20.0",
+     "InstalledVersion": "2.19.1",
+     "PkgName": "requests",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2018-18074"
+    },
+    {
+     "FixedVersion": "2.31.0",
+     "InstalledVersion": "2.19.1",
+     "PkgName": "requests",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2023-32681"
+    },
+    {
+     "FixedVersion": "2.32.0",
+     "InstalledVersion": "2.19.1",
+     "PkgName": "requests",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2024-35195"
+    },
+    {
+     "FixedVersion": "2.32.4",
+     "InstalledVersion": "2.19.1",
+     "PkgName": "requests",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2024-47081"
+    },
+    {
+     "FixedVersion": "2.33.0",
+     "InstalledVersion": "2.19.1",
+     "PkgName": "requests",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2026-25645"
+    },
+    {
+     "FixedVersion": "1.24.2",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2019-11324"
+    },
+    {
+     "FixedVersion": "2.0.6, 1.26.17",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2023-43804"
+    },
+    {
+     "FixedVersion": "2.6.0",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2025-66418"
+    },
+    {
+     "FixedVersion": "2.6.0",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2025-66471"
+    },
+    {
+     "FixedVersion": "2.6.3",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2026-21441"
+    },
+    {
+     "FixedVersion": "2.7.0",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2026-44431"
+    },
+    {
+     "FixedVersion": "2.8.0",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "HIGH",
+     "VulnerabilityID": "CVE-2026-97689"
+    },
+    {
+     "FixedVersion": "1.24.2",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2018-25091"
+    },
+    {
+     "FixedVersion": "1.24.3",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2019-11236"
+    },
+    {
+     "FixedVersion": "1.25.9",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2020-26137"
+    },
+    {
+     "FixedVersion": "2.0.7, 1.26.18",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2023-45803"
+    },
+    {
+     "FixedVersion": "1.26.19, 2.2.2",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2024-37891"
+    },
+    {
+     "FixedVersion": "2.5.0",
+     "InstalledVersion": "1.24.1",
+     "PkgName": "urllib3",
+     "Severity": "MEDIUM",
+     "VulnerabilityID": "CVE-2025-50181"
+    }
+   ]
+  }
+ ]
+}

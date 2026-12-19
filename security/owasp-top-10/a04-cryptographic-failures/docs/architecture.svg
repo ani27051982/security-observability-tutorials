@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="684" viewBox="0 0 1120 684" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="684" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A04:2025 Cryptographic Failures: right algorithms, wrong choices</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">the attacker never breaks AES; it uses ECB's structure, a key from the source and a predictable generator</text>
+<rect x="40.0" y="99.0" width="300.0" height="502.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">Vulnerable choices</text>
+<rect x="410.0" y="99.0" width="300.0" height="502.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#c0392b">Attacker</text>
+<rect x="780.0" y="99.0" width="300.0" height="502.0" rx="16" fill="#f5fcf8" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#2e8b57">Fixed choices</text>
+<rect x="65.0" y="143.0" width="250.0" height="115.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">md5(password)</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">no salt: equal passwords, equal</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">hashes</text>
+<text x="83.0" y="235.1" font-size="13" fill="#4a5565">about 0.3 us per guess</text>
+<rect x="65.0" y="284.0" width="250.0" height="137.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="312.9" font-size="16" font-weight="bold" fill="#1d2430">AES-128-ECB profile</text>
+<text x="83.0" y="334.9" font-size="16" font-weight="bold" fill="#1d2430">token</text>
+<text x="83.0" y="360.1" font-size="13" fill="#4a5565">email=...&amp;uid=10&amp;role=user</text>
+<text x="83.0" y="379.1" font-size="13" fill="#4a5565">key 'dev-only-key-16b' in the</text>
+<text x="83.0" y="398.1" font-size="13" fill="#4a5565">source</text>
+<rect x="65.0" y="447.0" width="250.0" height="118.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="83.0" y="475.9" font-size="16" font-weight="bold" fill="#1d2430">random /</text>
+<text x="83.0" y="497.9" font-size="16" font-weight="bold" fill="#1d2430">java.util.Random</text>
+<text x="83.0" y="523.1" font-size="13" fill="#4a5565">invite codes and reset tokens</text>
+<text x="83.0" y="542.1" font-size="13" fill="#4a5565">from the same generator</text>
+<rect x="435.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">crack a leaked table</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">30-word dictionary</text>
+<text x="453.0" y="216.1" font-size="13" fill="#4a5565">3 of 3 accounts</text>
+<rect x="435.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">cut and paste blocks</text>
+<text x="453.0" y="319.1" font-size="13" fill="#4a5565">two crafted e-mails</text>
+<text x="453.0" y="338.1" font-size="13" fill="#4a5565">role=admin without the key</text>
+<rect x="435.0" y="387.0" width="250.0" height="115.0" rx="12" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="453.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">clone the generator</text>
+<text x="453.0" y="441.1" font-size="13" fill="#4a5565">Java: 2 outputs, 65,536 guesses</text>
+<text x="453.0" y="460.1" font-size="13" fill="#4a5565">Python: 624 outputs, untemper</text>
+<text x="453.0" y="479.1" font-size="13" fill="#4a5565">predict the victim's reset token</text>
+<rect x="805.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Argon2id / bcrypt-12</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">random salt per hash</text>
+<text x="823.0" y="216.1" font-size="13" fill="#4a5565">about 57 ms per guess</text>
+<rect x="805.0" y="265.0" width="250.0" height="96.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="293.9" font-size="16" font-weight="bold" fill="#1d2430">AES-256-GCM</text>
+<text x="823.0" y="319.1" font-size="13" fill="#4a5565">random nonce, AAD profile-v1</text>
+<text x="823.0" y="338.1" font-size="13" fill="#4a5565">key from configuration, required</text>
+<rect x="805.0" y="387.0" width="250.0" height="118.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="823.0" y="415.9" font-size="16" font-weight="bold" fill="#1d2430">secrets /</text>
+<text x="823.0" y="437.9" font-size="16" font-weight="bold" fill="#1d2430">SecureRandom</text>
+<text x="823.0" y="463.1" font-size="13" fill="#4a5565">256-bit tokens</text>
+<text x="823.0" y="482.1" font-size="13" fill="#4a5565">stored as SHA-256, used once</text>
+<polyline points="435.0,191.0 375.0,191.0 375.0,200.5 315.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,200.5 325.0,195.5 325.0,205.5" fill="#3d4756"/>
+<polyline points="435.0,313.0 375.0,313.0 375.0,352.5 315.0,352.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,352.5 325.0,347.5 325.0,357.5" fill="#3d4756"/>
+<polyline points="435.0,444.5 375.0,444.5 375.0,506.0 315.0,506.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,506.0 325.0,501.0 325.0,511.0" fill="#3d4756"/>
+<polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="42.4" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">no hit</text>
+<polyline points="685.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
+<rect x="687.0" y="289.0" width="30.9" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">401</text>
+<polyline points="685.0,444.5 745.0,444.5 745.0,446.0 805.0,446.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,446.0 795.0,451.0 795.0,441.0" fill="#3d4756"/>
+<rect x="687.0" y="420.5" width="30.9" height="20" fill="white"/>
+<text x="691.0" y="433.7" font-size="12" fill="#4a5565">400</text>
+<text x="40.0" y="639.0" font-size="15" fill="#4a5565">- The same attack script runs in-process, against uvicorn and against the Spring Boot jars.</text>
+</svg>

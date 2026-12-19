@@ -1,0 +1,38 @@
+[
+  {
+    "event": "checkout.started",
+    "request_id": "set",
+    "span": "POST /checkout",
+    "trace": "T1"
+  },
+  {
+    "event": "payment.charged",
+    "request_id": "set",
+    "span": "POST /payments/charge",
+    "trace": "T1"
+  },
+  {
+    "event": "request.completed",
+    "request_id": "set",
+    "span": "POST /payments/charge",
+    "trace": "T1"
+  },
+  {
+    "event": "fraud.checked",
+    "request_id": "missing",
+    "span": "fraud.check",
+    "trace": "T2"
+  },
+  {
+    "event": "checkout.completed",
+    "request_id": "set",
+    "span": "POST /checkout",
+    "trace": "T1"
+  },
+  {
+    "event": "request.completed",
+    "request_id": "set",
+    "span": "POST /checkout",
+    "trace": "T1"
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "at_hash of another access token": {
+    "result": "login refused: at_hash does not match the access token",
+    "status": 401
+  },
+  "audience of another client": {
+    "result": "login refused: aud 'another-client' does not contain 'oidc-web'",
+    "status": 401
+  },
+  "authorized party is another client": {
+    "result": "login refused: azp 'x' is another client",
+    "status": 401
+  },
+  "expired (exp in 1970)": {
+    "result": "login refused: expired",
+    "status": 401
+  },
+  "issued in the future (iat in 2100)": {
+    "result": "login refused: issued in the future",
+    "status": 401
+  },
+  "issuer of another provider": {
+    "result": "login refused: iss 'http://evil.test/realms/test' is not 'http://op.test/realms/test'",
+    "status": 401
+  },
+  "no nonce": {
+    "result": "login refused: nonce does not match this login",
+    "status": 401
+  },
+  "nonce of another login": {
+    "result": "login refused: nonce does not match this login",
+    "status": 401
+  },
+  "none (a good token)": {
+    "result": "signed in",
+    "status": 302
+  },
+  "signed with another key, same kid": {
+    "result": "login refused: signature: bad_signature",
+    "status": 401
+  }
+}

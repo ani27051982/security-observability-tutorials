@@ -1,0 +1,30 @@
+{
+  "back\\slash": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"back\\slash\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"back\\\\slash\""
+  },
+  "new\nline": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"new\nline\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"new\\nline\""
+  },
+  "o-1": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"o-1\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"o-1\""
+  },
+  "o-1\"} |= \"": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"o-1\"} |= \"\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"o-1\\\"} |= \\\"\""
+  },
+  "tab\tand\u0007bell": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"tab\tand\u0007bell\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"tab\\tand\\x07bell\""
+  },
+  "x\" or customer_id=~\".+": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"x\" or customer_id=~\".+\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"x\\\" or customer_id=~\\\".+\""
+  },
+  "\u00fcn\u00efc\u00f8d\u00e9": {
+    "naive": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" and order_id=\"\u00fcn\u00efc\u00f8d\u00e9\"",
+    "safe": "{service_name=\"checkout-py\"} | customer_id=\"c-1\" | order_id=\"\u00fcn\u00efc\u00f8d\u00e9\""
+  }
+}

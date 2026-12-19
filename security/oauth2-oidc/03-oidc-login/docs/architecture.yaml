@@ -1,0 +1,60 @@
+# Diagram for the oidc-login lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: 'OpenID Connect login: discovery, every ID token check, userinfo and logout'
+subtitle: Python with Authlib + joserfc, Java with Spring oauth2Login, both signing alice in through Keycloak
+columns:
+- name: Browser
+  color: gray
+  boxes:
+  - id: b
+    title: Session cookie only
+    lines:
+    - sid / JSESSIONID
+    - HttpOnly, SameSite=Lax
+- name: Relying party
+  color: blue
+  boxes:
+  - id: rp
+    title: /login, /callback
+    lines:
+    - state, nonce, PKCE
+    - code for tokens
+  - id: check
+    title: ID token checks
+    lines:
+    - alg, signature (JWKS), iss, aud,
+    - azp, exp, iat, nonce, at_hash
+  - id: logout
+    title: /logout
+    lines:
+    - local session first, then
+    - end_session + id_token_hint
+- name: Keycloak
+  color: green
+  boxes:
+  - id: disc
+    title: Discovery + JWKS
+    lines:
+    - issuer must match exactly
+  - id: ui
+    title: /userinfo
+    lines:
+    - sub must equal the ID token's
+  - id: es
+    title: end_session
+    lines:
+    - registered redirect only
+arrows:
+- from: b
+  to: rp
+- from: rp
+  to: disc
+  label: metadata
+- from: check
+  to: ui
+  label: access token
+- from: logout
+  to: es
+  label: redirect
+notes:
+- 'A JWT access token outlives logout until exp (300 s): userinfo answers 401 at once, an offline check does not.'

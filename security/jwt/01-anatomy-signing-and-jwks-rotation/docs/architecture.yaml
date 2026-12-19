@@ -1,0 +1,26 @@
+# Diagram for 01-anatomy-signing-and-jwks-rotation. Author: Animesh Kumar Dubey
+title: JWT anatomy, signing algorithms and JWKS rotation
+subtitle: the next key is published before it signs; the old one stays for token TTL + skew + cache TTL
+columns:
+  - name: Issuer
+    color: blue
+    boxes:
+      - {id: ring, title: Key ring, lines: ["next: published, not signing", "active: signs (kid in header)", "retiring: verify only, 660 s"]}
+      - {id: token, title: "POST /token", lines: ["header.payload.signature", "ES256: 301 chars", "RS256: 557 chars"]}
+  - name: Published
+    color: teal
+    boxes:
+      - {id: jwks, title: "/.well-known/jwks.json", lines: ["public keys only", "Cache-Control: max-age=300", "never an HS256 secret"]}
+  - name: Resource server
+    color: green
+    boxes:
+      - {id: verifier, title: JwksVerifier, lines: ["cache JWKS for 300 s", "unknown kid: refetch once", "refetch at most every 30 s"]}
+      - {id: checks, title: Checks, lines: ["alg from the JWK, not the token", "iss, aud, exp, 30 s leeway"]}
+arrows:
+  - {from: ring, to: token, label: sign}
+  - {from: ring, to: jwks, label: publish}
+  - {from: jwks, to: verifier, label: fetch}
+  - {from: token, to: checks, label: Bearer}
+  - {from: verifier, to: checks, label: key by kid}
+notes:
+  - The integration test runs a Python issuer and a Java issuer and has each verify the other's tokens.

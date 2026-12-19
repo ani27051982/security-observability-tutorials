@@ -1,0 +1,67 @@
+# Diagram for the authorization-code-pkce lesson; render with tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: Authorization code with PKCE, state and nonce, and the attacks they stop
+subtitle: verifier stays in the client, S256 challenge goes out, the code is useless to whoever intercepts it
+columns:
+- name: Client (Python by hand, Spring)
+  color: blue
+  boxes:
+  - id: login
+    title: /login
+    lines:
+    - state, nonce, 32-byte verifier
+    - kept server-side, single use
+  - id: cb
+    title: /callback
+    lines:
+    - state check, code + verifier
+    - 'ID token: sig, iss, aud, nonce'
+- name: Authorization server
+  color: green
+  boxes:
+  - id: authz
+    title: /authorize
+    lines:
+    - exact redirect_uri match
+    - S256 challenge required
+  - id: tok
+    title: /token
+    lines:
+    - SHA256(verifier) == challenge
+    - 'code: once, 60 s, same client'
+- name: Attacker
+  color: red
+  boxes:
+  - id: steal
+    title: Code interception
+    lines:
+    - 'same URL scheme: no verifier'
+  - id: csrf
+    title: Login CSRF
+    lines:
+    - own code into victim's callback
+  - id: redir
+    title: Redirect tricks
+    lines:
+    - app.example@evil.example
+arrows:
+- from: login
+  to: authz
+  label: challenge
+- from: authz
+  to: cb
+  label: code+state
+- from: cb
+  to: tok
+  label: verifier
+- from: steal
+  to: tok
+  label: refused
+- from: csrf
+  to: cb
+  label: refused
+- from: redir
+  to: authz
+  label: '400'
+notes:
+- Each attack runs in-process against a mini server with the check off and on, and against Keycloak's own checks.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JSON logs with trace ids and redaction, to stdout and, with the "logfile" profile, to the file
+  in LOG_FILE that the Collector tails. Author: Animesh Kumar Dubey
+-->
+<configuration>
+  <springProperty name="SERVICE" source="spring.application.name" defaultValue="orders-java"/>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+      <layout class="dev.animesh.secobs.capstone.JsonLayout"><service>${SERVICE}</service></layout>
+    </encoder>
+  </appender>
+  <springProfile name="logfile">
+      <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${LOG_FILE}</file>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+          <layout class="dev.animesh.secobs.capstone.JsonLayout"><service>${SERVICE}</service></layout>
+        </encoder>
+      </appender>
+      <root level="INFO"><appender-ref ref="FILE"/></root>
+  </springProfile>
+  <root level="INFO"><appender-ref ref="STDOUT"/></root>
+</configuration>

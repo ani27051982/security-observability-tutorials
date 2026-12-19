@@ -1,0 +1,81 @@
+# Architecture diagram for OWASP A01 Broken Access Control: one attacker, two apps, five attacks.
+# Author: Animesh Kumar Dubey
+title: 'A01:2025 Broken Access Control: authenticated is not authorised'
+subtitle: alice (role user) runs five attacks; the vulnerable app answers 200, the fixed app 401/403/404/400/422
+columns:
+- name: Vulnerable apps
+  color: amber
+  boxes:
+  - id: vauth
+    title: authentication only
+    lines:
+    - /admin/** permitAll
+    - any signed-in user may call anything
+  - id: vdata
+    title: data access by id
+    lines:
+    - invoices.get(id)
+    - docs / name
+    - users[me].update(body)
+  - id: vout
+    title: 5 of 5 attacks succeed
+    lines:
+    - bob's 9,800 EUR invoice
+    - db_password leaked
+    - alice becomes admin
+- name: Attacker
+  color: red
+  boxes:
+  - id: alice
+    title: alice, a real user
+    lines:
+    - valid HTTP Basic credentials
+    - 'role: user'
+  - id: attacks
+    title: owasp_a01_attacks.py
+    lines:
+    - 'IDOR: walk invoice ids'
+    - ../secret.txt
+    - GET /admin/report
+    - DELETE /api/users/carol
+    - 'PATCH /api/me {role: admin}'
+- name: Fixed apps
+  color: green
+  boxes:
+  - id: fauth
+    title: deny by default
+    lines:
+    - router or filter chain checks every route
+    - /admin/** needs ROLE_ADMIN
+    - '@PreAuthorize on DELETE'
+  - id: fdata
+    title: object-level checks
+    lines:
+    - (id, owner) or 404
+    - resolved path must stay in docs
+    - 'allowlist: display name only'
+  - id: fout
+    title: 0 of 5 attacks succeed
+    lines:
+    - 401, 403, 404, 400, 422
+    - one security_event JSON line each
+arrows:
+- from: alice
+  to: attacks
+  label: runs
+- from: attacks
+  to: vauth
+  label: same requests
+- from: vauth
+  to: vdata
+- from: vdata
+  to: vout
+- from: attacks
+  to: fauth
+  label: same requests
+- from: fauth
+  to: fdata
+- from: fdata
+  to: fout
+notes:
+- The same attack script runs in-process, against uvicorn and against the Spring Boot jars; all four match tests/regression/golden/attack_matrix.json.

@@ -1,0 +1,11 @@
+{
+  "argon2id_hash_b64_chars": 43,
+  "argon2id_prefix": [
+    "argon2id",
+    "v=19",
+    "m=65536,t=3,p=4"
+  ],
+  "argon2id_salt_b64_chars": 22,
+  "md5": "e56f3bb5392369b6468e744ab1da078b",
+  "md5_length": 32
+}

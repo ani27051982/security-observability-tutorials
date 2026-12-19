@@ -1,0 +1,9 @@
+# Lesson 06 (Java): the mini token service. Client secrets are demo values for local runs only.
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8416
+app:
+  clients:
+    orders-api: demo-orders-secret
+    reporting-job: demo-job-secret

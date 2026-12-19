@@ -1,0 +1,25 @@
+# Lesson 08 (Java): the orders-bff client of the lesson realm (demo secret), and the session cookie the
+# browser gets. mTLS to the orders service uses the SSL bundle "bff" when one is configured, e.g.
+#   --spring.ssl.bundle.pem.bff.keystore.certificate=file:bff.crt
+#   --spring.ssl.bundle.pem.bff.keystore.private-key=file:bff.key
+#   --spring.ssl.bundle.pem.bff.truststore.certificate=file:ca.crt
+# Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8418
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: BFFSESSION
+        http-only: true
+        secure: true
+        # Lax, not Strict: Spring keeps the authorization request in the session, and the redirect back
+        # from the IdP is a cross-site navigation that would not carry a Strict cookie.
+        same-site: lax
+app:
+  oidc:
+    issuer: http://127.0.0.1:8080/realms/oauth2-oidc
+    client-id: orders-bff
+    client-secret: dev-only-not-a-secret-orders-bff
+  orders-url: https://127.0.0.1:8448

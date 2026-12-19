@@ -1,0 +1,104 @@
+# JWT: anatomy and JWKS rotation, validation pitfalls, revocation, JWE, and when not to use JWT
+# (Python, Java and Node.js).
+# Author: Animesh Kumar Dubey
+name: JWT
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "security/jwt/**"
+      - ".github/workflows/jwt.yml"
+      - ".github/scripts/**"
+      - "tools/**"
+      - "java-parent/**"
+      - "conftest.py"
+      - "pyproject.toml"
+      - "requirements-*.txt"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jwt-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SECTION: security/jwt
+  CI: "true"
+
+jobs:
+  checks:
+    name: Unit, regression and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Write access only so a push to main can publish the coverage badge to the badges branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements-*.txt
+            security/jwt/requirements.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: security/jwt/package-lock.json
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt -r security/jwt/requirements.txt
+      - name: Python unit and regression tests, 90% line coverage
+        run: python -m pytest -m "unit or regression" --cov="$SECTION" --cov-report=xml --cov-report=term "$SECTION"
+      - name: Java lessons, 90% line coverage each
+        run: tools/java_section.sh "$SECTION"
+      - name: Node.js lessons (jose, node:test), 90% line coverage with c8
+        working-directory: security/jwt
+        run: |
+          npm ci --no-audit --no-fund
+          npm run coverage
+      - name: Coverage gate and badge (Python, Java and Node)
+        # tools/coverage_section.sh collects coverage.xml and jacoco.xml; the Node lcov is added here.
+        run: |
+          REPORTS=(--report coverage.xml --report "$SECTION/coverage/lcov.info")
+          while IFS= read -r f; do REPORTS+=(--report "$f"); done < <(find "$SECTION" -path '*/target/site/jacoco/jacoco.xml' | sort)
+          python3 .github/scripts/coverage_badge.py "${REPORTS[@]}" --name jwt --label "jwt coverage" --fail-under 90 --out .coverage-badges
+      - name: Publish coverage badge
+        run: bash .github/scripts/publish_coverage_badges.sh
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+  integration:
+    name: Integration (Redis, Java and Python apps as processes)
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements-*.txt
+            security/jwt/requirements.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: pip install -r requirements-dev.txt -r requirements-lessons.txt -r security/jwt/requirements.txt
+      - name: Pull the container images
+        run: docker pull -q redis:8.12.2-alpine
+      - name: Integration tests
+        run: python -m pytest -m integration "$SECTION"

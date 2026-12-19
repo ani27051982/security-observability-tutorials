@@ -1,0 +1,32 @@
+# Prometheus alert rules on the security events of the A09 lesson (security_events_total{event}).
+# Author: Animesh Kumar Dubey
+groups:
+  - name: security-events
+    rules:
+      - alert: BruteForceSuspected
+        expr: sum by (job) (increase(security_events_total{event="authn_brute_force_suspected"}[5m])) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.job }}: 10 or more failed logins for one account within 60 s"
+          runbook: "Find the user and source_ip in the authn_brute_force_suspected events (LogQL: | json | event=\"authn_brute_force_suspected\")."
+      - alert: LoginFailureSpike
+        expr: sum by (job) (increase(security_events_total{event="authn_login_fail"}[5m])) > 50
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.job }}: more than 50 failed logins in 5 minutes across accounts (credential stuffing?)"
+      - alert: AuthorizationProbing
+        expr: sum by (job) (increase(security_events_total{event="authz_fail"}[10m])) > 10
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $labels.job }}: more than 10 refused admin calls in 10 minutes"
+      - alert: SecurityTelemetryMissing
+        expr: absent(up{job="a09-fixed"} == 1)
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "No security telemetry from a09-fixed for 5 minutes: an attack now would leave no trace"

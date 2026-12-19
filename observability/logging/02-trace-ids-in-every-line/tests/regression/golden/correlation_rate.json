@@ -1,0 +1,12 @@
+{
+  "copy": {
+    "lines": 120,
+    "lines_with_request_trace_id": 120,
+    "traces_exported": 20
+  },
+  "naive": {
+    "lines": 120,
+    "lines_with_request_trace_id": 100,
+    "traces_exported": 40
+  }
+}

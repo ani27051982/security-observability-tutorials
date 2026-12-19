@@ -1,0 +1,51 @@
+{
+  "fixed": {
+    "bad_token_auth_down": 503,
+    "bad_token_auth_inactive": 401,
+    "bad_token_auth_no_field": 401,
+    "balances_after": {
+      "alice": 1000,
+      "bob": 1000
+    },
+    "error_body_keys": [
+      "error",
+      "incident_id"
+    ],
+    "error_leaks_password": false,
+    "pool_in_use": 0,
+    "render_after_5_bad": [
+      422,
+      422,
+      422,
+      422,
+      422,
+      200
+    ],
+    "transfer_to_unknown": 404
+  },
+  "vulnerable": {
+    "bad_token_auth_down": 200,
+    "bad_token_auth_inactive": 401,
+    "bad_token_auth_no_field": 200,
+    "balances_after": {
+      "alice": 700,
+      "bob": 1000
+    },
+    "error_body_keys": [
+      "error",
+      "trace",
+      "type"
+    ],
+    "error_leaks_password": true,
+    "pool_in_use": 5,
+    "render_after_5_bad": [
+      500,
+      500,
+      500,
+      500,
+      500,
+      503
+    ],
+    "transfer_to_unknown": 500
+  }
+}

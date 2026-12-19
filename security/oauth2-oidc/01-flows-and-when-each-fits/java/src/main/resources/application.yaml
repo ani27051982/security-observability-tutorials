@@ -1,0 +1,4 @@
+# Lesson 01 (Java): the flow advisor's HTTP port. Author: Animesh Kumar Dubey
+server:
+  address: 127.0.0.1
+  port: 8401

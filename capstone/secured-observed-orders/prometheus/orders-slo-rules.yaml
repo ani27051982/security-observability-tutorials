@@ -1,0 +1,44 @@
+# SLOs for both orders services (one per Prometheus job): availability 99.9% (5xx are bad) and
+# latency 99% under 250 ms, with the SRE workbook's multi-window burn-rate alerts, plus a ticket
+# when security events spike. The integration test loads a copy with every window divided by 60.
+# Author: Animesh Kumar Dubey
+groups:
+  - name: orders-slo
+    rules:
+      - record: orders:sli_error:ratio_rate5m
+        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[5m])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[5m]))
+      - record: orders:sli_error:ratio_rate30m
+        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[30m])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[30m]))
+      - record: orders:sli_error:ratio_rate1h
+        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[1h])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[1h]))
+      - record: orders:sli_error:ratio_rate6h
+        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[6h])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[6h]))
+      - record: orders:sli_slow:ratio_rate5m
+        expr: 1 - sum by (job) (rate(orders_http_request_duration_seconds_bucket{route!="other",le="0.25"}[5m])) / sum by (job) (rate(orders_http_request_duration_seconds_count{route!="other"}[5m]))
+      - record: orders:sli_slow:ratio_rate1h
+        expr: 1 - sum by (job) (rate(orders_http_request_duration_seconds_bucket{route!="other",le="0.25"}[1h])) / sum by (job) (rate(orders_http_request_duration_seconds_count{route!="other"}[1h]))
+
+      - alert: OrdersAvailabilityFastBurn
+        expr: orders:sli_error:ratio_rate1h > (14.4 * 0.001) and orders:sli_error:ratio_rate5m > (14.4 * 0.001)
+        for: 2m
+        labels: {severity: page, slo: availability}
+        annotations:
+          summary: "{{ $labels.job }} burns its availability budget 14.4x too fast (2% of 30 days per hour)"
+      - alert: OrdersAvailabilitySlowBurn
+        expr: orders:sli_error:ratio_rate6h > (6 * 0.001) and orders:sli_error:ratio_rate30m > (6 * 0.001)
+        for: 15m
+        labels: {severity: page, slo: availability}
+        annotations:
+          summary: "{{ $labels.job }} burns its availability budget 6x too fast (5% of 30 days per 6 hours)"
+      - alert: OrdersLatencyFastBurn
+        expr: orders:sli_slow:ratio_rate1h > (14.4 * 0.01) and orders:sli_slow:ratio_rate5m > (14.4 * 0.01)
+        for: 2m
+        labels: {severity: page, slo: latency}
+        annotations:
+          summary: "{{ $labels.job }}: more than 14.4% of requests are slower than 250 ms"
+      - alert: OrdersSecurityEventsSpike
+        expr: sum by (job, event) (rate(orders_security_events_total[5m])) > 0.2
+        for: 1m
+        labels: {severity: ticket, team: security}
+        annotations:
+          summary: "{{ $labels.job }}: {{ $labels.event }} at {{ $value | humanize }}/s; look at the security events in Loki"

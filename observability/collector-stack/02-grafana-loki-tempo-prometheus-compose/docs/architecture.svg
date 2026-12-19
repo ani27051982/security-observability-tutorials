@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="522" viewBox="0 0 1490 522" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1490" height="522" fill="white"/>
+<text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">One Collector, three stores, one Grafana: the stack in Docker Compose</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">every port on 127.0.0.1; datasources provisioned with links between them</text>
+<rect x="40.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">App</text>
+<rect x="410.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f5fcfc" stroke="#127a7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="422.0" y="125.9" font-size="16" font-weight="bold" fill="#127a7a">Collector</text>
+<rect x="780.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#faf8ff" stroke="#6b46c1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="792.0" y="125.9" font-size="16" font-weight="bold" fill="#6b46c1">Stores</text>
+<rect x="1150.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="1162.0" y="125.9" font-size="16" font-weight="bold" fill="#b7791f">UI</text>
+<rect x="65.0" y="143.0" width="250.0" height="96.0" rx="12" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="83.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">checkout</text>
+<text x="83.0" y="197.1" font-size="13" fill="#4a5565">traces, metrics, logs</text>
+<text x="83.0" y="216.1" font-size="13" fill="#4a5565">one Resource</text>
+<rect x="435.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="453.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">otelcol-contrib 0.167.0</text>
+<text x="453.0" y="197.1" font-size="13" fill="#4a5565">memory_limiter, resource, batch</text>
+<rect x="805.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Tempo 3.1.2</text>
+<text x="823.0" y="197.1" font-size="13" fill="#4a5565">traces</text>
+<rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">Loki 3.7.11</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">logs, OTLP ingest</text>
+<rect x="805.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">Prometheus v3.17.0</text>
+<text x="823.0" y="403.1" font-size="13" fill="#4a5565">OTLP receiver, exemplars</text>
+<rect x="1175.0" y="143.0" width="250.0" height="77.0" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="1193.0" y="171.9" font-size="16" font-weight="bold" fill="#1d2430">Grafana 13.3.3</text>
+<text x="1193.0" y="197.1" font-size="13" fill="#4a5565">no anonymous access</text>
+<polyline points="315.0,191.0 375.0,191.0 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="73.5" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">OTLP/HTTP</text>
+<polyline points="685.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
+<rect x="687.0" y="157.5" width="67.3" height="20" fill="white"/>
+<text x="691.0" y="170.7" font-size="12" fill="#4a5565">per signal</text>
+<polyline points="685.0,181.5 745.0,181.5 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
+<polyline points="685.0,181.5 745.0,181.5 745.0,387.5 805.0,387.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,387.5 795.0,392.5 795.0,382.5" fill="#3d4756"/>
+<polyline points="1055.0,181.5 1175.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,181.5 1165.0,186.5 1165.0,176.5" fill="#3d4756"/>
+<rect x="1057.0" y="157.5" width="81.2" height="20" fill="white"/>
+<text x="1061.0" y="170.7" font-size="12" fill="#4a5565">datasources</text>
+<polyline points="1055.0,284.5 1115.0,284.5 1115.0,181.5 1175.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,181.5 1165.0,186.5 1165.0,176.5" fill="#3d4756"/>
+<polyline points="1055.0,387.5 1115.0,387.5 1115.0,181.5 1175.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="1175.0,181.5 1165.0,186.5 1165.0,176.5" fill="#3d4756"/>
+</svg>

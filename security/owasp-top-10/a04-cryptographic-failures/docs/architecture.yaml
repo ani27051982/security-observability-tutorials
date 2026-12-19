@@ -1,0 +1,50 @@
+# Architecture diagram for OWASP A04 Cryptographic Failures: four wrong choices and their replacements.
+# Author: Animesh Kumar Dubey
+title: "A04:2025 Cryptographic Failures: right algorithms, wrong choices"
+subtitle: "the attacker never breaks AES; it uses ECB's structure, a key from the source and a predictable generator"
+columns:
+  - name: Vulnerable choices
+    color: amber
+    boxes:
+      - id: vhash
+        title: md5(password)
+        lines: ["no salt: equal passwords, equal hashes", "about 0.3 us per guess"]
+      - id: vtoken
+        title: AES-128-ECB profile token
+        lines: ["email=...&uid=10&role=user", "key 'dev-only-key-16b' in the source"]
+      - id: vrng
+        title: random / java.util.Random
+        lines: ["invite codes and reset tokens", "from the same generator"]
+  - name: Attacker
+    color: red
+    boxes:
+      - id: a1
+        title: crack a leaked table
+        lines: ["30-word dictionary", "3 of 3 accounts"]
+      - id: a2
+        title: cut and paste blocks
+        lines: ["two crafted e-mails", "role=admin without the key"]
+      - id: a3
+        title: clone the generator
+        lines: ["Java: 2 outputs, 65,536 guesses", "Python: 624 outputs, untemper", "predict the victim's reset token"]
+  - name: Fixed choices
+    color: green
+    boxes:
+      - id: fhash
+        title: Argon2id / bcrypt-12
+        lines: ["random salt per hash", "about 57 ms per guess"]
+      - id: ftoken
+        title: AES-256-GCM
+        lines: ["random nonce, AAD profile-v1", "key from configuration, required"]
+      - id: frng
+        title: secrets / SecureRandom
+        lines: ["256-bit tokens", "stored as SHA-256, used once"]
+arrows:
+  - {from: a1, to: vhash}
+  - {from: a2, to: vtoken}
+  - {from: a3, to: vrng}
+  - {from: a1, to: fhash, label: "no hit"}
+  - {from: a2, to: ftoken, label: "401"}
+  - {from: a3, to: frng, label: "400"}
+notes:
+  - "The same attack script runs in-process, against uvicorn and against the Spring Boot jars."

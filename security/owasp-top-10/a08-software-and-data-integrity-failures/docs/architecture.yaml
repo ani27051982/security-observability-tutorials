@@ -1,0 +1,37 @@
+# Diagram spec for the A08 Software and Data Integrity Failures lesson; rendered by tools/render_diagrams.py.
+# Author: Animesh Kumar Dubey
+title: "A08 Software and Data Integrity Failures"
+subtitle: "verify who made the bytes before acting on them"
+columns:
+  - name: Untrusted input
+    color: red
+    boxes:
+      - {id: cookie, title: "prefs cookie", lines: ["a pickle / Java object stream", "with a __reduce__ or readObject"]}
+      - {id: hook, title: "POST /webhooks/payment", lines: ["order 1 status paid", "from anyone"]}
+      - {id: mirror, title: "Download mirror", lines: ["plugin and its sha256", "both replaced"]}
+      - {id: pr, title: "Pull request from a fork", lines: ["title with shell code", "workflow on pull_request_target"]}
+  - name: Verification (fixed)
+    color: green
+    boxes:
+      - {id: hmac, title: "JSON + HMAC-SHA256 tag", lines: ["tag checked before parsing", "Java: JEP 290 allowlist"]}
+      - {id: sig, title: "X-Signature t=..., v1=...", lines: ["HMAC over the raw body", "300 s window, event id once"]}
+      - {id: ed, title: "Ed25519 manifest signature", lines: ["pinned public key", "hash, then version > installed"]}
+      - {id: audit, title: "ci_audit.py", lines: ["CI001..CI006", "SHA pins, env not ${{ }}"]}
+  - name: Effect
+    color: blue
+    boxes:
+      - {id: prefs, title: "Preferences", lines: ["only dicts and strings"]}
+      - {id: order, title: "Order paid", lines: ["only when the provider says so"]}
+      - {id: install, title: "Plugin installed", lines: ["only what the release key signed"]}
+      - {id: release, title: "Release", lines: ["with build provenance"]}
+arrows:
+  - {from: cookie, to: hmac}
+  - {from: hook, to: sig}
+  - {from: mirror, to: ed}
+  - {from: pr, to: audit}
+  - {from: hmac, to: prefs}
+  - {from: sig, to: order}
+  - {from: ed, to: install}
+  - {from: audit, to: release}
+notes:
+  - "On vulnerable/ the pickle cookie runs code in the uvicorn process (integration test checks the process id)."
