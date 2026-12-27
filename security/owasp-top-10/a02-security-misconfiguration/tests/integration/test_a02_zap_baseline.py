@@ -54,11 +54,19 @@ def test_check_matrix_over_http(servers, kind):
 def zap_baseline(base: str, workdir: Path, name: str) -> dict[str, int]:
     """Run zap-baseline.py on the host network; return {plugin id: risk code} from its JSON report."""
     need("docker")
-    workdir.mkdir()
-    workdir.chmod(0o777)
-    sh(["docker", "run", "--rm", "--name", name, "--network", "host", "-v", f"{workdir}:/zap/wrk:rw",
-        ZAP_IMAGE, "zap-baseline.py", "-t", base + "/", "-J", "report.json", "-I", "-m", "1"], timeout=600)
-    report = json.loads((workdir / "report.json").read_text())
+    # Now and then ZAP stops before the scan: exit code 3, no report, and the script drops ZAP's own error output.
+    # Only that is tried once more, in a new container with an empty folder. A scan that wrote its report is never
+    # repeated, whatever its alerts are.
+    for attempt in (1, 2):
+        out = workdir / f"scan-{attempt}"
+        out.mkdir(parents=True)
+        out.chmod(0o777)
+        scan = sh(["docker", "run", "--rm", "--name", f"{name}-{attempt}", "--network", "host", "-v", f"{out}:/zap/wrk:rw",
+                   ZAP_IMAGE, "zap-baseline.py", "-t", base + "/", "-J", "report.json", "-I", "-m", "1"], check=False, timeout=600)
+        if scan.returncode != 3 or (out / "report.json").exists():
+            break
+    assert scan.returncode == 0, f"zap-baseline.py ended with {scan.returncode}\n{scan.stdout}\n{scan.stderr}"
+    report = json.loads((out / "report.json").read_text())
     return {a["pluginid"]: int(a["riskcode"]) for site in report["site"] for a in site["alerts"]}
 
 
