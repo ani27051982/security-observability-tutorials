@@ -47,6 +47,7 @@ class ProberMetrics:
             for result in ("success", "failure"):
                 self.probes.labels(c, result)
             self.success.labels(c).set(0)
+            self.duration.labels(c)
 
     def record(self, r: ProbeResult) -> None:
         with self.lock:

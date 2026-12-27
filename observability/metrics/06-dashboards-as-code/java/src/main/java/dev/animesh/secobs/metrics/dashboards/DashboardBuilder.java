@@ -16,9 +16,16 @@ public final class DashboardBuilder {
     public record Threshold(double value, String color) {
     }
 
-    public record Panel(String title, String expr, String kind, String unit, String legend, List<Threshold> thresholds) {
-        static Panel series(String title, String expr, String unit, String legend) {
-            return new Panel(title, expr, "timeseries", unit, legend, List.of());
+    public record Query(String expr, String legend) {
+    }
+
+    public record Panel(String title, List<Query> queries, String kind, String unit, List<Threshold> thresholds) {
+        static Panel series(String title, String unit, Query... queries) {
+            return new Panel(title, List.of(queries), "timeseries", unit, List.of());
+        }
+
+        static Panel stat(String title, String unit, String expr, Threshold... thresholds) {
+            return new Panel(title, List.of(new Query(expr, "")), "stat", unit, List.of(thresholds));
         }
     }
 
@@ -62,9 +69,11 @@ public final class DashboardBuilder {
             } else {
                 n.putObject("options").putObject("reduceOptions").putArray("calcs").add("lastNotNull");
             }
-            ObjectNode target = n.putArray("targets").addObject().put("refId", "A").put("expr", p.expr())
-                    .put("legendFormat", p.legend().isEmpty() ? "__auto" : p.legend());
-            target.set("datasource", datasource());
+            ArrayNode targets = n.putArray("targets");
+            for (Query q : p.queries()) {
+                targets.addObject().put("refId", String.valueOf((char) ('A' + targets.size() - 1))).put("expr", q.expr())
+                        .put("legendFormat", q.legend().isEmpty() ? "__auto" : q.legend()).set("datasource", datasource());
+            }
         }
         return d;
     }
@@ -72,17 +81,20 @@ public final class DashboardBuilder {
     public static ObjectNode redOverview() {
         String job = "job=~\"$job\"";
         return build("red-overview", "Orders: RED and USE", List.of("generated", "red", "slo"), List.of(
-                new Panel("Request rate", "sum(job:http_server_requests:rate1m{" + job + "})", "stat", "reqps", "", List.of()),
-                new Panel("Error ratio", "max(job:http_server_requests_errors:ratio_rate1m{" + job + "})", "stat",
-                        "percentunit", "", List.of(new Threshold(0.001, "orange"), new Threshold(0.01, "red"))),
-                Panel.series("Traffic by status",
-                        "sum by (status) (rate(http_server_requests_seconds_count{" + job + "}[$__rate_interval]))", "reqps", "{{status}}"),
-                Panel.series("p99 latency of successful requests", "histogram_quantile(0.99, sum by (job, le) "
-                        + "(rate(http_server_requests_seconds_bucket{" + job + ", outcome=\"SUCCESS\"}[$__rate_interval])))", "s", "{{job}}"),
-                Panel.series("Pool utilization", "max by (job) (db_pool_connections_active{" + job
-                        + "} / db_pool_connections_max{" + job + "})", "percentunit", "{{job}}"),
-                Panel.series("Pool saturation and timeouts", "max by (job) (db_pool_connections_pending{" + job
-                        + "}) or sum by (job) (rate(db_pool_connections_timeout_total{" + job + "}[$__rate_interval]))", "short", "{{job}}")));
+                Panel.stat("Request rate", "reqps", "sum(job:http_server_requests:rate1m{" + job + "})"),
+                Panel.stat("Error ratio", "percentunit", "max(job:http_server_requests_errors:ratio_rate1m{" + job + "})",
+                        new Threshold(0.001, "orange"), new Threshold(0.01, "red")),
+                Panel.series("Traffic by status", "reqps", new Query("sum by (status) (rate(http_server_requests_seconds_count{"
+                        + job + "}[$__rate_interval]))", "{{status}}")),
+                Panel.series("p99 latency of successful requests", "s", new Query("histogram_quantile(0.99, sum by (job, le) "
+                        + "(rate(http_server_requests_seconds_bucket{" + job + ", outcome=\"SUCCESS\"}[$__rate_interval])))", "{{job}}")),
+                Panel.series("Pool utilization", "percentunit", new Query("max by (job) (db_pool_connections_active{" + job
+                        + "} / db_pool_connections_max{" + job + "})", "{{job}}")),
+                // two queries, not "a or b": "or" drops the right side for every job that the left side has
+                Panel.series("Pool saturation and timeouts", "short",
+                        new Query("max by (job) (db_pool_connections_pending{" + job + "})", "{{job}} waiting"),
+                        new Query("sum by (job) (rate(db_pool_connections_timeout_total{" + job + "}[$__rate_interval]))",
+                                "{{job}} timeouts/s"))));
     }
 
     public static void main(String[] args) {

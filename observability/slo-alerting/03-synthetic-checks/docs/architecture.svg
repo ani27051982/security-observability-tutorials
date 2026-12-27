@@ -32,7 +32,7 @@
 <text x="823.0" y="197.1" font-size="13" fill="#4a5565">+ incident-channel</text>
 <rect x="805.0" y="246.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
 <text x="823.0" y="274.9" font-size="16" font-weight="bold" fill="#1d2430">orders-tickets</text>
-<text x="823.0" y="300.1" font-size="13" fill="#4a5565">slow journeys</text>
+<text x="823.0" y="300.1" font-size="13" fill="#4a5565">slow checks</text>
 <rect x="805.0" y="349.0" width="250.0" height="77.0" rx="12" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
 <text x="823.0" y="377.9" font-size="16" font-weight="bold" fill="#1d2430">observability-pager</text>
 <text x="823.0" y="403.1" font-size="13" fill="#4a5565">ProberDown</text>

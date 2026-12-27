@@ -80,6 +80,16 @@ class StructuredLogsTest {
     }
 
     @Test
+    void aQuoteInTheRequestIdCannotChangeTheErrorAnswer() throws Exception {
+        String requestId = "r4\",\"admin\":\"true";
+        String body = mvc.perform(get("/orders/o-7/fail").header("x-request-id", requestId))
+                .andExpect(status().isInternalServerError()).andReturn().getResponse().getContentAsString();
+        JsonNode answer = JSON.readTree(body);
+        assertThat(answer.path("request_id").asString()).isEqualTo(requestId);
+        assertThat(answer.has("admin")).isFalse();
+    }
+
+    @Test
     void healthWithoutRequestIdGetsAGeneratedOne(CapturedOutput output) throws Exception {
         mvc.perform(get("/healthz")).andExpect(status().isOk())
                 .andExpect(result -> assertThat(result.getResponse().getHeader("x-request-id")).hasSize(16));

@@ -2,8 +2,8 @@
 # Author: Animesh Kumar Dubey
 #
 #   make test | unit | integration | regression | golden | java
-#   make run-python          checkout-py on :8000 (LOG_FILE=logs/py-checkout.log, LOKI_URL=http://127.0.0.1:3100)
-#   make run-java            checkout-java on :8080 (add --logging.file.name=logs/java-checkout.log)
+#   make run-python          checkout-py on :8000 (LOG_FILE=$PWD/logs/py-checkout.log LOKI_URL=http://127.0.0.1:3100)
+#   make run-java            checkout-java on :8080 (LOGGING_FILE_NAME=$PWD/logs/java-checkout.log)
 #   make stack | stack-down  Loki 3.7 on :3100 and the Collector tailing ./logs (containers run with --rm)
 LESSON := observability/logging/05-shipping-and-querying-with-loki
 ROOT := ../../..

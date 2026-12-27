@@ -134,11 +134,12 @@ def test_app_counts_errors_and_excludes_probes(client):
     metrics = client.get("/metrics").text
     assert 'orders_requests_total{outcome="error"} 2.0' in metrics
     assert 'orders_requests_total{outcome="ok"} 6.0' in metrics
-    assert 'orders_request_duration_seconds_bucket{le="0.3"} 8.0' in metrics
+    assert 'orders_request_duration_seconds_bucket{le="0.3",outcome="ok"} 6.0' in metrics
     live = client.get("/v1/budget/live").json()
     assert live["events"] == 8 and live["bad"] == 2          # /healthz and /metrics are not counted
     assert live["burn_rates"]["5m"] == pytest.approx(250.0)  # 25% errors against a 0.1% budget
     assert live["decision"] == "freeze"
+    assert client.get("/v1/budget/live").json()["events"] == 8  # asking for the budget is not user traffic either
 
 
 def test_a_crash_spends_the_error_budget():
@@ -153,7 +154,7 @@ def test_a_crash_spends_the_error_budget():
     assert client.get("/orders/1/invoice").status_code == 500
     metrics = client.get("/metrics").text
     assert 'orders_requests_total{outcome="error"} 1.0' in metrics and 'orders_requests_total{outcome="ok"} 1.0' in metrics
-    assert "orders_request_duration_seconds_count 2.0" in metrics
+    assert 'orders_request_duration_seconds_count{outcome="error"} 1.0' in metrics
     live = client.get("/v1/budget/live").json()
     assert (live["events"], live["bad"]) == (2, 1)
 

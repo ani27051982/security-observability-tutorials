@@ -51,10 +51,11 @@ def create_app(policy: Policy | None = None, error_every: int | None = None) -> 
     registry = CollectorRegistry()
     requests_total = Counter("orders_requests", "Order API answers by outcome (ok or error = 5xx).",
                              ["outcome"], registry=registry)
-    duration = Histogram("orders_request_duration_seconds", "Order API latency.",
+    duration = Histogram("orders_request_duration_seconds", "Order API latency by outcome.", ["outcome"],
                          buckets=(0.05, 0.1, latency_slo.threshold_ms / 1000, 0.5, 1.0, 2.5), registry=registry)
     for outcome in ("ok", "error"):          # export both series at 0, so ratios exist from the first scrape
         requests_total.labels(outcome)
+        duration.labels(outcome)
     seen: list[Request] = []
     lock = threading.Lock()
     counter = {"n": 0}
@@ -71,12 +72,12 @@ def create_app(policy: Policy | None = None, error_every: int | None = None) -> 
             return response
         finally:  # crashes spend the budget too
             elapsed = time.perf_counter() - start
-            r = Request(time.time(), status, elapsed * 1000, request.url.path)
-            with lock:
-                seen.append(r)
-            if request.url.path.startswith("/orders"):
-                requests_total.labels("error" if status >= 500 else "ok").inc()
-                duration.observe(elapsed)
+            if request.url.path.startswith("/orders"):  # probes, scrapes and budget queries are not user traffic
+                with lock:
+                    seen.append(Request(time.time(), status, elapsed * 1000, request.url.path))
+                outcome = "error" if status >= 500 else "ok"
+                requests_total.labels(outcome).inc()
+                duration.labels(outcome).observe(elapsed)
 
     @app.get("/healthz")
     def healthz():

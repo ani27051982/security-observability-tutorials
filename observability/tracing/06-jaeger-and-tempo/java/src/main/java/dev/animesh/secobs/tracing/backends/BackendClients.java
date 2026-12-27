@@ -56,7 +56,7 @@ public final class BackendClients {
         }
         List<TraceModel.Span> spans = TraceModel.parse(JSON.readTree(r.body()));
         if (spans.isEmpty()) {
-            throw new NotFound(traceId);  // Tempo answers 200 with an empty trace for another tenant
+            throw new NotFound(traceId);  // Tempo answers 200 with an empty trace: unknown id or another tenant
         }
         return spans;
     }

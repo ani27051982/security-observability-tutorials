@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 
 public final class Redaction {
     static final Pattern KEY = Pattern.compile("(?i)(authorization|cookie|password|passwd|secret|api[_.-]?key|card\\.number|cvv|ssn)");
-    static final Pattern PAN = Pattern.compile("\\b\\d(?:[ -]?\\d){12,18}\\b");
+    /** Groups of digits, 13 or more in all. */
+    static final Pattern DIGITS = Pattern.compile("\\b(?=\\d(?:[ -]?\\d){12})\\d++\\b(?:[ -]\\d++\\b)*+");
     static final Map<String, Pattern> VALUE_RULES = new LinkedHashMap<>();
 
     static {
@@ -23,8 +24,10 @@ public final class Redaction {
                 + "(?<secret>eyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]+)"));
         VALUE_RULES.put("aws_key_id", Pattern.compile("\\b(?<secret>(AKIA|ASIA)[0-9A-Z]{16})\\b"));
         // a whole run of address characters at a time: a secret when a domain follows, otherwise only read past
-        VALUE_RULES.put("email", Pattern.compile("(?<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})"
-                + "|[A-Za-z0-9._%+-]++"));
+        // letters outside ASCII are ordinary in names, and a query string carries the @ as %40
+        VALUE_RULES.put("email", Pattern.compile("(?<secret>LOCAL++@DOMAIN|LOCAL*?%40DOMAIN)|LOCAL++"
+                .replace("LOCAL", "[A-Za-z0-9._%+\\x{80}-\\x{10ffff}-]")
+                .replace("DOMAIN", "[A-Za-z0-9.\\x{80}-\\x{10ffff}-]+\\.[A-Za-z\\x{80}-\\x{10ffff}]{2,}")));
     }
 
     public record Result(String value, List<String> hits) {
@@ -50,17 +53,7 @@ public final class Redaction {
         if (KEY.matcher(key).find()) {
             return new Result("[REDACTED:key]", List.of("key"));
         }
-        Matcher m = PAN.matcher(value);
-        StringBuilder sb = new StringBuilder();
-        while (m.find()) {
-            boolean card = luhn(m.group().replaceAll("\\D", ""));
-            if (card) {
-                hits.add("card_number");
-            }
-            m.appendReplacement(sb, Matcher.quoteReplacement(card ? "[REDACTED:card_number]" : m.group()));
-        }
-        m.appendTail(sb);
-        String out = sb.toString();
+        String out = DIGITS.matcher(value).replaceAll(m -> Matcher.quoteReplacement(cards(m.group(), hits)));
         for (var rule : VALUE_RULES.entrySet()) {
             out = rule.getValue().matcher(out).replaceAll(r -> {
                 if (r.group("secret") == null) {
@@ -72,5 +65,46 @@ public final class Redaction {
             });
         }
         return new Result(out, hits);
+    }
+
+    /**
+     * Masks each card in a run of digits. A card is one to five groups: "4111 1111 1111 1111 12/27" is a card and a
+     * month, and as one number they would fail the Luhn check.
+     */
+    private static String cards(String run, List<String> hits) {
+        String[] parts = run.split("(?=[ -])|(?<=[ -])"); // groups at the even places, separators between them
+        StringBuilder out = new StringBuilder();
+        int hidden = 0; // the parts before this index belong to a card already
+        for (int i = 0; i < parts.length; i += 2) {
+            StringBuilder digits = new StringBuilder();
+            String best = "";
+            int end = 0;
+            for (int j = i; j < Math.min(i + 10, parts.length) && digits.length() <= 19; j += 2) {
+                String number = digits.append(parts[j]).toString();
+                if (rank(number) > rank(best) && luhn(number)) {
+                    best = number;
+                    end = j + 1;
+                }
+            }
+            if (i >= hidden) {
+                if (end > 0) {
+                    hits.add("card_number");
+                }
+                out.append(i > 0 ? parts[i - 1] : "").append(end > 0 ? "[REDACTED:card_number]" : parts[i]);
+            }
+            hidden = Math.max(hidden, end);
+        }
+        String all = run.replaceAll("[ -]", "");
+        if (hidden == 0 && rank(all) > 0 && luhn(all)) { // written digit by digit
+            hits.add("card_number");
+            return "[REDACTED:card_number]";
+        }
+        return out.toString();
+    }
+
+    /** How much a number looks like a card: 16 digits before 15 before any other length from 13 to 19. */
+    private static int rank(String number) {
+        int n = number.length();
+        return n < 13 || n > 19 ? 0 : n == 16 ? 100 : n == 15 ? 99 : n;
     }
 }

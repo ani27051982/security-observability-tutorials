@@ -1,5 +1,5 @@
 # promtool unit test for the recording rules: 1,000 requests a minute for 2 hours, 1 of them an
-# error (exactly the 0.1% budget) and 5 of them slow (half of the 1% latency budget).
+# error (exactly the 0.1% budget) that also timed out, and 5 slow answers (half of the 1% latency budget).
 # Budgets are compared rounded to 4 decimals: 1 - 0.001/0.001 is 8.9e-16 in floating point.
 # Author: Animesh Kumar Dubey
 rule_files: [slo-recording-rules.yaml]
@@ -12,11 +12,16 @@ tests:
         values: '0+999x120'
       - series: 'orders_requests_total{outcome="error"}'
         values: '0+1x120'
-      # 1,000 answers a minute, 995 of them under 300 ms: a slow ratio of 0.5%.
-      - series: 'orders_request_duration_seconds_bucket{le="0.3"}'
-        values: '0+995x120'
-      - series: 'orders_request_duration_seconds_count'
-        values: '0+1000x120'
+      # 999 good answers a minute, 994 of them under 300 ms: 5 slow ones in 1,000 requests, 0.5%.
+      - series: 'orders_request_duration_seconds_bucket{le="0.3",outcome="ok"}'
+        values: '0+994x120'
+      - series: 'orders_request_duration_seconds_count{outcome="ok"}'
+        values: '0+999x120'
+      # The error took longer than 300 ms: it spends the availability budget and not the latency budget too.
+      - series: 'orders_request_duration_seconds_bucket{le="0.3",outcome="error"}'
+        values: '0+0x120'
+      - series: 'orders_request_duration_seconds_count{outcome="error"}'
+        values: '0+1x120'
     promql_expr_test:
       - expr: orders:sli_error:ratio_rate1h
         eval_time: 2h

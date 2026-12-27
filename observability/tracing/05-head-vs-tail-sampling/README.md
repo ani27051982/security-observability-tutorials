@@ -46,7 +46,9 @@ every slow request.
 
 **The price of tail sampling** is memory and topology. The Collector holds every span of every trace
 for `decision_wait` before it can decide: 2,000 traces/s x 10 s x 3 spans x 400 bytes = **24 MB** per
-replica before overhead, and every span of a trace must reach the same Collector replica.
+replica before overhead. The overhead is not small: 100,000 traces of this lesson's spans (98 bytes each on
+the wire) held in Collector 0.167.0 raised its resident memory by 227 MB, about 760 bytes per span, so plan
+nearer **46 MB** for that load. And every span of a trace must reach the same Collector replica.
 
 **The edge problem.** `ParentBased` obeys the caller's sampled flag. A client that sends
 `traceparent: ...-01` on every request makes you record 100% of its traffic (1,000 of 1,000 in the
@@ -144,7 +146,7 @@ make collector          # the tail-sampling Collector on :4318
 | What breaks | How it shows | Fix |
 |---|---|---|
 | Tail sampling on several Collector replicas without trace-id routing | partial traces; errors kept without their parent spans | a first tier with the `loadbalancing` exporter keyed by trace id |
-| `decision_wait` shorter than the longest trace | late spans of a kept trace are dropped (or decided again) | set it above your p99.9 trace duration; watch `late_span` counters |
+| `decision_wait` shorter than the longest trace | late spans follow the decision already made, so an error in one cannot save a dropped trace; once the trace has left memory they are decided again on their own | set it above your p99.9 trace duration; watch the `sampling_late_span_age` histogram |
 | `num_traces` too small | traces evicted before the decision | size from traces/s x decision_wait |
 | Head sampling plus tail sampling | the tail sampler only sees what the head kept: errors already gone | head-sample only where errors do not matter |
 | SDK queue overflow | partial traces, "Queue full, dropping Span" | larger `max_queue_size`, faster export, or less volume |
@@ -155,7 +157,8 @@ make collector          # the tail-sampling Collector on :4318
 * A common production shape: SDKs export 100%, a gateway tier load-balances by trace id, a tail
   tier keeps errors, slow traces and 1 to 10% of the rest, and span-metrics are computed **before**
   sampling so rates and latencies stay exact.
-* Probabilistic sampling in the Collector and the SDK's ratio sampler both hash the trace id; keep
-  them consistent across tiers or the same trace is kept by one and dropped by the other.
+* The SDK's ratio sampler compares the low 64 bits of the trace id with a bound; the `probabilistic` policy here
+  compares a salted hash of the whole id. The two decisions are independent, so a 10% head ratio before a
+  5% baseline leaves about 0.5% of the normal traces, not 5%.
 * The tail sampler's per-policy counters are the first thing to alert on: a sudden drop in
   `policy="errors"` means either fewer errors or a broken instrumentation.

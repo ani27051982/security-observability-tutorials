@@ -32,6 +32,13 @@ def test_exponential_buckets_grow_by_a_constant_factor():
         assert abs(exponential_quantile(samples, q, 3) - exact(samples, q)) / exact(samples, q) < 0.09
 
 
+def test_a_native_histogram_interpolates_on_the_same_scale_as_its_buckets():
+    """Prometheus: halfway through the bucket (1, 2] is 1.4142, the bound that double the resolution would add, not 1.5."""
+    samples = [1.2, 1.4, 1.6, 1.8]
+    assert math.isclose(exponential_quantile(samples, 0.5, 0), math.sqrt(2))
+    assert math.isclose(exponential_quantile(samples, 1.0, 0), 2.0)
+
+
 def test_fleet_report_numbers():
     r = report(fleet())
     assert r["avg of per-instance quantiles"]["error_pct"] < -30  # the averaged p99 hides the degraded instance

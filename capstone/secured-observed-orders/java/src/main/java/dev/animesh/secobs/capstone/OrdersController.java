@@ -32,10 +32,16 @@ public class OrdersController {
     /** A refusal: the status and the message the client sees. */
     public static class Refused extends RuntimeException {
         final int status;
+        final Long retryAfterS;
 
         public Refused(int status, String message) {
+            this(status, message, null);
+        }
+
+        public Refused(int status, String message, Long retryAfterS) {
             super(message);
             this.status = status;
+            this.retryAfterS = retryAfterS;
         }
     }
 
@@ -67,7 +73,7 @@ public class OrdersController {
     private void notLocked(Jwt jwt) {
         if (guard.locked("sub:" + jwt.getSubject())) {
             events.record("abuse.rate_limited", "key_type", "subject", "subject", jwt.getSubject());
-            throw new Refused(429, "too many failed attempts");
+            throw new Refused(429, "too many failed attempts", guard.lockSeconds());
         }
     }
 

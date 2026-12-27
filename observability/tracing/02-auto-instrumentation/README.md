@@ -47,7 +47,7 @@ hop. That is the point of agents, and the reason most teams start here. The defa
 **Use it** for every service as the baseline: HTTP servers and clients, gRPC, JDBC, Kafka clients,
 Redis and dozens more get correct spans and context propagation in minutes, kept current by the agent's release.
 
-**Be careful when** startup time matters (the Java agent adds about a second of class transformation),
+**Be careful when** startup time matters (this small Java service was up 1.3 to 2.5 s after its start without the agent, 4.4 to 6.3 s with it),
 when a framework is not supported (spans are silently missing), or when you need business attributes
 (add them with manual spans, lesson 03, on top of the agent's).
 
@@ -110,6 +110,10 @@ The Collector cleans up what no agent setting can:
 - delete_key(attributes, "http.request.header.authorization")
 ```
 
+The file repeats the pattern for `url.full` and for the old names `http.target` and `http.url`. Its first version covered only
+the stable names, so it cleaned the tuned agent and stored the token of every service that still ran with the defaults:
+exactly the services a second line of defence is for.
+
 ## Run it
 
 ```bash
@@ -126,7 +130,7 @@ make run                 # the Python service under opentelemetry-instrument on 
 |---|---|---|
 | `tests/unit/test_autoinst_unit.py` | unit | no OpenTelemetry import in the app; one trace across the HTTP hop; old attribute names by default; 4 of 7 spans are send/receive; a 404 is not a server error |
 | `tests/regression/test_autoinst_agent_regression.py` | regression | the real `opentelemetry-instrument`: default vs tuned trees, span counts, attribute keys, resource keys; the header leak and its fix; `?token=` still leaking |
-| `tests/integration/test_autoinst_integration.py` | integration | through the real Collector nothing with the token is stored; `url.query` becomes `token=REDACTED&page=2` |
+| `tests/integration/test_autoinst_integration.py` | integration | through the real Collector nothing with the token is stored; `url.query` becomes `token=REDACTED&page=2`, and so does `http.url` from an agent with default settings |
 | `java/.../AgentSpanTreeTest.java` | Java | the Java agent's tree vs golden; the captured Authorization header exported as-is |
 | `java/.../OrdersControllerTest.java` | Java | the service's behaviour without the agent |
 

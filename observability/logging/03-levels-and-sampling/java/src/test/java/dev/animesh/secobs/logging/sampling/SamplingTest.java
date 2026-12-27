@@ -111,6 +111,9 @@ class SamplingTest {
         mvc.perform(put("/admin/loggers/shop").header("x-admin-token", "test-admin-token")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"level\":\"LOUD\"}"))
                 .andExpect(status().isUnprocessableContent());
+        mvc.perform(put("/admin/loggers/shop").header("x-admin-token", "test-admin-token")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"ttlSeconds\":60}"))
+                .andExpect(status().isUnprocessableContent()); // no level at all
         mvc.perform(get("/admin/loggers/shop").header("x-admin-token", "wrong")).andExpect(status().isForbidden());
         loggingSystem.setLogLevel("shop.db", null);
     }

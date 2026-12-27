@@ -45,7 +45,7 @@ def validate(dashboard: dict, known_metrics: set[str], datasource_uid: str) -> l
         for t in p["targets"]:
             for name in metric_names(t["expr"]) - known_metrics:
                 problems.append(f"panel {p['id']} ({p['title']}) queries unknown metric {name}")
-            for var in re.findall(r"\$(\w+)", t["expr"]):
+            for var in re.findall(r"\$\{?(\w+)", t["expr"]):
                 defined = {v["name"] for v in dashboard["templating"]["list"]}
                 if not var.startswith("__") and var not in defined:
                     problems.append(f"panel {p['id']} uses undefined variable ${var}")

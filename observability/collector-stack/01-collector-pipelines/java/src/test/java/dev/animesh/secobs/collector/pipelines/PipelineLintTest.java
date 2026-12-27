@@ -49,8 +49,20 @@ class PipelineLintTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"${env:VENDOR_TOKEN}, false", "Bearer ${env:VENDOR_TOKEN}, false", "Bearer abc123, true",
+            "abc${env:VENDOR_TOKEN}, true"})
+    void aSchemeInFrontOfTheVariableIsNotALiteralCredential(String value, boolean literal) {
+        List<String> found = PipelineLint.lint(Map.of("exporters", Map.of("otlphttp/x",
+                Map.of("headers", Map.of("authorization", value)))));
+        assertThat(found.stream().anyMatch(f -> f.contains("literal credential"))).isEqualTo(literal);
+    }
+
+    @ParameterizedTest
     @CsvSource({"https://otlp.vendor.example:4318, true", "${env:VENDOR_ENDPOINT}, true", "http://tempo:4318, false",
-            "http://tempo.observability.svc:4318, false", "localhost:4317, false", "http://otel.internal, false"})
+            "http://tempo.observability.svc:4318, false", "localhost:4317, false", "http://otel.internal, false",
+            "https://${env:VENDOR_HOST}:4318/v1, true", "${env:REGION}.vendor.example:4317, true",
+            "https://api.svcs.example:4318, true", "http://tempo.observability.svc.cluster.local:4318, false",
+            "http://tempo:${env:TEMPO_PORT}, false"})
     void whatLeavesTheCluster(String endpoint, boolean external) {
         assertThat(PipelineLint.isExternal(endpoint)).isEqualTo(external);
         assertThat(PipelineLint.isExternal(null)).isFalse();

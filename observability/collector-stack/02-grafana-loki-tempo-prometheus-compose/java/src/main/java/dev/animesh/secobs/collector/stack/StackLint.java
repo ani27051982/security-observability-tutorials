@@ -19,7 +19,7 @@ import org.yaml.snakeyaml.Yaml;
 
 public final class StackLint {
     static final String DEMO_PASSWORD = "dev-only-not-a-secret";
-    static final Pattern UNPINNED = Pattern.compile("(:latest$|:main-|:nightly|^[^:]+$)");
+    static final Pattern PINNED = Pattern.compile("(:v?\\d+\\.\\d+\\.\\d+[\\w.-]*|@sha256:[0-9a-f]{64})$");
 
     public record Link(String from, String kind, String to) {
     }
@@ -47,7 +47,7 @@ public final class StackLint {
         new TreeMap<>(map(compose.get("services"))).forEach((name, raw) -> {
             Map<String, Object> svc = map(raw);
             String image = String.valueOf(svc.getOrDefault("image", ""));
-            if (UNPINNED.matcher(image).find()) {
+            if (!PINNED.matcher(image).find()) {
                 findings.add(name + ": image '" + image + "' is not pinned to a release tag");
             }
             for (Object port : list(svc.get("ports"))) {
@@ -62,12 +62,12 @@ public final class StackLint {
                 }
             }
             Map<String, Object> env = map(svc.get("environment"));
-            if (image.contains("grafana")) {
+            if (image.contains("grafana/grafana")) {
                 if (!"false".equalsIgnoreCase(String.valueOf(env.getOrDefault("GF_AUTH_ANONYMOUS_ENABLED", "false")))) {
                     findings.add(name + ": anonymous access is enabled");
                 }
-                Object pw = env.get("GF_SECURITY_ADMIN_PASSWORD");
-                if (pw != null && !DEMO_PASSWORD.equals(pw)) {
+                // With none set, Grafana's own default is admin / admin.
+                if (!DEMO_PASSWORD.equals(env.get("GF_SECURITY_ADMIN_PASSWORD"))) {
                     findings.add(name + ": admin password is not the labelled demo value");
                 }
             }

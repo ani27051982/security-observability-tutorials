@@ -33,20 +33,29 @@ def test_generated_dashboard_validates():
     assert {p["gridPos"]["y"] for p in dashboard["panels"]} == {0, 8, 16}
 
 
+def test_waiting_threads_do_not_hide_the_timeouts():
+    """``pending or rate(timeouts)`` shows only the left side: the pending gauge always exists, and for the same job."""
+    panel = next(p for p in red_overview().to_dict()["panels"] if p["title"] == "Pool saturation and timeouts")
+    queries = [t["expr"] for t in panel["targets"]]
+    assert ["db_pool_connections_pending" in q for q in queries] == [True, False]
+    assert ["db_pool_connections_timeout_total" in q for q in queries] == [False, True]
+    assert [t["refId"] for t in panel["targets"]] == ["A", "B"]
+
+
 def test_validator_catches_the_usual_breakage():
     good = red_overview().to_dict()
     broken = copy.deepcopy(good)
     broken["panels"][1]["id"] = 1
     broken["panels"][2]["gridPos"]["x"] = 6  # now spans columns 6 to 17 of row 8
     broken["panels"][3]["gridPos"]["w"] = 20  # columns 12 to 31: over panel 3 and past column 24
-    broken["panels"][4]["targets"][0]["expr"] = "rate(http_requests_total{job=~\"$service\"}[5m])"
+    broken["panels"][4]["targets"][0]["expr"] = "rate(http_requests_total{job=~\"$service\", pod=~\"${pod}\"}[5m])"
     broken["panels"][5]["datasource"] = {"type": "prometheus", "uid": "old-prom"}
     problems = validate(broken, known_metrics(), datasource_uid())
     assert "duplicate panel ids" in problems
     assert "panels 3 and 4 overlap" in problems
     assert "panel 4 is outside the 24-column grid" in problems
     assert "panel 5 (Pool utilization) queries unknown metric http_requests_total" in problems
-    assert "panel 5 uses undefined variable $service" in problems
+    assert "panel 5 uses undefined variable $service" in problems and "panel 5 uses undefined variable $pod" in problems
     assert "panel 6 uses data source old-prom" in problems
 
 

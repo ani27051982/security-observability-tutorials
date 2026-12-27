@@ -31,6 +31,10 @@
 <text x="823.0" y="216.1" font-size="13" fill="#4a5565">p99 of SUCCESS, saturation</text>
 <polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,223.0 359.0,223.0 359.0,290.5 435.0,290.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,290.5 425.0,295.5 425.0,285.5" fill="#3d4756"/>
+<polyline points="315.0,313.0 375.0,313.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
 <polyline points="315.0,313.0 375.0,313.0 375.0,322.5 435.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,322.5 425.0,327.5 425.0,317.5" fill="#3d4756"/>
 <polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
@@ -39,8 +43,8 @@
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
 <rect x="317.0" y="167.0" width="48.2" height="20" fill="white"/>
 <text x="321.0" y="180.2" font-size="12" fill="#4a5565">scrape</text>
-<rect x="317.0" y="289.0" width="48.2" height="20" fill="white"/>
-<text x="321.0" y="302.2" font-size="12" fill="#4a5565">scrape</text>
+<rect x="317.0" y="316.0" width="48.2" height="20" fill="white"/>
+<text x="321.0" y="329.2" font-size="12" fill="#4a5565">scrape</text>
 <text x="40.0" y="453.9" font-size="15" fill="#4a5565">- The integration test runs one set of six PromQL queries against both apps and checks the 20% error ratio it sent.</text>
 <text x="40.0" y="489.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
 <rect x="150.0" y="477.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>

@@ -74,10 +74,11 @@ or to five receivers at once is as bad as no page.
   `read_failed`, `slow`.
 - `/probe?target=<check>` answers with the blackbox exporter's metric names; `/metrics` adds
   `synthetic_probes_total{check,result}` (the SLI), `synthetic_probe_failures_total{check,reason}`,
-  `synthetic_probe_success{check}` and a duration histogram, all exported at 0 before the first probe.
+  `synthetic_probe_success{check}` and a duration histogram. The first, third and fourth are exported at 0 before
+  the first probe; a failure reason appears with its first failure.
 - Alerts ([`prometheus/synthetic-rules.yaml`](prometheus/synthetic-rules.yaml)): `SyntheticCheckFailing`
   (last probe failed for 1 min, page), `SyntheticSLOFastBurn` (99% probe SLO at 14.4x over 1h and 5m,
-  page), `SyntheticCheckSlow` (p90 over 1 s for 5 min, ticket), `ProberDown` (page the observability team).
+  page), `SyntheticCheckSlow` (p90 over 1 s for 5 min on a check that still passes, ticket), `ProberDown` (page the observability team).
 - Routing ([`alertmanager/alertmanager.yml`](alertmanager/alertmanager.yml)): orders pages to
   `orders-pager`, a failing check also to `incident-channel`, tickets to `orders-tickets`, the prober's
   own alert to `observability-pager`, anything else to `catch-all-tickets`; `ProberDown` inhibits every
@@ -126,8 +127,8 @@ The last row is why journeys exist: the health check says "fine" while users can
 The blackbox exporter only exposes the last probe (`probe_success`), so its success rate has to be
 derived from scraped gauges; counting in the prober makes the rate exact whatever the scrape interval.
 The promtool tests prove: a health check failing from 10m pages at 11m30s and not at 10m30s; one probe
-in four failing (75% success, a 25x burn) pages the SLO alert by 20m; 1.5 s journeys open a ticket after
-5 minutes with the p90 estimated at 2.35 s (linear interpolation inside the 1 to 2.5 s bucket); a prober
+in four failing (75% success, a 25x burn) pages the SLO alert by 20m; health checks that pass in 1.5 s open a ticket
+after 5 minutes with the p90 estimated at 2.35 s (linear interpolation inside the 1 to 2.5 s bucket); a prober
 that stops being scraped at 5m pages the observability team at 7m.
 
 **Routing.** `amtool config routes test` checks each case, and the routing tree is a golden file:
@@ -167,7 +168,7 @@ make java                         # the Java prober
 | Test | Level | Proves |
 |---|---|---|
 | `tests/unit/test_synthetic_unit.py` | unit | every failure mode gets its reason; a slow journey fails with all-200 answers; network errors become results; blackbox metric names; counters by result and reason; the prober API and schedule; probes are counted apart from real traffic; promtool tests; amtool routes for 5 alerts |
-| `prometheus/synthetic-rules.test.yaml` | unit (promtool) | failing check, intermittent failure burning the SLO, slow journey, dead prober |
+| `prometheus/synthetic-rules.test.yaml` | unit (promtool) | failing check, intermittent failure burning the SLO, slow but passing check, dead prober |
 | `tests/regression/test_synthetic_regression.py` | regression | verdicts per mode, prober metric names, the routing tree |
 | `tests/integration/test_synthetic_pipeline.py` | integration | app down to webhook delivery to the right two receivers; the prober's SLI counts the outage; ProberDown inhibits synthetic alerts in a real Alertmanager; our prober and the real blackbox exporter agree |
 | `java/.../ProberTest.java` | Java unit | the Java prober's verdicts equal the Python golden file; slow, timeout, refused and interrupted probes; metrics text |
@@ -181,6 +182,7 @@ make java                         # the Java prober
 | Health check lies | `wrong_body` passes a status-only check | assert on the body (`body_must_contain`), and probe a journey |
 | Health check is too shallow | `read_fails`: health is green, users cannot read | a journey through the real dependencies |
 | Probes pollute business metrics | synthetic orders counted as sales | mark them (`X-Synthetic: true`) and count apart (`/traffic`) |
+| The probe loop dies inside a live prober | `/metrics` still answers, so `up` is 1 and the last success stays 1 | no exception may leave a probe: every unexpected answer (a JSON list, a strange id) is a failed result |
 | One probe location | a regional network problem looks like an outage, or is missed | probe from two or more regions and alert when most fail |
 | Flapping pages | one lost probe pages | `for: 1m` on the failing check and a burn-rate SLO for the intermittent case |
 | Pages to the wrong place | an untested route sends pages to a ticket queue | `amtool config routes test` for every alert in CI; a catch-all receiver |

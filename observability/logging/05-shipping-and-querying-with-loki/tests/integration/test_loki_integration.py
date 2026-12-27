@@ -54,8 +54,9 @@ def shipped(stack):
             for base in (py, java):
                 assert http("GET", f"{base}/checkout?customer={customer}&order_id={order}&fail={str(fail).lower()}")[0] == 200
         loki = Loki(stack["loki"])
-        wait_until(lambda: len(loki.query_range('{service_name=~"checkout-.+"}')) >= 10, timeout=90,
-                   what="10 lines in Loki")
+        # order_id!="": the jar's file also has Spring's startup lines, which must not count as arrived checkouts
+        wait_until(lambda: len(loki.query_range('{service_name=~"checkout-.+"} | order_id!=""')) >= 10, timeout=90,
+                   what="10 checkouts in Loki")
         yield {"loki": loki, "py": py}
 
 

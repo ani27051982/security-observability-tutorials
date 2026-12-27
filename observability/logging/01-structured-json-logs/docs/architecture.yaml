@@ -27,4 +27,4 @@ arrows:
   - {from: render, to: stdout}
   - {from: stdout, to: shipper, label: 1 line = 1 event}
 notes:
-  - The plain-text logger turns one traceback into 67 extra events and lets a customer name forge an admin login line.
+  - The plain-text logger turns one traceback into 67 events and lets a customer name forge an admin login line.

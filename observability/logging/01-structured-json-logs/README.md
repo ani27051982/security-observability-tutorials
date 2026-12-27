@@ -60,7 +60,9 @@ Datadog or Splunk. Use it for audit and security logs above all, where forged li
 
 **Not needed** for a CLI tool a human reads in a terminal, or for local development where you can switch the
 renderer (`LOG_FORMAT=text` here, `logging.structured.format.console` unset in Spring) without changing a call site.
-Do not hand-roll JSON with string concatenation: an unescaped quote in a value makes the whole line unparseable.
+Do not hand-roll JSON with string concatenation: an unescaped quote in a value makes the whole line unparseable, or
+adds a field. The Java filter's 500 answer was built that way first: the request header `x-request-id: a","admin":"true`
+came back as `{"error":"internal","request_id":"a","admin":"true"}`. It is written by Jackson now.
 
 ## Requirements
 
@@ -129,7 +131,7 @@ log.atInfo().addKeyValue("order_id", orderId).addKeyValue("sku", order.sku())
         .log("order.created");
 ```
 
-which comes out as (the real jar, from the integration test):
+which comes out as (the real jar; `process` and `service.version` left out here):
 
 ```json
 {"@timestamp":"2026-12-19T01:51:06.636491788Z","log":{"level":"INFO","logger":"orders"},"service":{"name":"orders"},
@@ -159,7 +161,7 @@ make golden                     # rewrite the golden files after a deliberate ch
 | [test_structured_logs_unit.py](tests/unit/test_structured_logs_unit.py) | unit | every line parses and has level and timestamp; fields queryable; one traceback = one event (and 10+ lines in text); the forged admin line exists in text and not in JSON; third-party loggers are JSON |
 | [test_structured_logs_regression.py](tests/regression/test_structured_logs_regression.py) | regression | the exact event shapes ([json_events.json](tests/regression/golden/json_events.json)) and the cost table above ([format_comparison.json](tests/regression/golden/format_comparison.json)) |
 | [test_structured_logs_integration.py](tests/integration/test_structured_logs_integration.py) | integration | the real uvicorn process and the real Spring Boot jar write only JSON to stdout, startup and access lines included |
-| [StructuredLogsTest.java](java/src/test/java/dev/animesh/secobs/logging/structured/StructuredLogsTest.java) | Java | ECS fields, key-value pairs and MDC on the line; the forged newline stays in the field; stack trace in `error.stack_trace` |
+| [StructuredLogsTest.java](java/src/test/java/dev/animesh/secobs/logging/structured/StructuredLogsTest.java) | Java | ECS fields, key-value pairs and MDC on the line; the forged newline stays in the field; stack trace in `error.stack_trace`; a quote in the request id adds nothing to the 500 answer |
 
 ## Failure modes
 

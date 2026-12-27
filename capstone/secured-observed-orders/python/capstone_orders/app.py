@@ -19,6 +19,8 @@ from __future__ import annotations
 import logging
 import re
 import time
+import traceback
+from contextlib import contextmanager
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Path, Query, Request
@@ -37,6 +39,7 @@ from . import logs
 from .auth import AuthError, JwksCache, Principal, TokenValidator, http_jwks
 from .faults import Faults
 from .guard import AbuseGuard, injection_signatures
+from .redact import redact_text
 from .settings import Settings
 from .store import OrderStore
 from .telemetry import Metrics, route_of, tracer_provider
@@ -105,6 +108,22 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
     def error(status: int, message: str, headers: dict | None = None, **extra) -> JSONResponse:
         return JSONResponse({"error": message, "trace_id": trace_id(), **extra}, status_code=status, headers=headers)
 
+    def failed(span: trace.Span, exc: Exception) -> None:
+        """Mark the span and record the exception; its message can hold what the caller sent."""
+        span.record_exception(exc, attributes={"exception.message": redact_text(str(exc)),
+                                               "exception.stacktrace": redact_text(traceback.format_exc())})
+        span.set_status(Status(StatusCode.ERROR, type(exc).__name__))
+
+    @contextmanager
+    def db_span(operation: str):
+        with tracer.start_as_current_span(f"db.{operation.lower()}", record_exception=False, set_status_on_exception=False,
+                                          attributes={"db.system": "sqlite", "db.operation": operation}) as span:
+            try:
+                yield
+            except Exception as exc:
+                failed(span, exc)
+                raise
+
     # ------------------------------------------------------------------ one span, one metric, one log line
     @app.middleware("http")
     async def observe(request: Request, call_next):
@@ -117,7 +136,7 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
         with tracer.start_as_current_span(f"{request.method} {route}", context=propagate.extract(request.headers),
                                           kind=SpanKind.SERVER) as span:
             span.set_attributes({"http.request.method": request.method, "http.route": route,
-                                 "url.path": request.url.path})
+                                 "url.path": redact_text(request.url.path)})
             client = request.client.host if request.client else "unknown"
             if guard.locked(f"ip:{client}"):
                 event("abuse.rate_limited", key_type="ip", client=client)
@@ -126,7 +145,7 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
                 try:
                     response = await call_next(request)
                 except Exception as exc:  # the client sees a generic 500; the log has the type, the span the error
-                    span.record_exception(exc)
+                    failed(span, exc)
                     logs.log(LOG, logging.ERROR, "unhandled error", error_type=type(exc).__name__)
                     response = error(500, "internal error")
             response.headers.update(SECURITY_HEADERS)
@@ -148,6 +167,9 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
                 raise AuthError("missing")
             principal = validator.validate(header[7:].strip())
         except AuthError as e:
+            if e.reason == "jwks_unavailable":  # our failure: a 5xx the SLO sees, no mark against the client
+                logs.log(LOG, logging.ERROR, "token keys unavailable")
+                raise Denied(503, "service unavailable")
             event("auth.token_rejected", reason=e.reason, client=client)
             if guard.fail(f"ip:{client}"):
                 event("abuse.locked", key_type="ip", client=client)
@@ -209,7 +231,7 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
 
     @app.post("/orders", status_code=201, dependencies=[Depends(inject_faults)])
     def create(order: OrderIn, p: Principal = Depends(scope("orders:write"))):
-        with tracer.start_as_current_span("db.insert", attributes={"db.system": "sqlite", "db.operation": "INSERT"}):
+        with db_span("INSERT"):
             saved = store.create(p.subject, order.sku, order.quantity, order.note, order.ship_to_email)
         found = injection_signatures(order.note)
         if found:   # stored (free text is allowed), but flagged: served as JSON with nosniff and CSP it cannot run
@@ -220,7 +242,7 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
 
     @app.get("/orders/{order_id}", dependencies=[Depends(inject_faults)])
     def read(order_id: int = Path(ge=1, le=2_147_483_647), p: Principal = Depends(scope("orders:read"))):
-        with tracer.start_as_current_span("db.select", attributes={"db.system": "sqlite", "db.operation": "SELECT"}):
+        with db_span("SELECT"):
             order = store.get(order_id)
         if order is None:
             raise Denied(404, "not found")
@@ -234,7 +256,7 @@ def create_app(settings: Settings | None = None, validator: TokenValidator | Non
     @app.get("/orders", dependencies=[Depends(inject_faults)])
     def mine(status: Literal["open", "shipped", "cancelled"] = Query("open"),
              p: Principal = Depends(scope("orders:read"))):
-        with tracer.start_as_current_span("db.select", attributes={"db.system": "sqlite", "db.operation": "SELECT"}):
+        with db_span("SELECT"):
             return {"orders": store.by_owner(p.subject, status)}
 
     @app.post("/admin/faults")

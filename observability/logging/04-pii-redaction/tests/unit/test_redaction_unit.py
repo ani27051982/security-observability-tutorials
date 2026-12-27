@@ -69,6 +69,7 @@ def test_patterns_and_look_alikes():
     assert redact_value(4111111111111111) == "[CARD ****1111]" and redact_value(1234567890123) == 1234567890123
     assert redact_value(("a@b.example.com", None, True, 1.5)) == ["a***@b.example.com", None, True, 1.5]
     assert redact_value({"API-Key": "k", "nested": {"Password": "p"}}) == {"API-Key": MASK, "nested": {"Password": MASK}}
+    assert redact_value({"X-Api-Key": "k-123"}) == {"X-Api-Key": MASK}
     assert luhn_ok("79927398713") and not luhn_ok("79927398710")
 
 
@@ -81,6 +82,32 @@ def test_patterns_and_look_alikes():
     ("session_eyJhbGciOiJI.eyJzdWIiOiJ1.c2ln", "session_[REDACTED_JWT]"),
 ])
 def test_a_value_glued_to_other_text_is_masked_too(text, expected):
+    assert redact_text(text) == expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("jos\u00e9@example.com", "j***@example.com"),  # letters outside ASCII are ordinary in names
+    ("\u5f20\u4f1f@example.com", "\u5f20***@example.com"), ("jose\u0301@example.com", "j***@example.com"),
+    ("jane@ex\u00e4mple.de", "j***@ex\u00e4mple.de"), ("jane@\u4f8b\u5b50.\u4e2d\u56fd", "j***@\u4f8b\u5b50.\u4e2d\u56fd"),
+    ("GET /search?email=jane.doe%40example.com&page=2", "GET /search?email=j***%40example.com&page=2"),  # how clients send it
+    ("?to=a%40b.com%2Cjane%40c.com", "?to=a***%40c.com"),
+    ("clone https://ghp_a1b2c3@github.com/o/r.git", f"clone https://{MASK}@github.com/o/r.git"),  # a token, no password
+    ("POST /token?client_secret=abc&refresh_token=def", f"POST /token?client_secret={MASK}&refresh_token={MASK}"),
+])
+def test_other_ways_to_write_a_value_are_masked_too(text, expected):
+    assert redact_text(text) == expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("4111 1111 1111 1111 12/27", "[CARD ****1111] 12/27"),  # card and expiry: together 18 digits that fail Luhn
+    ("4111111111111111 3 times", "[CARD ****1111] 3 times"),  # together 17 digits that happen to pass it
+    ("2026 4111 1111 1111 1111 123", "2026 [CARD ****1111] 123"), ("7 5555555555554444 8 4111-1111-1111-1111",
+                                                                 "7 [CARD ****4444] 8 [CARD ****1111]"),
+    ("3782 822463 10005 0", "[CARD ****0005] 0"), ("4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1", "[CARD ****1111]"),
+    ("1234567890123456 12/27", "1234567890123456 12/27"),
+    ("4111 1111 1111 1111 12a", "[CARD ****1111] 12a"), ("order-4111111111111111", "order-4111111111111111"), ("2026-12-19 10 20 30 40 50 60", "2026-12-19 10 20 30 40 50 60"),
+])
+def test_a_number_next_to_a_card_does_not_hide_it(text, expected):
     assert redact_text(text) == expected
 
 
@@ -111,12 +138,14 @@ def grow(piece: str, n: int) -> str:
 CRAFTED = {  # repeated pieces that make a backtracking pattern start again at every one of them
     "e-mail: dotted text without an @": "a.",
     "e-mail: one address inside the next": "a@a.",
+    "e-mail: an encoded @ again and again": "a%40a.",
     "JWT: many first segments": "eyJaaaaa-",
     "JWT: segments without a third one": "eyJaaaaa.",
     "bearer: the word again and again": "bearer ",
     "URL: many schemes": "a://a:",
     "query: many parameters": "?code=",
     "card: digits and separators": "1 1-",
+    "card: one group of four after the other": "1234 ",
 }
 
 
@@ -151,11 +180,11 @@ OLD_EMAIL = re.compile(r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.
 
 
 def masked(pattern: re.Pattern, text: str) -> set[int]:
-    """The positions of ``text`` that ``pattern`` hides: from the kept start (group 1) to the kept domain (group 2, if any)."""
-    return {i for m in pattern.finditer(text) for i in range(m.end(1), m.start(2) if pattern.groups == 2 else m.end())}
+    """The positions of ``text`` that ``pattern`` hides: from the kept start (group 1) to the kept domain (OLD_EMAIL's group 2)."""
+    return {i for m in pattern.finditer(text) for i in range(m.end(1), m.start(2) if pattern is OLD_EMAIL else m.end())}
 
 
-PIECES = ["a", "Z", "7", ".", "-", "_", "+", "%", "@", "@", ":", "://", "/", " ", "\u00e9", "x", "jane.doe", "example.com",
+PIECES = ["a", "Z", "7", ".", "-", "_", "+", "%", "%40", "@", "@", ":", "://", "/", " ", "\u00e9", "x", "jane.doe", "example.com",
           ".com", "a@b.co", "eyJ", "eyJabcde", ".eyJabcde", ".sig", "https://", "u:pw@"]
 
 

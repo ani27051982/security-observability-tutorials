@@ -96,6 +96,20 @@ class BackendClientsTest {
     }
 
     @Test
+    void listAttributesAreRead() {
+        // The Java agent puts process.command_args, a list, on every resource.
+        var spans = TraceModel.parse(BackendClients.JSON.readTree("""
+                {"resourceSpans":[{"resource":{"attributes":[
+                  {"key":"process.command_args","value":{"arrayValue":{"values":[{"stringValue":"java"},{"stringValue":"-jar"}]}}},
+                  {"key":"service.name","value":{"stringValue":"payments"}}]},
+                 "scopeSpans":[{"spans":[{"traceId":"%s","spanId":"0000000000000002","name":"x","attributes":[
+                  {"key":"empty","value":{}},{"key":"list","value":{"arrayValue":{"values":[{"intValue":"7"}]}}},
+                  {"key":"none","value":{"arrayValue":{}}}]}]}]}]}""".formatted("1".repeat(32))));
+        assertThat(spans.get(0).service()).isEqualTo("payments");
+        assertThat(spans.get(0).attributes()).containsEntry("list", "[7]").containsEntry("empty", "").containsEntry("none", "[]");
+    }
+
+    @Test
     void idsAreHexOrBase64() {
         assertThat(TraceModel.hexId("g3U7UZr2ONMo/gFJBlWsKA==", 16)).isEqualTo("83753b519af638d328fe01490655ac28");
         assertThat(TraceModel.hexId("", 8)).isEmpty();

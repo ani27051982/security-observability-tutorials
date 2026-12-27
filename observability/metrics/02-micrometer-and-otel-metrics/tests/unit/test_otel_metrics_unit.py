@@ -107,6 +107,13 @@ def test_prometheus_names():
     assert prometheus_name("queue.utilization", "1", "gauge") == "queue_utilization_ratio"
     assert prometheus_name("jvm.memory.used_bytes", "By", "gauge") == "jvm_memory_used_bytes"  # no double suffix
     assert prometheus_name("requests_total", "", "counter") == "requests_total"
+    # as Prometheus 3.17 stores them: a unit or "total" anywhere in the name counts, and only as a whole word
+    assert prometheus_name("jvm.memory.bytes.used", "By", "gauge") == "jvm_memory_bytes_used"
+    assert prometheus_name("cache.kilobytes", "By", "gauge") == "cache_kilobytes_bytes"
+    assert prometheus_name("jobs.total.count", "{job}", "counter") == "jobs_count_total"
+    assert prometheus_name("line.speed", "bit/s", "gauge") == "line_speed_bit_per_second"
+    assert prometheus_name("disk.size", "TiBy", "gauge") == "disk_size_tibibytes"
+    assert prometheus_name("5xx.responses", "", "counter") == "_5xx_responses_total"
     assert unit_suffix("By/s") == "bytes_per_second" and unit_suffix("1/s") == "per_second"
     assert unit_suffix("{request}") == "" and unit_suffix("widgets") == "widgets"
 

@@ -188,20 +188,36 @@ func TestRedactionRules(t *testing.T) {
 		!reflect.DeepEqual(hits, []string{"jwt", "email", "email", "email"}) {
 		t.Errorf("got %q %v", out, hits)
 	}
+	for in, want := range map[string]string{
+		"jos\u00e9@shop.example, ana@b\u00fccher.example": "[REDACTED:email], [REDACTED:email]",
+		"email=ana.b%40shop.example&page=2":               "email=[REDACTED:email]&page=2",
+		card + " 12/27":                                   "[REDACTED:card_number] 12/27",
+		"2026-12-27-4111-1111-1111-1111-9":                "2026-12-27-[REDACTED:card_number]-9",
+		"4111111111111112 12/27":                          "4111111111111112 12/27",
+		"3782 822463 10005 0, 4222222222222 1":            "[REDACTED:card_number] 0, [REDACTED:card_number] 1",
+		"4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1":                 "[REDACTED:card_number]",
+	} {
+		if got, _ := RedactValue("app.note", in); got != want {
+			t.Errorf("%q: got %q", in, got)
+		}
+	}
 	start := time.Now()
+	RedactValue("app.note", strings.Repeat("1234 ", 6_400))
 	RedactValue("app.note", strings.Repeat("a.", 16_000))
 	if took := time.Since(start); took > time.Second {
 		t.Errorf("32,000 crafted characters took %v", took)
 	}
 	r := NewRedactingExporter(tracetest.NewInMemoryExporter())
-	got := redactAttrs([]attribute.KeyValue{attribute.Int("n", 7), attribute.Int("cvv", 123)}, r.Hits)
-	if got[0].Value.AsInt64() != 7 || got[1].Value.AsString() != "[REDACTED:key]" {
+	got := redactAttrs([]attribute.KeyValue{attribute.Int("n", 7), attribute.Int("cvv", 123),
+		attribute.StringSlice("app.list", []string{"a@b.example", "x"})}, r.Hits)
+	if got[0].Value.AsInt64() != 7 || got[1].Value.AsString() != "[REDACTED:key]" ||
+		!reflect.DeepEqual(got[2].Value.AsStringSlice(), []string{"[REDACTED:email]", "x"}) {
 		t.Fatalf("got %v", got)
 	}
 }
 
 func TestSpanLimits(t *testing.T) {
-	_, exp, tp := setup(t, false, false)
+	_, exp, tp := setup(t, true, false)
 	_, span := tp.Tracer("t").Start(context.Background(), "big")
 	span.SetAttributes(attribute.String("app.request.body", strings.Repeat("x", 10_000)))
 	for i := 0; i < 40; i++ {
@@ -211,6 +227,28 @@ func TestSpanLimits(t *testing.T) {
 	s := exp.GetSpans()[0]
 	if len(attrs(s.Attributes)["app.request.body"]) != 256 || len(s.Attributes) != 32 || s.DroppedAttributes != 9 {
 		t.Fatalf("len=%d attrs=%d dropped=%d", len(attrs(s.Attributes)["app.request.body"]), len(s.Attributes), s.DroppedAttributes)
+	}
+}
+
+// Cut first, the end of the value would hold half a secret, and no rule knows half a secret.
+func TestAValueIsCutAfterItWasRedacted(t *testing.T) {
+	for _, secret := range []string{card, "ana.maria@shop.example", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhIn0.c2ln"} {
+		_, exp, tp := setup(t, true, false)
+		_, span := tp.Tracer("t").Start(context.Background(), "big")
+		span.SetAttributes(attribute.String("app.request.body", strings.Repeat("\u00e9", 241)+" "+secret))
+		span.SetAttributes(attribute.StringSlice("app.tags", []string{strings.Repeat("y", 300), "z"}))
+		span.SetStatus(codes.Error, "declined for ana@shop.example")
+		span.End()
+		s := exp.GetSpans()[0]
+		if v := attrs(s.Attributes)["app.request.body"]; strings.Contains(v, secret[:14]) || len([]rune(v)) != 256 {
+			t.Errorf("%d characters: %s", len([]rune(v)), v)
+		}
+		if v := attrs(s.Attributes)["app.tags"]; v != `["`+strings.Repeat("y", 256)+`","z"]` {
+			t.Errorf("app.tags %s", v)
+		}
+		if s.Status.Description != "declined for [REDACTED:email]" {
+			t.Errorf("status %q", s.Status.Description)
+		}
 	}
 }
 

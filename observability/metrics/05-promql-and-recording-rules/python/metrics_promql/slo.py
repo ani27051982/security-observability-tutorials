@@ -59,10 +59,11 @@ def recording_rules(slo: SLO) -> list[dict]:
         {"record": "job:http_server_requests_seconds:p99_rate1m",
          "expr": 'histogram_quantile(0.99, sum by (job, le) (rate(http_server_requests_seconds_bucket[1m])))'},
     ]
-    for w in WINDOWS:
+    for w in WINDOWS:  # the same "or ... * 0": a service without a single error has 100% of its budget left, not "No data"
+        total = f"sum(rate({METRIC}{{{sel}}}[{w}]))"
         rules.append({
             "record": ratio(w),
-            "expr": f'sum(rate({METRIC}{{{sel},outcome="SERVER_ERROR"}}[{w}])) / sum(rate({METRIC}{{{sel}}}[{w}]))',
+            "expr": f'(sum(rate({METRIC}{{{sel},outcome="SERVER_ERROR"}}[{w}])) or {total} * 0) / {total}',
             "labels": {"slo": slo.name},
         })
     return rules
@@ -79,7 +80,7 @@ def alert_rules(slo: SLO, page_for: str = "2m", ticket_for: str = "15m") -> list
             "expr": "\nor\n".join(conditions),
             "for": page_for if severity == "page" else ticket_for,
             "labels": {"severity": severity, "slo": slo.name},
-            "annotations": {"summary": f"{slo.job} is burning its {slo.objective:.1%} availability error budget",
+            "annotations": {"summary": f"{slo.job} is burning its {slo.objective * 100:g}% availability error budget",
                             "runbook": "observability/metrics/05-promql-and-recording-rules/README.md"},
         })
     return rules

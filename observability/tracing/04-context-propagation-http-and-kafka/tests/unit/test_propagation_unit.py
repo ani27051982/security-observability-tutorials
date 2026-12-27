@@ -10,7 +10,7 @@ from opentelemetry.context import Context
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from tracing_propagation import services
-from tracing_propagation.bus import InMemoryBus, Record
+from tracing_propagation.bus import InMemoryBus, KafkaBus, Record
 from tracing_propagation.carriers import HTTP_GET, KAFKA_GET, KAFKA_SET, PROPAGATOR, TRACE_ONLY
 from tracing_propagation.edge import inbound_context, is_internal, outbound_headers
 from tracing_propagation.w3c import (MAX_BAGGAGE_BYTES, TraceParent, format_baggage, parse_baggage,
@@ -69,6 +69,35 @@ def test_kafka_headers_replace_on_inject_and_decode_on_extract():
     assert KAFKA_GET.keys(headers) == ["other", "traceparent", "baggage"] and KAFKA_GET.get([], "x") is None
     assert HTTP_GET.get({"TraceParent": "x"}, "traceparent") == ["x"] and HTTP_GET.get({}, "x") is None
     assert HTTP_GET.keys({"a": 1}) == ["a"]
+
+
+def test_a_header_that_is_not_utf8_does_not_stop_the_consumer():
+    record = Record("orders.created", b"order-1", b"{}", [("traceparent", b"\xff\xfe"), ("baggage", b"\xff=\xff")])
+    services.configure(InMemorySpanExporter())
+    assert services.consume(record)["tenant"] is None  # a new trace, and the message is processed
+
+
+class FakeProducer:
+    """librdkafka's contract: produce() queues, flush() runs the delivery callbacks and returns what is still queued."""
+
+    def __init__(self, error=None, queued=0):
+        self.error, self.queued, self.callbacks = error, queued, []
+
+    def produce(self, topic, key, value, headers, on_delivery=lambda err, msg: None):
+        self.callbacks.append(on_delivery)
+
+    def flush(self, timeout):
+        if not self.queued:
+            [callback(self.error, None) for callback in self.callbacks]
+        return self.queued
+
+
+@pytest.mark.parametrize("producer", [FakeProducer(error="broker rejected it"), FakeProducer(queued=1)])
+def test_an_undelivered_record_is_an_error_and_not_a_silent_loss(producer):
+    bus = KafkaBus.__new__(KafkaBus)
+    bus.producer = producer
+    with pytest.raises(RuntimeError, match="orders.created"):
+        bus.publish(Record("orders.created", b"order-1", b"{}"))
 
 
 def test_the_edge_starts_a_new_trace_and_links_the_old_one():

@@ -5,7 +5,7 @@ Author: Animesh Kumar Dubey
 HTTP headers are a case-insensitive map of strings. Kafka headers are an ordered *list* of
 ``(str, bytes)`` pairs that may repeat a key, so the setter must replace, not append (a retried
 send would otherwise carry two ``traceparent`` headers and the consumer would pick the first), and
-the getter must decode bytes.
+the getter must decode bytes (any bytes: a header that is not UTF-8 must not stop the consumer).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ KafkaHeaders = list[tuple[str, bytes]]
 
 class KafkaGetter(Getter[KafkaHeaders]):
     def get(self, carrier: KafkaHeaders, key: str) -> list[str] | None:
-        values = [v.decode() for k, v in (carrier or []) if k.lower() == key.lower() and v is not None]
+        values = [v.decode(errors="replace") for k, v in (carrier or []) if k.lower() == key.lower() and v is not None]
         return values[-1:] or None  # the last write wins, as on the producer side
 
     def keys(self, carrier: KafkaHeaders) -> list[str]:

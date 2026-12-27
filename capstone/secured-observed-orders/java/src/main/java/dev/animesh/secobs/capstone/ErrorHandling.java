@@ -63,7 +63,9 @@ public class ErrorHandling implements WebMvcConfigurer {
 
     @ExceptionHandler(OrdersController.Refused.class)
     ResponseEntity<Map<String, Object>> refused(OrdersController.Refused e) {
-        return body(e.status, e.getMessage(), null);
+        ResponseEntity<Map<String, Object>> answer = body(e.status, e.getMessage(), null);
+        return e.retryAfterS == null ? answer
+                : ResponseEntity.status(e.status).header("Retry-After", String.valueOf(e.retryAfterS)).body(answer.getBody());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

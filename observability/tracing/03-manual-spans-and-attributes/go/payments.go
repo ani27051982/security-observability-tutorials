@@ -18,9 +18,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// Limits caps what one span can cost: 32 attributes, values cut at 256 characters.
+// Limits caps what one span can cost. The SDK does not cut values (-1): it would do so before any exporter runs, and
+// the redactor would see half a card number. RedactingExporter cuts at MaxValueLength after it has redacted.
 var Limits = sdktrace.SpanLimits{
-	AttributeValueLengthLimit:   256,
+	AttributeValueLengthLimit:   -1,
 	AttributeCountLimit:         32,
 	EventCountLimit:             16,
 	LinkCountLimit:              64,

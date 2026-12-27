@@ -35,7 +35,7 @@ Both backends accept OTLP and both answer in OTLP/JSON, but not the same OTLP/JS
 | by trace id | `GET /api/v3/traces/{id}` -> `{"result": {...}}` | `GET /api/v2/traces/{id}` -> `{"trace": {...}}` |
 | ids in the JSON | hex (`83753b51...`) | **base64** (`g3U7UZr2...`) |
 | search | service + time range + attribute map (`{"error":"true"}`) | TraceQL: `{ status = error && span.http.response.status_code >= 500 }` |
-| unknown id | 404 | 404, or **200 with an empty trace** for another tenant |
+| unknown id | 404 | **200 with an empty trace**, the same as for another tenant's trace |
 | tenancy | none | `X-Scope-OrgID`; 401 without it |
 | access control | **none** | **none** (the tenant header is routing, not identity) |
 
@@ -89,7 +89,7 @@ class Tempo:
         r = self.http.get(f"/api/v2/traces/{trace_id}")
         ...
         if not spans:
-            raise NotFound(trace_id)    # another tenant's trace reads as an empty one
+            raise NotFound(trace_id)    # an unknown id, or another tenant's trace, is an empty 200
 ```
 
 ```java
@@ -134,7 +134,7 @@ make tempo               # API on http://127.0.0.1:3200 (send X-Scope-OrgID)
 |---|---|---|
 | Query ports reachable from the network | every trace readable without credentials | bind to localhost or a private network; authenticating proxy in front |
 | Tenant taken from a client header | tenant isolation that any caller can bypass | the proxy sets `X-Scope-OrgID` from the identity and strips the client's |
-| Trace read right after export | 404 for a few seconds (Tempo flushes the live store; search lags more) | retry with backoff, as `until(...)` does; 10 s or more for TraceQL search |
+| Trace read right after export | 404 from Jaeger or an empty 200 from Tempo for a few seconds (Tempo flushes the live store; search lags more) | retry with backoff, as `until(...)` does; 10 s or more for TraceQL search |
 | Comparing ids across backends as strings | "not found" for a trace that exists | normalise to lowercase hex |
 | Treating Tempo's empty 200 as success | scripts that report empty traces as found | check for spans, as `Tempo.trace` does |
 | Search window too small | traces outside start/end are invisible to search, not to lookup by id | pass explicit `start` and `end` |

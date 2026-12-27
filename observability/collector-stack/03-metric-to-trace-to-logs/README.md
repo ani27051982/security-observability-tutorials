@@ -93,8 +93,12 @@ _state["duration"].record(seconds, {"http.route": "/checkout"})   # still inside
 ```python
 # python/collector_correlation/correlate.py
 ex = prometheus.get("/api/v1/query_exemplars", params={"query": f'checkout_duration_seconds_bucket{{service_name="{service}"}}', ...})
-worst = slow_exemplars(ex.json(), threshold_s)[0]
-culprit = slowest_child(tempo.get(f"/api/v2/traces/{worst.trace_id}").json())
+for worst in slow_exemplars(ex, threshold_s):
+    trace = tempo.get(f"/api/v2/traces/{worst.trace_id}").raise_for_status().json()
+    if spans(trace):  # a trace that was sampled out is a 200 with nothing in it: try the next exemplar
+        break
+...
+culprit = slowest_child(trace)
 logs = log_lines(loki.get("/loki/api/v1/query_range", params={"query": logql(service, worst.trace_id), ...}).json())
 ```
 
@@ -135,7 +139,7 @@ make unit regression integration java
 |---|---|---|
 | Histogram recorded after the span ends | no exemplar, or one from an unrelated span | record inside the span |
 | `OTEL_METRICS_EXEMPLAR_FILTER=always_off` or exemplar storage off in Prometheus | `query_exemplars` empty | `trace_based` filter, `--enable-feature=exemplar-storage` |
-| The exemplar's trace was sampled out | Tempo 404 for the trace id | tail-sample errors and slow traces (tracing/05) |
+| The exemplar's trace was sampled out | Tempo answers 200 with an empty trace; `investigate` takes the next exemplar | tail-sample errors and slow traces (tracing/05) |
 | Logs written outside the span (after it ends, another thread) | log lines without trace ids | log inside the span; propagate context to worker threads |
 | Customer or user id as a metric label | series explosion, personal data in metrics | span and log attributes; exemplars for the pointer |
 | Searching logs by trace id as a label | Loki index explosion | structured metadata (OTLP ingest does this) |

@@ -130,6 +130,20 @@ def test_an_unreachable_jwks_is_an_auth_failure_not_a_crash():
     assert e.value.reason == "jwks_unavailable"
 
 
+def test_an_issuer_that_does_not_answer_is_asked_once_a_second_at_most(issuer):
+    calls = []
+
+    def down():
+        calls.append(1)
+        raise httpx.ConnectError("down")
+    v = TokenValidator(JwksCache(down), ISSUER, AUDIENCE)
+    for _ in range(5):
+        with pytest.raises(AuthError) as e:
+            v.validate(issuer.token())
+        assert e.value.reason == "jwks_unavailable"
+    assert len(calls) == 1
+
+
 def test_http_jwks_fetches_with_httpx(issuer, monkeypatch):
     monkeypatch.setattr(httpx, "get", lambda url, timeout: httpx.Response(200, json=issuer.jwks(),
                                                                           request=httpx.Request("GET", url)))
@@ -157,7 +171,20 @@ def test_a_value_glued_to_other_text_is_redacted_too():
         assert redact_text(ordinary) == ordinary
 
 
-@pytest.mark.parametrize("piece", ["a.", "a@a.", "eyJaaaaa-", "eyJaaaaa.", "bearer ", "1 1-"])
+@pytest.mark.parametrize("text,expected", [
+    ("jos\u00e9@example.com", "[EMAIL]"), ("bob@ex\u00e4mple.de", "[EMAIL]"), ("jose\u0301@example.com", "[EMAIL]"),
+    ("GET /search?email=bob.b%40example.com&page=2", "GET /search?email=[EMAIL]&page=2"),  # how clients send an @
+    ("?to=a%40b.com%2Cbob%40c.com", "?to=[EMAIL][EMAIL]"),
+    ("4111 1111 1111 1111 12/27", "[CARD] 12/27"),  # card and expiry: together 18 digits that fail Luhn
+    ("4111111111111111 3 times", "[CARD] 3 times"), ("2026-12-27-4111-1111-1111-1111-9", "2026-12-27-[CARD]-9"),
+    ("3782 822463 10005 0", "[CARD] 0"), ("4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1", "[CARD]"),
+    ("4111111111111112 12/27", "4111111111111112 12/27"),
+])
+def test_other_ways_to_write_a_value_are_redacted_too(text, expected):
+    assert redact_text(text) == expected
+
+
+@pytest.mark.parametrize("piece", ["a.", "a@a.", "a%40a.", "eyJaaaaa-", "eyJaaaaa.", "bearer ", "1 1-", "1234 "])
 def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
     """The formatter runs inside the request, on text the caller chose: no pattern may start again at every piece."""
     def text(unit):
@@ -175,8 +202,9 @@ def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
 def test_the_patterns_redact_exactly_what_the_slow_and_obvious_ones_do():
     """The reference costs the square of the length, because it starts again at every character."""
     slow_jwt = re.compile(r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
-    slow_email = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-    pieces = ["a", "Z", "7", ".", "-", "_", "+", "@", "@", ":", " ", "\u00e9", "jane.doe", "example.com", ".com", "a@b.co",
+    local, domain = r"[A-Za-z0-9._%+\u0080-\U0010ffff-]", r"[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,}"
+    slow_email = re.compile(f"{local}+@{domain}|{local}*?%40{domain}")
+    pieces = ["a", "Z", "7", ".", "-", "_", "+", "%40", "@", "@", ":", " ", "\u00e9", "jane.doe", "example.com", ".com", "a@b.co",
               "eyJ", "eyJabcde", ".abcde", ".eyJabcde", ".sig"]
     rng, found = random.Random(20261227), {"jwt": 0, "email": 0}
     for _ in range(20_000):
@@ -216,6 +244,12 @@ def test_store_uses_placeholders_so_injection_is_just_data():
     assert s.get(999) is None
 
 
+def test_the_algorithm_confusion_attack_uses_the_signing_key(issuer):
+    other = Issuer(kid="enc-key").jwks()["keys"][0]          # Keycloak also publishes an encryption key
+    jwks = {"keys": [{**other, "use": "enc", "alg": "RSA-OAEP"}, *issuer.jwks()["keys"]]}
+    assert attack.public_pem_from_jwks(jwks) == issuer.public_pem
+
+
 def test_route_labels_are_bounded():
     assert [route_of(p) for p in ("/orders", "/orders/7", "/orders/x%20OR", "/admin/faults", "/wp-login.php")] == [
         "/orders", "/orders/{id}", "/orders/{id}", "/admin/faults", "other"]
@@ -251,6 +285,19 @@ def test_logs_are_json_with_trace_ids_and_no_pii(stack, issuer):
     assert "alice@example.com" not in raw and token not in raw
 
 
+def test_spans_carry_no_pii_from_the_path_or_an_exception(stack, issuer, monkeypatch):
+    client, exporter, _ = stack
+    client.get("/orders/bob@example.com", headers=bearer(issuer.token()))
+
+    def broken(*_args):
+        raise ValueError("cannot read the row of bob@example.com")
+    monkeypatch.setattr(OrderStore, "by_owner", broken)
+    assert client.get("/orders", headers=bearer(issuer.token())).status_code == 500
+    text = "\n".join(s.to_json() for s in exporter.get_finished_spans())
+    assert "bob@example.com" not in text
+    assert "/orders/[EMAIL]" in text and "cannot read the row of [EMAIL]" in text
+
+
 def test_incoming_trace_context_is_continued(stack, issuer):
     client, exporter, _ = stack
     parent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
@@ -261,8 +308,21 @@ def test_incoming_trace_context_is_continued(stack, issuer):
     assert {s.name for s in exporter.get_finished_spans()} >= {"GET /orders", "db.select"}
 
 
+def test_an_unreachable_issuer_is_our_error_and_not_a_mark_against_the_client(issuer):
+    def down():
+        raise httpx.ConnectError("down")
+    app = create_app(Settings(issuer=ISSUER, audience=AUDIENCE), TokenValidator(JwksCache(down), ISSUER, AUDIENCE))
+    client = TestClient(app)
+    assert {client.get("/orders", headers=bearer(issuer.token())).status_code for _ in range(12)} == {503}
+    metrics = client.get("/metrics").text
+    assert 'orders_http_requests_total{method="GET",route="/orders",status="503"} 12.0' in metrics
+    assert 'orders_security_events_total{event="auth.token_rejected"} 0.0' in metrics
+
+
 def test_metrics_have_red_series_and_exemplars_in_openmetrics(stack, issuer):
     client, _, _ = stack
+    # Exported at 0: rate() of a series that is born at 12 is 0, and a first burst would not count.
+    assert 'orders_security_events_total{event="abuse.locked"} 0.0' in client.get("/metrics").text
     client.get("/orders", headers=bearer(issuer.token()))
     client.get("/orders")
     text = client.get("/metrics").text

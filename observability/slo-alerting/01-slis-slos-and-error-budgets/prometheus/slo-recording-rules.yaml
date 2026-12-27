@@ -14,10 +14,12 @@ groups:
       - record: orders:error_budget_remaining:ratio_30d
         expr: 1 - orders:sli_error:ratio_30d / (1 - 0.999)
         labels: {slo: orders-availability}
-      # Latency: bad = answers slower than 300 ms (the histogram bucket le="0.3" counts the fast ones).
+      # Latency: bad = good answers slower than 300 ms (the bucket le="0.3" counts the fast ones). An error is
+      # left out of the top, because it already spent the availability budget, and stays in the total.
       - record: orders:sli_slow:ratio_30d
         expr: |
-          1 - sum(increase(orders_request_duration_seconds_bucket{le="0.3"}[30d]))
+          (sum(increase(orders_request_duration_seconds_count{outcome="ok"}[30d]))
+            - sum(increase(orders_request_duration_seconds_bucket{outcome="ok", le="0.3"}[30d])))
             / sum(increase(orders_request_duration_seconds_count[30d]))
       - record: orders:error_budget_remaining:ratio_30d
         expr: 1 - orders:sli_slow:ratio_30d / (1 - 0.99)

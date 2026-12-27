@@ -44,15 +44,16 @@ tests:
             exp_annotations:
               summary: Check orders-journey burns its 99% success-rate budget 14.4x too fast
 
-  # Every journey takes 1.5 s (between the 1 and 2.5 s buckets) for 10 minutes.
-  - name: a slow journey opens a ticket after five minutes
+  # Every health check answers "ok" after 1.5 s (between the 1 and 2.5 s buckets) for 10 minutes. A journey
+  # that slow is a failed probe (slow_after_ms), so it pages through SyntheticCheckFailing instead.
+  - name: a slow check that still passes opens a ticket after five minutes
     interval: 15s
     input_series:
-      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-journey", le="1"}'
+      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-health", le="1"}'
         values: '0x40'
-      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-journey", le="2.5"}'
+      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-health", le="2.5"}'
         values: '0+1x40'
-      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-journey", le="+Inf"}'
+      - series: 'synthetic_probe_duration_seconds_bucket{check="orders-health", le="+Inf"}'
         values: '0+1x40'
     alert_rule_test:
       - eval_time: 4m
@@ -61,9 +62,9 @@ tests:
       - eval_time: 9m
         alertname: SyntheticCheckSlow
         exp_alerts:
-          - exp_labels: {severity: ticket, team: orders, check: orders-journey}
+          - exp_labels: {severity: ticket, team: orders, check: orders-health}
             exp_annotations:
-              summary: 90% of orders-journey probes are slower than 2.35s
+              summary: The slowest 10% of orders-health probes take 2.35s or more
 
   # The prober stops answering scrapes at 5m.
   - name: a dead prober pages the observability team

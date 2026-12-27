@@ -19,6 +19,8 @@ columns:
       - {id: q, title: Golden signals, lines: ["traffic, errors by job", "p99 of SUCCESS, saturation"]}
 arrows:
   - {from: py, to: red, label: scrape}
+  - {from: py, to: use}
+  - {from: java, to: red}
   - {from: java, to: use, label: scrape}
   - {from: red, to: q}
   - {from: use, to: q}

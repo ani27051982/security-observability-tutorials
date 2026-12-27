@@ -11,31 +11,31 @@ groups:
   - record: job:http_server_requests_seconds:p99_rate1m
     expr: histogram_quantile(0.99, sum by (job, le) (rate(http_server_requests_seconds_bucket[1m])))
   - record: slo:sli_error:ratio_rate5m
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[5m])) / sum(rate(http_server_requests_seconds_count{job="orders"}[5m]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[5m])) or sum(rate(http_server_requests_seconds_count{job="orders"}[5m])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[5m]))
     labels:
       slo: OrdersAvailability
   - record: slo:sli_error:ratio_rate30m
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[30m])) / sum(rate(http_server_requests_seconds_count{job="orders"}[30m]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[30m])) or sum(rate(http_server_requests_seconds_count{job="orders"}[30m])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[30m]))
     labels:
       slo: OrdersAvailability
   - record: slo:sli_error:ratio_rate1h
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[1h])) / sum(rate(http_server_requests_seconds_count{job="orders"}[1h]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[1h])) or sum(rate(http_server_requests_seconds_count{job="orders"}[1h])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[1h]))
     labels:
       slo: OrdersAvailability
   - record: slo:sli_error:ratio_rate2h
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[2h])) / sum(rate(http_server_requests_seconds_count{job="orders"}[2h]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[2h])) or sum(rate(http_server_requests_seconds_count{job="orders"}[2h])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[2h]))
     labels:
       slo: OrdersAvailability
   - record: slo:sli_error:ratio_rate6h
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[6h])) / sum(rate(http_server_requests_seconds_count{job="orders"}[6h]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[6h])) or sum(rate(http_server_requests_seconds_count{job="orders"}[6h])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[6h]))
     labels:
       slo: OrdersAvailability
   - record: slo:sli_error:ratio_rate1d
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[1d])) / sum(rate(http_server_requests_seconds_count{job="orders"}[1d]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[1d])) or sum(rate(http_server_requests_seconds_count{job="orders"}[1d])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[1d]))
     labels:
       slo: OrdersAvailability
   - record: slo:sli_error:ratio_rate3d
-    expr: sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[3d])) / sum(rate(http_server_requests_seconds_count{job="orders"}[3d]))
+    expr: (sum(rate(http_server_requests_seconds_count{job="orders",outcome="SERVER_ERROR"}[3d])) or sum(rate(http_server_requests_seconds_count{job="orders"}[3d])) * 0) / sum(rate(http_server_requests_seconds_count{job="orders"}[3d]))
     labels:
       slo: OrdersAvailability
 - name: OrdersAvailability-alerts

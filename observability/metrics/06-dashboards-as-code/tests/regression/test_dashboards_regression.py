@@ -9,4 +9,4 @@ from metrics_dashboards.builder import red_overview
 
 def test_panels():
     golden(__file__, "panels.json", [{"id": p["id"], "title": p["title"], "type": p["type"], "gridPos": p["gridPos"],
-                                      "expr": p["targets"][0]["expr"]} for p in red_overview().to_dict()["panels"]])
+                                      "queries": [t["expr"] for t in p["targets"]]} for p in red_overview().to_dict()["panels"]])

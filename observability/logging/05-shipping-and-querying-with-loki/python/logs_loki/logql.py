@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-LABEL_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+LABEL_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def quote(value: str) -> str:
@@ -36,7 +36,7 @@ def quote(value: str) -> str:
 
 
 def name(label: str) -> str:
-    if not LABEL_NAME.match(label):
+    if not LABEL_NAME.fullmatch(label):
         raise ValueError(f"not a label name: {label!r}")
     return label
 
@@ -68,7 +68,8 @@ def count_by(field: str, stream: dict[str, str], window: str = "10m", **fields: 
 def naive_order_query(service: str, customer: str, order_id: str) -> str:
     """The vulnerable version, kept for the tests: user input pasted into the query.
 
-    ``customer`` comes from the session (trusted), ``order_id`` from the URL (not). With
+    ``customer`` stands for the signed-in customer (trusted; this demo has no login and takes it from the query string),
+    ``order_id`` comes from the URL (not trusted). With
     ``order_id = 'x" or customer_id=~".+'`` the filter reads ``customer_id="c-1" and order_id="x" or
     customer_id=~".+"``; ``and`` binds tighter than ``or``, so every customer's lines match.
     """

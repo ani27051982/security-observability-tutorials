@@ -1,4 +1,4 @@
-"""Print the 60-day worked example: the daily budget table and every policy decision change.
+"""Print the 75-day worked example: the daily budget table and every policy decision change.
 
 Author: Animesh Kumar Dubey
 

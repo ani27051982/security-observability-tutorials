@@ -68,18 +68,17 @@ def test_grafana_loads_the_dashboard_and_every_panel_has_data(tmp_path):
                 Prometheus(prom.base).wait("sum(job:http_server_requests:rate1m)", lambda v: v is not None and v > 0)
                 worker.join()
                 results = {}
-                for panel in dashboard["panels"]:
-                    expr = panel["targets"][0]["expr"].replace("$job", ".+")
+                for title, target in ((p["title"], t) for p in dashboard["panels"] for t in p["targets"]):
+                    expr = target["expr"].replace("$job", ".+")
                     answer = grafana_call(base, "POST", "/api/ds/query", {
                         "from": "now-2m", "to": "now", "queries": [{
                             "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": expr,
                             "range": True, "instant": False, "intervalMs": 1000, "maxDataPoints": 120}]})
                     frames = answer["results"]["A"].get("frames", [])
-                    results[panel["title"]] = sum(len(f["data"]["values"][1]) for f in frames if len(f["data"]["values"]) > 1)
+                    results[f"{title} {target['refId']}"] = sum(len(f["data"]["values"][1]) for f in frames if len(f["data"]["values"]) > 1)
                 search = grafana_call(base, "GET", "/api/search?query=Orders")
             finally:
                 sh(["docker", "rm", "-f", name], check=False)
     assert dashboard["schemaVersion"] >= 41 and len(dashboard["panels"]) == 6
     assert [s["uid"] for s in search] == ["red-overview"]
-    empty = [title for title, points in results.items() if points == 0 and title != "Pool saturation and timeouts"]
-    assert empty == [], results  # saturation can be legitimately empty (nobody waited); everything else has data
+    assert len(results) == 7 and all(results.values()), results  # a pool nobody waits for reads 0, which is data too

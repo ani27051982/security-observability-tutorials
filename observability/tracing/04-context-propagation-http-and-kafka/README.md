@@ -71,8 +71,9 @@ keep theirs as a link. Inside the mesh, continue.
   fields, higher versions may append, lowercase hex, all-zero ids invalid) and agrees with the
   OpenTelemetry propagator on an 11-header corpus (Python) and 9 headers (Java).
 * Baggage: percent-encoding round-trips, members with properties parse, a header over 8,192 bytes is
-  dropped, at most 180 members are read.
-* Kafka carriers replace an existing header on inject (no duplicate `traceparent`) and read the last value on extract.
+  dropped, at most 180 members are read (the Python SDK's limits; the Java SDK reads 64 members).
+* Kafka carriers replace an existing header on inject (no duplicate `traceparent`) and read the last value on
+  extract; a header that is not UTF-8 starts a new trace and does not stop the consumer.
 * One request produces one trace of five spans: orders SERVER, CLIENT, payments SERVER (remote parent),
   PRODUCER, CONSUMER (remote parent), through a real Kafka 4.4.0 broker and a real Collector.
 * The edge policy: new root, one link to the caller's trace, client baggage dropped, tenant from the

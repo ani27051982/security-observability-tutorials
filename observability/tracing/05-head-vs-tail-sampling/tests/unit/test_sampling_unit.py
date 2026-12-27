@@ -87,5 +87,12 @@ def test_tail_decide_order_and_cost():
     assert decisions == {"errors", "slow", None}
     assert tail_decide(by_trace(spans)[spans[0].context.trace_id], TailPolicy(error=False, latency_ms=10**6,
                                                                                baseline_percent=100)) == "baseline"
+    # The processor compares whole milliseconds, so 500.9 ms is not "over 500".
+    ok = next(t for t in by_trace(spans).values() if tail_decide(t, TailPolicy(baseline_percent=0)) is None)
+    root = next(s for s in ok if s.parent is None)
+    root._end_time = root.start_time + 500_900_000
+    assert tail_decide(ok, TailPolicy(baseline_percent=0)) is None
+    root._end_time = root.start_time + 501_000_000
+    assert tail_decide(ok, TailPolicy(baseline_percent=0)) == "slow"
     # 2,000 traces/s, 10 s decision_wait, 3 spans of ~400 bytes: 24 MB before any overhead.
     assert tail_buffer_bytes(2000, 10, 3, 400) == 24_000_000

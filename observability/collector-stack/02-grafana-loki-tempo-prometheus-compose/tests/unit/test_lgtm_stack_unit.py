@@ -41,6 +41,18 @@ def test_the_checks_catch_the_usual_mistakes():
     ]
 
 
+@pytest.mark.parametrize("image,ok", [("grafana/tempo:3.1.2", True), ("prom/prometheus:v3.17.0", True),
+                                      ("grafana/tempo@sha256:" + "a" * 64, True), ("grafana/tempo:3", False),
+                                      ("grafana/tempo:main", False), ("registry.example:5000/grafana/tempo", False)])
+def test_only_an_exact_release_or_a_digest_is_pinned(image, ok):
+    assert (stack.lint_compose({"services": {"x": {"image": image}}}, LESSON) == []) is ok
+
+
+def test_no_password_means_grafanas_own_default_admin_admin():
+    compose = {"services": {"g": {"image": "grafana/grafana:13.3.3", "environment": {}}}}
+    assert stack.lint_compose(compose, LESSON) == ["g: admin password is not the labelled demo value"]
+
+
 def test_every_datasource_link_resolves():
     ds = stack.load(LESSON / "configs/grafana/datasources.yaml")
     assert sorted(stack.datasource_links(ds)) == [

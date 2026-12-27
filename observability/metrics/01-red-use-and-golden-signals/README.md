@@ -45,7 +45,7 @@ signals (latency, traffic, errors, saturation). Teams get them wrong in three re
   | 50% | **102.5 ms** | 200.0 ms |
   | 90% | **24.5 ms** | 200.0 ms |
 
-  During an outage the dashboard says latency improved fivefold. Measure latency on `outcome="SUCCESS"`.
+  During an outage with 90% errors the dashboard says latency improved eightfold. Measure latency on `outcome="SUCCESS"`.
 * **Different names per language.** A Python service exporting `request_latency_ms` next to Java's
   `http_server_requests_seconds` needs two dashboards and two alerts. Here the Python app uses Micrometer's names and
   labels (`method`, `uri`, `status`, `outcome`) and the same buckets, and the Java test reads the Python app's golden
@@ -78,8 +78,8 @@ service can be green on RED while nobody can check out because the price API ret
 
 - The metric contract (names, types, labels) is a golden file; the Java app satisfies the same file.
 - Prometheus scrapes both real apps every second; the six queries in [signals.py](python/metrics_red/signals.py)
-  answer for both jobs; the error ratio is 0.1 to 0.3 for the 1-in-5 failures sent; p99 of successful 20 ms requests
-  lands in the 25 ms or 50 ms bucket.
+  answer for both jobs; the error ratio is 0.1 to 0.3 for the 1-in-5 failures sent; the p99 of successful 20 ms
+  requests is at most 250 ms (25 to 50 ms on an idle machine).
 
 ## How it works
 

@@ -29,7 +29,8 @@ SECTIONS = ("receivers", "processors", "exporters", "connectors")
 SCRUBBERS = ("attributes", "redaction", "transform", "filter")
 REWRITERS = SCRUBBERS + ("tail_sampling", "probabilistic_sampler", "resource")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
-ENV_REF = re.compile(r"^\$\{(env:)?[A-Z0-9_]+\}$")
+ENV_REF = re.compile(r"^((Bearer|Basic) )?\$\{(env:)?[A-Z0-9_]+\}$")
+ENV_VAR = re.compile(r"\$\{[^}]*\}")
 SECRET_KEY = re.compile(r"(?i)(authorization|api[-_]?key|token|password|secret)")
 
 
@@ -55,20 +56,19 @@ def render(cfg: dict) -> list[str]:
 
 
 def _host(endpoint: str) -> str:
-    endpoint = str(endpoint)
-    if endpoint.startswith("${"):
-        return "${env}"
-    return urlsplit(endpoint if "://" in endpoint else f"tcp://{endpoint}").hostname or ""
+    endpoint = ENV_VAR.sub("envref", str(endpoint))
+    host = urlsplit(endpoint if "://" in endpoint else f"tcp://{endpoint}").hostname or ""
+    return "${env}" if "envref" in host else host
 
 
 def is_external(endpoint: str | None) -> bool:
-    """Leaves the cluster: a real host that is not local and not a cluster service name (no dots, or .svc)."""
+    """Leaves the cluster: a dotted host that is not local, not a cluster service (.svc) and not .internal."""
     if not endpoint:
         return False
     host = _host(endpoint)
     if host == "${env}":
         return True  # configured at deploy time: assume the worst
-    return bool(host) and host not in LOCAL_HOSTS and "." in host and ".svc" not in host and not host.endswith(".internal")
+    return "." in host and host not in LOCAL_HOSTS and not host.endswith((".svc", ".svc.cluster.local", ".internal"))
 
 
 def _walk_strings(node, path=()):

@@ -6,6 +6,7 @@
 package dev.animesh.secobs.logging.structured;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.servlet.FilterChain;
@@ -19,10 +20,13 @@ import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import tools.jackson.databind.json.JsonMapper;
+
 @Component
 class RequestLoggingFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger("orders");
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -39,7 +43,8 @@ class RequestLoggingFilter extends OncePerRequestFilter {
             log.error("request.failed", e.getCause() != null ? e.getCause() : e);
             response.setStatus(500);
             response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"internal\",\"request_id\":\"" + requestId + "\"}");
+            // the id came from the caller: written by a JSON library, a quote in it cannot add fields to the answer
+            response.getWriter().write(JSON.writeValueAsString(Map.of("error", "internal", "request_id", requestId)));
         } finally {
             log.atInfo().addKeyValue("status", response.getStatus()).log("request.completed");
             MDC.clear();

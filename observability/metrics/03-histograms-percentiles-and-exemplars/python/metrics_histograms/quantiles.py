@@ -59,6 +59,7 @@ def exponential_index(value: float, schema: int) -> int:
 
 
 def exponential_quantile(samples: list[float], q: float, schema: int = 3) -> float:
+    """PromQL ``histogram_quantile`` on a native histogram: it interpolates exponentially, as the buckets grow."""
     counts: dict[int, int] = {}
     for v in samples:
         idx = exponential_index(v, schema)
@@ -68,7 +69,7 @@ def exponential_quantile(samples: list[float], q: float, schema: int = 3) -> flo
     for idx in sorted(counts):
         if running + counts[idx] >= rank:
             lower, upper = base ** (idx - 1), base ** idx
-            return lower + (upper - lower) * (rank - running) / counts[idx]
+            return lower * (upper / lower) ** ((rank - running) / counts[idx])
         running += counts[idx]
     raise AssertionError("unreachable")
 

@@ -85,11 +85,12 @@ def investigate(prometheus: httpx.Client, tempo: httpx.Client, loki: httpx.Clien
     ex = prometheus.get("/api/v1/query_exemplars", params={
         "query": f'checkout_duration_seconds_bucket{{service_name="{service}"}}',
         "start": now - lookback_s, "end": now + 60}).raise_for_status().json()
-    slow = slow_exemplars(ex, threshold_s)
-    if not slow:
+    for worst in slow_exemplars(ex, threshold_s):
+        trace = tempo.get(f"/api/v2/traces/{worst.trace_id}").raise_for_status().json()
+        if spans(trace):  # a trace that was sampled out is a 200 with nothing in it: try the next exemplar
+            break
+    else:
         return {"found": False}
-    worst = slow[0]
-    trace = tempo.get(f"/api/v2/traces/{worst.trace_id}").raise_for_status().json()
     culprit = slowest_child(trace)
     logs = log_lines(loki.get("/loki/api/v1/query_range", params={
         "query": logql(service, worst.trace_id), "start": int((now - lookback_s) * 1e9),

@@ -16,7 +16,7 @@ columns:
     color: green
     boxes:
       - {id: pager, title: orders-pager, lines: ["+ incident-channel"]}
-      - {id: tickets, title: orders-tickets, lines: ["slow journeys"]}
+      - {id: tickets, title: orders-tickets, lines: ["slow checks"]}
       - {id: obs, title: observability-pager, lines: ["ProberDown"]}
 arrows:
   - {from: prober, to: target, label: every 15 s}

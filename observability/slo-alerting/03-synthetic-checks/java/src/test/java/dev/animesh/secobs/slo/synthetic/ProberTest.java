@@ -115,5 +115,12 @@ class ProberTest {
                 "synthetic_probe_failures_total{check=\"a\",reason=\"unexpected_status\"} 1",
                 "synthetic_probe_success{check=\"a\"} 0");
         assertThat(m.results()).containsKey("a");
+        // SyntheticCheckSlow reads this histogram: buckets are cumulative.
+        assertThat(m.text()).contains("synthetic_probe_duration_seconds_bucket{check=\"a\",le=\"0.05\"} 0\n",
+                "synthetic_probe_duration_seconds_bucket{check=\"a\",le=\"0.1\"} 1\n",
+                "synthetic_probe_duration_seconds_bucket{check=\"a\",le=\"0.25\"} 2\n",
+                "synthetic_probe_duration_seconds_bucket{check=\"a\",le=\"+Inf\"} 2\n",
+                "synthetic_probe_duration_seconds_sum{check=\"a\"} 0.35\n",
+                "synthetic_probe_duration_seconds_count{check=\"a\"} 2\n");
     }
 }

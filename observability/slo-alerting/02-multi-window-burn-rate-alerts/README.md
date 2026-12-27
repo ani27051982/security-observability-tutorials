@@ -123,8 +123,9 @@ firing once it has held for `for`. Detection times from `tests/regression/golden
 | 100 | 10% | 7.2 h | 11 min | 37 min | 2.6% |
 | 1000 | 100% | 43 min | 3 min | 18 min | 6.9% |
 
-The pattern: whatever the burn, the first page comes after roughly the same share of the budget (2%
-for the fast alert, 5% for the slow one). That is the design goal. The time to detect is
+The pattern: up to a burn of about 100, the first page comes after roughly the same share of the budget
+(2% for the fast alert, 5% for the slow one). That is the design goal. Above that, `for: 2m` and the
+1-minute evaluation decide, and a total outage has spent 6.9% by its first page. The time to detect is
 `long window x threshold / burn + for`: 60 x 14.4 / 20 = 43.2 minutes, plus the baseline and `for: 2m`.
 
 **Reset** (`outage_reset.json`, a 20-minute total outage):
@@ -173,10 +174,10 @@ make run         # then: curl -X PUT 127.0.0.1:8080/fault -d '{"error_ratio":0.0
 | What breaks | How it shows here | Fix |
 |---|---|---|
 | Long window only | pages for 59 more minutes after a 20-minute outage (reset table) | AND it with a short window of 1/12 of the long one |
-| Short window only | pages on a 5-minute blip that cost 0.02% of the budget | AND it with a long window |
+| Short window only | pages on a 5-minute blip that cost 0.17% of the budget (burn 14.4 for 5 of 43,200 minutes) | AND it with a long window |
 | Slow burns | burn 5 never pages and empties the budget in 6 days | ticket alerts on 3 days at 1x; the error budget policy from lesson 01 |
 | Hand-edited rules drift from the spec | the committed-file test fails | generate rules, never edit them; review the spec |
-| No traffic, no ratio | `0 / 0` is NaN, the alert is silently false during a total outage of the load balancer | alert on `absent()` of the series and on synthetic checks ([lesson 03](../03-synthetic-checks/)) |
+| No traffic, no ratio | `0 / 0` is NaN, the alert is silently false during a total outage of the load balancer | alert on zero traffic (`sum(rate(orders_requests_total[5m])) == 0`), on `absent()` of the series and on synthetic checks ([lesson 03](../03-synthetic-checks/)) |
 | `for` too long | a 1000x burn is detected in 3 min, 2 of them `for` | keep `for` short on the fast alert; the windows already smooth |
 | Counter resets on deploy | `rate()` handles resets; a gauge of "errors so far" would not | always alert on counters with `rate()` |
 
@@ -186,6 +187,7 @@ make run         # then: curl -X PUT 127.0.0.1:8080/fault -d '{"error_ratio":0.0
   features implement the same two windows. Generating them is what keeps dozens of services consistent.
 - Most teams page only on the fast alert at night and route the slow alert to working hours.
 - The recording rules are evaluated every 30 s to 1 min in production; long ranges like `[6h]` are
-  cheaper as rate-of-recording-rules (`avg_over_time` of the 5m ratio) at very high cardinality.
-- Burn-rate alerts are per SLO, not per instance: aggregate before dividing, or one bad pod in fifty
-  stays below the threshold.
+  cheaper as `avg_over_time` of the recorded 5m ratio at very high cardinality, but that is an
+  approximation: it weighs a quiet hour as much as a busy one.
+- Burn-rate alerts are per SLO, not per instance: aggregate before dividing. With one ratio per pod, a
+  pod that failed 1 of 10 requests pages while users lost nothing, and one outage sends fifty alerts.

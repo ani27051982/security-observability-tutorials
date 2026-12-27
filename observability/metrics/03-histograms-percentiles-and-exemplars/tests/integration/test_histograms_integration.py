@@ -1,5 +1,5 @@
 """Integration: Prometheus 3.17 computes the same quantiles as quantiles.py, keeps exemplars, and turns an
-OpenTelemetry exponential histogram into a native histogram whose p99 is within 2% of the exact value.
+OpenTelemetry exponential histogram into a native histogram whose p99 is within 5% of the exact value.
 
 Author: Animesh Kumar Dubey
 """
@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from metrics_histograms.quantiles import SLO_BUCKETS, bucket_counts, classic_quantile, exact
+from metrics_histograms.quantiles import SLO_BUCKETS, bucket_counts, classic_quantile, exact, exponential_quantile
 from metrics_testlib import prometheus, scrape_config
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
@@ -61,6 +61,7 @@ def test_quantiles_exemplars_and_native_histograms(tmp_path):
                 {"query": "work_latency_seconds_bucket", "start": started - 60, "end": time.time() + 60}))
             push_native(f"{prom.base}/api/v1/otlp/v1/metrics", merged)
             native = prom.wait("histogram_quantile(0.99, fleet_latency_seconds)")
+            native_p50 = prom.value("histogram_quantile(0.5, fleet_latency_seconds)")
 
     truth = exact(merged, 0.99)
     assert abs(right - classic_quantile(SLO_BUCKETS, bucket_counts(merged, SLO_BUCKETS), 0.99)) < 1e-9  # same arithmetic
@@ -71,3 +72,6 @@ def test_quantiles_exemplars_and_native_histograms(tmp_path):
     found = {e["labels"]["trace_id"] for series in exemplars["data"] for e in series["exemplars"]}
     assert found and found <= trace_ids  # every stored exemplar points to a request we really made
     assert abs(native - truth) / truth < 0.05
+    # same arithmetic again; the SDK chose the schema (the finest that fits the samples into 160 buckets)
+    assert min(max(abs(native - exponential_quantile(merged, 0.99, schema)),
+                   abs(native_p50 - exponential_quantile(merged, 0.5, schema))) for schema in range(9)) < 1e-9

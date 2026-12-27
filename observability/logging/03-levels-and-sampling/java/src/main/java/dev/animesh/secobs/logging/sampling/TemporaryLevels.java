@@ -7,6 +7,7 @@ package dev.animesh.secobs.logging.sampling;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,7 +35,7 @@ class TemporaryLevels {
     }
 
     Override set(String logger, String level, long ttlSeconds) {
-        String upper = level.toUpperCase();
+        String upper = level == null ? "" : level.toUpperCase(Locale.ROOT);
         if (!LEVELS.contains(upper)) {
             throw new IllegalArgumentException("unknown level " + level);
         }

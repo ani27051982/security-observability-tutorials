@@ -102,6 +102,7 @@ class RedactionTest {
         assertThat(Redactor.redact("user", new AccountsController.User(1, "a@example.com")))
                 .isEqualTo("User[userId=1, email=a***@example.com]");
         assertThat(Redactor.redact("API-Key", "k")).isEqualTo(Redactor.MASK);
+        assertThat(Redactor.redact("X-Api-Key", "k-123")).isEqualTo(Redactor.MASK);
         assertThat(Redactor.luhn("79927398713")).isTrue();
         assertThat(Redactor.luhn("79927398710")).isFalse();
     }

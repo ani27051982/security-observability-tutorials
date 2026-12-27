@@ -81,3 +81,8 @@ tests:
         exp_samples:
           - labels: 'job:http_server_requests_errors:ratio_rate1m{job="orders"}'
             value: 0
+      - expr: slo:sli_error:ratio_rate5m   # and the SLO's own ratio: "budget left" must read 100%, not "No data"
+        eval_time: 10m
+        exp_samples:
+          - labels: 'slo:sli_error:ratio_rate5m{slo="OrdersAvailability"}'
+            value: 0

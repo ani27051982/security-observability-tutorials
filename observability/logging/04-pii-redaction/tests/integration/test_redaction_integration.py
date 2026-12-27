@@ -18,7 +18,7 @@ def drive(base: str, c: dict) -> None:
     assert http("POST", base + "/signup", body)[0] == 201
     assert http("GET", base + "/profile", headers={"Authorization": f"Bearer {c['jwt']}",
                                                     "Cookie": f"session={c['api_token']}"})[0] == 200
-    query = urllib.parse.urlencode({"email": c["email"], "token": c["api_token"]}, safe="@")
+    query = urllib.parse.urlencode({"email": c["email"], "token": c["api_token"]})  # the @ travels as %40
     assert http("GET", f"{base}/search?{query}")[0] == 200
     assert http("POST", base + "/pay", {**body, "card_number": c["card_plain"]})[0] == 402
 
@@ -33,7 +33,7 @@ def test_uvicorn_process_leaks_nothing(tmp_path):
     assert leaked(text, c) == {}
     events, raw = json_lines(log)
     access = [e["event"] for e in events if e.get("logger") == "uvicorn.access" and "/search" in e["event"]]
-    assert access and "token=[REDACTED]" in access[0] and "j***@example.com" in access[0]
+    assert access and "token=[REDACTED]" in access[0] and "j***%40example.com" in access[0]
 
 
 def test_uvicorn_without_redaction_leaks_everything(tmp_path):

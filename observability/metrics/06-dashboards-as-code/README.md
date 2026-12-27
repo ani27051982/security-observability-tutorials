@@ -45,6 +45,10 @@ The integration test also found a real dashboard bug: with no errors at all, `er
 "Error ratio" panel said **No data** on a healthy service, which reads like an outage. The recording rule in lesson 05
 now uses `(errors or total * 0) / total`, and a promtool scenario keeps it that way.
 
+The same `or` in the wrong place hides data. The panel "Pool saturation and timeouts" was one query, `pending or
+rate(timeouts)`. `or` adds a series from the right only when the left has none with the same labels, and the pending gauge
+always exists, so the panel never showed a timeout. It now has two queries.
+
 ## When to use it and when not to
 
 **Use it** for the dashboards on-call engineers rely on (one per service, the golden signals, the SLO), and for any
@@ -70,7 +74,7 @@ builder here is deliberately small so the format is visible.
 
 - Grafana 13.3.3 starts with the provisioning folder, finds the dashboard by uid and by search, and every panel's query
   (with `$job` set to all jobs) returns data through `/api/ds/query` from a Prometheus that scrapes lesson 01's real
-  app and evaluates lesson 05's rules. The saturation panel may be legitimately empty (nobody waited for the pool).
+  app and evaluates lesson 05's rules.
 - The panels' titles, types, positions and queries are a golden file.
 - The Java builder's tree equals the committed JSON; its grid has no overlaps.
 
@@ -118,7 +122,7 @@ make test && make java
 |---|---|---|
 | [test_dashboards_unit.py](tests/unit/test_dashboards_unit.py) | unit | committed = generated; the dashboard validates; six kinds of breakage are caught; metric-name extraction |
 | [test_dashboards_regression.py](tests/regression/test_dashboards_regression.py) | regression | every panel's title, type, position and query |
-| [test_dashboards_integration.py](tests/integration/test_dashboards_integration.py) | integration | Grafana 13.3.3 provisions the data source and dashboard; every panel's query returns data from the real app via Grafana |
+| [test_dashboards_integration.py](tests/integration/test_dashboards_integration.py) | integration | Grafana 13.3.3 provisions the data source and dashboard; every query of every panel returns data from the real app via Grafana |
 | [DashboardBuilderTest.java](java/src/test/java/dev/animesh/secobs/metrics/dashboards/DashboardBuilderTest.java) | Java | the Java tree equals the committed JSON; no grid overlaps |
 
 ## Failure modes
@@ -128,6 +132,7 @@ make test && make java
 | A renamed metric empties a panel | unknown-metric finding against lesson 01's contract | validate queries against what services expose |
 | "No data" when there are no errors | the integration test failed on the error-ratio panel until lesson 05's rule changed | `(errors or total * 0) / total` |
 | A recreated data source breaks every panel | wrong-uid finding | provision the data source with a fixed uid |
+| `a or b` to put two metrics in one panel | the timeouts were never drawn | one query per metric |
 | Overlapping or off-grid panels after an edit | overlap and grid findings | compute positions in the builder |
 | Undefined variables (`$service` copied from another dashboard) | undefined-variable finding | validate variables against `templating` |
 | UI edits drift from git | `allowUiUpdates: false` | change the code, regenerate, review |
@@ -138,5 +143,6 @@ make test && make java
   teams that do this have one dashboard per service that looks the same everywhere, which matters at 3 a.m.
 - **Grafana's own tooling** (the Foundation SDK in Go, TypeScript, Python and Java; Grafonnet; the Terraform provider)
   generates the same JSON with typed panels; the validation ideas here apply unchanged on top of them.
-- **Dashboards are not alerts.** Every panel here has an alert or a recording rule behind it in lesson 05; a dashboard
-  nobody looks at should not be the only place a problem is visible.
+- **Dashboards are not alerts.** The request panels here have recording rules and burn-rate alerts behind them in lesson
+  05; a dashboard nobody looks at should not be the only place a problem is visible. The pool panels show a cause, and are
+  there to be read once an alert has fired.

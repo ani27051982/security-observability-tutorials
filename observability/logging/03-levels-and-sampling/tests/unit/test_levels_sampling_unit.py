@@ -8,6 +8,7 @@ import logging
 
 import pytest
 import structlog
+from fastapi import BackgroundTasks
 from fastapi.testclient import TestClient
 
 from logs_sampling.app import RandomLineFilter, configure, create_app, do_work
@@ -70,11 +71,24 @@ def test_request_buffer_writes_whole_requests_or_nothing():
     with buf.request("c" * 32, clock=iter([0.0, 2.0]).__next__):
         logger.info("kept-because-slow")
     with buf.request("d" * 32, clock=iter([0.0, 0.01]).__next__):
-        for i in range(4):  # past max_records the buffer is written out early
+        for i in range(5):  # past max_records the buffer is written out early, and the rest of the request too
             logger.info(f"long-{i}")
     logger.info("outside-any-request")
     assert out.getvalue().split() == ["kept-because-error", "boom", "kept-because-slow", "long-0", "long-1",
-                                      "long-2", "outside-any-request"]
+                                      "long-2", "long-3", "long-4", "outside-any-request"]
+
+
+def test_a_line_written_after_the_request_ended_is_not_lost():
+    """A background task still has the request's context when the buffer has already been decided."""
+    client, out, _ = app_with("sampled", rate=0.0)
+
+    @client.app.get("/later")
+    def later(tasks: BackgroundTasks) -> dict:
+        tasks.add_task(structlog.get_logger("shop").error, "receipt.failed")
+        return {}
+
+    client.get("/later")
+    assert [e["event"] for e in events(out)] == ["receipt.failed"]
 
 
 def test_temporary_levels_revert_by_themselves():
@@ -136,6 +150,28 @@ def test_sampled_app_keeps_failed_requests_whole():
     assert {e["trace_id"] for e in lines} == {"e" * 32}
     assert [e["event"] for e in lines][0] == "request.received" and "payment.failed" in [e["event"] for e in lines]
     assert client.get("/healthz").json() == {"status": "ok"}
+
+
+def test_a_request_that_crashes_is_kept_although_nothing_logged_an_error():
+    client, out, _ = app_with("sampled", rate=0.0)
+
+    @client.app.get("/crash")
+    def crash() -> dict:
+        structlog.get_logger("shop").info("cart.loaded")
+        raise RuntimeError("the cart has no price")
+
+    with pytest.raises(RuntimeError):
+        client.get("/crash")
+    assert "cart.loaded" in [e["event"] for e in events(out)]
+
+
+@pytest.mark.parametrize("sent", ["hello", "4bf92f35", "F" * 32, "0" * 31 + "g", " " + "a" * 31])
+def test_a_trace_id_that_is_not_one_is_replaced(sent):
+    """The header comes from the caller; keep_trace() must be able to read it, and "whole requests" depends on it."""
+    client, out, _ = app_with("sampled", rate=0.1)
+    assert client.get("/work", params={"fail": True}, headers={"x-trace-id": sent}).status_code == 200
+    (trace_id,) = {e["trace_id"] for e in events(out)}
+    assert trace_id != sent and len(trace_id) == 32
 
 
 def test_random_lines_and_policies():

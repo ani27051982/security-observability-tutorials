@@ -1,5 +1,5 @@
 # Alerts on the synthetic checks: a check failing now, the success-rate SLO burning too fast,
-# a slow journey, and the prober itself gone (who watches the watcher).
+# a slow check, and the prober itself gone (who watches the watcher).
 # Author: Animesh Kumar Dubey
 groups:
   - name: synthetic-checks
@@ -33,14 +33,15 @@ groups:
         annotations:
           summary: Check {{ $labels.check }} burns its 99% success-rate budget 14.4x too fast
 
-      # A journey that works but takes more than a second, for 5 minutes: a ticket, not a page.
+      # A check that passes but whose slowest tenth takes more than a second, for 5 minutes: a ticket, not a
+      # page. A journey over slow_after_ms is a failed probe: when every one is slow, CheckFailing pages.
       - alert: SyntheticCheckSlow
         expr: |
           histogram_quantile(0.9, sum by (check, le) (rate(synthetic_probe_duration_seconds_bucket[5m]))) > 1
         for: 5m
         labels: {severity: ticket, team: orders}
         annotations:
-          summary: 90% of {{ $labels.check }} probes are slower than {{ $value | humanizeDuration }}
+          summary: The slowest 10% of {{ $labels.check }} probes take {{ $value | humanizeDuration }} or more
 
       # No probes means no alerts: page someone who can fix the prober.
       - alert: ProberDown

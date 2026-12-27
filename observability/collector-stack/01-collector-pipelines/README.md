@@ -62,7 +62,8 @@ policy that applies to all data, and test that policy as the integration test he
   and rejects `unknown-type.yaml` and `undefined-reference.yaml` with the messages above.
 * The lint reports nothing for the gateway and the sink, exactly six findings for `valid-but-unsafe.yaml`,
   and the batch-before-filter rule on a constructed config.
-* "Leaves the cluster" means: a dotted host that is not localhost, not `*.svc`, not `*.internal`, or an endpoint from `${env:...}` (assume the worst).
+* "Leaves the cluster" means: a dotted host that is not localhost, not `*.svc`, `*.svc.cluster.local` or `*.internal`,
+  or a host from `${env:...}` (assume the worst).
 * Through the real gateway: `/healthz` and `/readyz` spans never reach the vendor; the `authorization`
   header attribute is deleted; `user.email` arrives as its SHA-256; the resource carries `org.collector.tier=gateway`;
   the local archive holds the same single span.

@@ -9,6 +9,7 @@ mistake still does not leak a password or a card number.
 The formatter runs inside the request, on text the caller chose, so each pattern reads a text once. EMAIL takes a whole
 run of address characters at a time and redacts it when a domain follows; JWT looks for the first ``eyJ`` of a run and
 never goes back for a later one. Starting again at every word boundary cost 0.8 s for 32,000 characters of ``a.a.a.``.
+An address may have letters outside ASCII, and a query string carries its ``@`` as ``%40``.
 """
 
 from __future__ import annotations
@@ -20,8 +21,10 @@ SECRET_KEYS = re.compile(r"pass(word|wd)?|secret|token|authorization|cookie|api[
 JWT = re.compile(r"(?<![A-Za-z0-9_-])(?>[A-Za-z0-9_-]*?(?<![A-Za-z0-9])(?=eyJ))"
                  r"(?P<secret>eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*)")
 BEARER = re.compile(r"\b(Bearer)\s+\S+", re.I)
-EMAIL = re.compile(r"(?P<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|[A-Za-z0-9._%+-]++")
-CARD = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
+_LOCAL = r"[A-Za-z0-9._%+\u0080-\U0010ffff-]"
+_DOMAIN = r"[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,}"
+EMAIL = re.compile(f"(?P<secret>{_LOCAL}++@{_DOMAIN}|{_LOCAL}*?%40{_DOMAIN})|{_LOCAL}++")
+DIGITS = re.compile(r"\b(?=\d(?:[ -]?\d){12})\d++\b(?:[ -]\d++\b)*+")  # groups of digits, 13 or more in all
 
 
 def luhn_ok(digits: str) -> bool:
@@ -35,9 +38,29 @@ def luhn_ok(digits: str) -> bool:
     return total % 10 == 0
 
 
-def _card(m: re.Match) -> str:
-    digits = re.sub(r"[ -]", "", m.group(0))
-    return "[CARD]" if luhn_ok(digits) else m.group(0)
+def _rank(digits: str) -> int:
+    """How much a number looks like a card: 16 digits before 15 before any other length from 13 to 19."""
+    n = len(digits)
+    return {16: 100, 15: 99}.get(n, n) if 13 <= n <= 19 else 0
+
+
+def _cards(m: re.Match) -> str:
+    """Mask each card in a run of digits. A card is one to five groups: ``4111 1111 1111 1111 12/27`` is a card and a
+    month, and as one number they would fail the Luhn check."""
+    parts = re.split(r"([ -])", m.group(0))  # groups at the even places, separators between them
+    out, hidden = "", 0  # the parts before index ``hidden`` belong to a card already
+    for i in range(0, len(parts), 2):
+        digits, best, end = "", "", 0
+        window = parts[i:i + 10:2]  # one to five groups; most runs are too short to hold a card
+        for j in range(i, i + 2 * len(window), 2) if len("".join(window)) >= 13 else ():
+            digits += parts[j]
+            if _rank(digits) > _rank(best) and luhn_ok(digits):
+                best, end = digits, j + 1
+        if i >= hidden:
+            out += (parts[i - 1] if i else "") + ("[CARD]" if end else parts[i])
+        hidden = max(hidden, end)
+    digits = "".join(parts[::2])
+    return "[CARD]" if not hidden and _rank(digits) and luhn_ok(digits) else out  # the first: written digit by digit
 
 
 def _mask(label: str):
@@ -48,8 +71,8 @@ def _mask(label: str):
 def redact_text(s: str) -> str:
     s = JWT.sub(_mask("[JWT]"), s)
     s = BEARER.sub(r"\1 [REDACTED]", s)
-    s = EMAIL.sub(_mask("[EMAIL]"), s) if "@" in s else s
-    return CARD.sub(_card, s)
+    s = EMAIL.sub(_mask("[EMAIL]"), s) if "@" in s or "%40" in s else s
+    return DIGITS.sub(_cards, s)
 
 
 def redact(value: Any, key: str = "") -> Any:

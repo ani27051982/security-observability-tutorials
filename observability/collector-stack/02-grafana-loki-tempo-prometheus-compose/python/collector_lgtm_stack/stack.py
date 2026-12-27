@@ -2,11 +2,12 @@
 
 Author: Animesh Kumar Dubey
 
-* every image has an exact tag (no ``latest``, ``main-*`` or ``nightly``): the stack you test is the
+* every image has an exact tag (``3.1.2``, or a digest; no ``latest``, ``main`` or ``3``): the stack you test is the
   stack you run next month;
 * every published port is bound to 127.0.0.1: Tempo, Loki and Prometheus have no authentication,
   so ``"3200:3200"`` (all interfaces) hands every trace to anyone on the network;
-* Grafana keeps anonymous access off, and its admin password is the labelled demo value;
+* Grafana keeps anonymous access off, and its admin password is the labelled demo value
+  (with none set, Grafana's own default is admin / admin);
 * every mounted config file exists;
 * every datasource link (exemplar -> Tempo, trace -> Loki, log -> Tempo) points at a provisioned uid;
 * every Collector exporter sends to a service that exists in the Compose file.
@@ -21,7 +22,7 @@ from urllib.parse import urlsplit
 import yaml
 
 DEMO_PASSWORD = "dev-only-not-a-secret"
-UNPINNED = re.compile(r"(:latest$|:main-|:nightly|^[^:]+$)")
+PINNED = re.compile(r"(:v?\d+\.\d+\.\d+[\w.-]*|@sha256:[0-9a-f]{64})$")
 
 
 def load(path: Path) -> dict:
@@ -32,7 +33,7 @@ def lint_compose(compose: dict, base: Path) -> list[str]:
     findings = []
     for name, svc in sorted(compose.get("services", {}).items()):
         image = svc.get("image", "")
-        if UNPINNED.search(image):
+        if not PINNED.search(image):
             findings.append(f"{name}: image {image!r} is not pinned to a release tag")
         for port in svc.get("ports", []):
             if not str(port).startswith("127.0.0.1:"):
@@ -42,10 +43,10 @@ def lint_compose(compose: dict, base: Path) -> list[str]:
             if src.startswith(".") and not (base / src).exists():
                 findings.append(f"{name}: mounted file {src} does not exist")
         env = svc.get("environment", {}) or {}
-        if "grafana" in image:
+        if "grafana/grafana" in image:
             if str(env.get("GF_AUTH_ANONYMOUS_ENABLED", "false")).lower() != "false":
                 findings.append(f"{name}: anonymous access is enabled")
-            if env.get("GF_SECURITY_ADMIN_PASSWORD") not in (DEMO_PASSWORD, None):
+            if env.get("GF_SECURITY_ADMIN_PASSWORD") != DEMO_PASSWORD:
                 findings.append(f"{name}: admin password is not the labelled demo value")
     return findings
 

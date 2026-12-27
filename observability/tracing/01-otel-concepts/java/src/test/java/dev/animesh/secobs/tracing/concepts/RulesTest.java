@@ -33,6 +33,9 @@ class RulesTest {
                 "db.statement is deprecated, use db.query.text",
                 "http.method is deprecated, use http.request.method",
                 "service.name belongs on the Resource, not on a span");
+        assertThat(SemconvLint.lint(Set.of("http.method", "http.status_code", "http.url", "http.target", "http.scheme",
+                "http.user_agent", "net.peer.name", "net.peer.port", "net.host.name", "db.system", "db.statement",
+                "db.operation", "db.name", "deployment.environment"))).hasSize(14); // the same names as telemetry.py
     }
 
     @Test

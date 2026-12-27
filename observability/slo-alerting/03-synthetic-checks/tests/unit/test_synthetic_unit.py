@@ -81,6 +81,15 @@ def test_a_journey_answer_that_is_not_json_is_a_failure(config):
     assert probe_journey(client, config.check("orders-journey"), config.modules["journey"]).reason == "connection_failed"
 
 
+@pytest.mark.parametrize("answer, reason", [("[]", "body_mismatch"), ("null", "body_mismatch"),
+                                            ('{"id": "1\\n2"}', "connection_failed")])
+def test_an_unexpected_json_answer_does_not_stop_the_prober(config, answer, reason):
+    client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(201, text=answer)))
+    assert run(client, config, config.check("orders-journey")).reason == reason
+    prober = create_app(config, client=client, schedule=False)
+    prober.state.probe_all()  # an exception here ends the schedule while /metrics keeps answering
+
+
 def test_probe_text_uses_blackbox_exporter_names():
     text = probe_text(ProbeResult("c", False, 0.25, 503, "unexpected_status"))
     assert "probe_success 0\n" in text and "probe_duration_seconds 0.250000\n" in text
@@ -91,6 +100,7 @@ def test_prober_metrics_count_results_and_reasons():
     m = ProberMetrics(["a"])
     before = m.text().decode()
     assert 'synthetic_probes_total{check="a",result="failure"} 0.0' in before
+    assert 'synthetic_probe_duration_seconds_bucket{check="a",le="1.0"} 0.0' in before
     m.record(ProbeResult("a", True, 0.1, 200))
     m.record(ProbeResult("a", False, 0.2, 503, "unexpected_status"))
     text = m.text().decode()

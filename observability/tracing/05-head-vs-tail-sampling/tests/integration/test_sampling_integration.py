@@ -68,7 +68,7 @@ def test_tail_sampling_keeps_all_errors_and_slow_traces_and_about_5_percent_of_t
     kept = Counter(next(s for s in t if not s["parent_id"])["attributes"]["app.request.kind"] for t in traces.values())
     assert all(len(t) == 3 for t in traces.values())          # whole traces, never parts
     assert kept["error"] == total["error"] and kept["slow"] == total["slow"]
-    assert 0.025 < kept["ok"] / total["ok"] < 0.075            # 5% +- about 2.5 standard deviations
+    assert 0.025 < kept["ok"] / total["ok"] < 0.075            # 5% +- about 5 standard deviations
 
     # The Python model of the same policies predicts the same shape.
     model = tail(run(requests, ALWAYS_ON), TailPolicy())

@@ -10,10 +10,10 @@ Author: Animesh Kumar Dubey
 * flag bit ``01`` is *sampled*: the caller asks you to record this trace.
 
 ``baggage: key=value;property,key2=value2``: application key/values that travel with the trace,
-percent-encoded, at most 8192 bytes and 180 members here (the OpenTelemetry SDK limits). Anything
+percent-encoded, at most 8192 bytes and 180 members here (the Python SDK's limits; Java's reads 64 members). Anything
 in baggage is sent to every downstream service, so it is neither secret nor trustworthy.
 
-The tests feed the same corpus of headers to these functions and to the OpenTelemetry propagators
+The tests feed the same corpus of traceparent headers to these functions and to the OpenTelemetry propagators
 and check that both accept and reject the same ones.
 """
 

@@ -45,8 +45,8 @@ into a data-exposure bug. Three things go wrong in practice:
 ## When to use it and when not to
 
 **Use the Collector** when you have more than one service, more than one destination, or any need to transform
-(redact, drop, enrich) on the way: it is vendor-neutral and the same agent handles metrics and traces. Promtail is
-deprecated; Grafana Alloy (a Collector distribution) is its successor and reads the same pipeline ideas.
+(redact, drop, enrich) on the way: it is vendor-neutral and the same agent handles metrics and traces. Promtail
+reached its end of life in March 2026; Grafana Alloy (a Collector distribution) is its successor and uses the same pipeline ideas.
 
 **Push OTLP from the SDK instead of tailing files** when you cannot read the process's output (serverless) or want logs
 correlated by the SDK; keep files when you want logs to survive the shipper being down (the file is the buffer) and the
@@ -110,7 +110,7 @@ same expected string for the attack input).
 
 ```bash
 make stack                      # Loki on :3100 and the Collector tailing ./logs
-LOG_FILE=logs/py-checkout.log LOKI_URL=http://127.0.0.1:3100 make run-python
+LOG_FILE=$PWD/logs/py-checkout.log LOKI_URL=http://127.0.0.1:3100 make run-python    # an absolute path: it runs in python/
 curl 'localhost:8000/checkout?customer=c-1&order_id=o-1&fail=true'
 curl -G localhost:3100/loki/api/v1/query_range --data-urlencode 'query={service_name="checkout-py"} | order_id="o-1"'
 make stack-down

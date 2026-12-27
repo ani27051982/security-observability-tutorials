@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -24,9 +25,12 @@ from opentelemetry.trace import Link, SpanContext, SpanKind, Status, StatusCode,
 
 from .redact import RedactingExporter
 
-# A 10 KB attribute costs 10 KB in every backend that stores it; cap value length and count.
-LIMITS = SpanLimits(max_span_attributes=32, max_span_attribute_length=256, max_events=16, max_links=64)
+# A 10 KB attribute costs 10 KB in every backend that stores it; cap count and length. The SDK has a length limit too
+# (max_span_attribute_length), but it cuts before any exporter runs: RedactingExporter cuts after it has redacted.
+LIMITS = SpanLimits(max_span_attributes=32, max_events=16, max_links=64)
+MAX_VALUE_LENGTH = 256
 _state: dict = {}
+_pending_lock = threading.Lock()  # FastAPI runs these handlers in a thread pool
 
 
 class GatewayTimeout(Exception):
@@ -35,7 +39,7 @@ class GatewayTimeout(Exception):
 
 def configure(exporter: SpanExporter, redact: bool = True, batch: bool = False) -> TracerProvider:
     if redact:
-        exporter = RedactingExporter(exporter)
+        exporter = RedactingExporter(exporter, MAX_VALUE_LENGTH)
     provider = TracerProvider(resource=Resource.create({"service.name": "payments"}), span_limits=LIMITS)
     provider.add_span_processor(BatchSpanProcessor(exporter, schedule_delay_millis=200) if batch
                                 else SimpleSpanProcessor(exporter))
@@ -111,19 +115,20 @@ def _authorize(card: str, amount: int, currency: str, email: str, body: dict) ->
             span.set_attribute("app.payment.outcome", "error")
             return 504, {"status": "gateway timeout"}
         span.set_attribute("app.payment.outcome", "authorized")
-        _state["pending"].append(span.get_span_context())
+        with _pending_lock:
+            _state["pending"].append(span.get_span_context())
         return 201, {"status": "authorized", "auth": auth}
 
 
 @app.post("/settle")
 def settle() -> dict:
-    pending: list[SpanContext] = _state["pending"]
+    with _pending_lock:  # take the list first: a payment that arrives from here on belongs to the next settlement
+        pending: list[SpanContext] = _state["pending"]
+        _state["pending"] = []
     links = [Link(ctx, {"app.link.reason": "settles"}) for ctx in pending]
     with _tracer().start_as_current_span("settlement.batch", kind=SpanKind.CONSUMER, links=links,
                                          attributes={"app.settlement.count": len(pending)}):
-        settled = len(pending)
-        _state["pending"] = []
-    return {"settled": settled}
+        return {"settled": len(pending)}
 
 
 if os.environ.get("TRACING_OTLP_ENDPOINT"):

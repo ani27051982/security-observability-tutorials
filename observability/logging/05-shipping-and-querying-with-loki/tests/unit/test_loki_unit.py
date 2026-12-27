@@ -40,7 +40,7 @@ def test_builders_validate_names_and_durations():
     assert logql.logs({"service_name": "a"}, contains="timeout") == '{service_name="a"} |= "timeout"'
     assert logql.count_by("detected_level", {"service_name": "a"}, "5m") == \
         'sum by (detected_level) (count_over_time({service_name="a"} [5m]))'
-    for bad in (lambda: logql.selector(), lambda: logql.selector(**{"bad-name": "x"}),
+    for bad in (lambda: logql.selector(), lambda: logql.selector(**{"bad-name": "x"}), lambda: logql.name("order_id\n"),
                 lambda: logql.count_by("level", {"a": "b"}, "5 minutes"),
                 lambda: logql.logs({"a": "b"}, **{"x) or (y": "z"})):
         with pytest.raises(ValueError):

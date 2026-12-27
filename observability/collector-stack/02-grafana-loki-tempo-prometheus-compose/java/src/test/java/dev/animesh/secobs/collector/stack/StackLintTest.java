@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class StackLintTest {
     static final Path LESSON = Path.of("..");
@@ -38,6 +40,21 @@ class StackLintTest {
                 "loki: port '3100:3100' is published on every interface",
                 "prometheus: mounted file ./configs/missing.yaml does not exist",
                 "tempo: image 'grafana/tempo:latest' is not pinned to a release tag");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"grafana/loki:3.7.11, true", "prom/prometheus:v3.17.0, true", "grafana/loki:3, false",
+            "grafana/loki:main, false", "registry.example:5000/grafana/loki, false",
+            "loki@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, true"})
+    void onlyAnExactReleaseOrADigestIsPinned(String image, boolean ok) {
+        assertThat(StackLint.lintCompose(Map.of("services", Map.of("x", Map.of("image", image, "environment",
+                Map.of("GF_SECURITY_ADMIN_PASSWORD", StackLint.DEMO_PASSWORD)))), LESSON).isEmpty()).isEqualTo(ok);
+    }
+
+    @Test
+    void noPasswordMeansGrafanasOwnDefaultAdminAdmin() {
+        assertThat(StackLint.lintCompose(Map.of("services", Map.of("g", Map.of("image", "grafana/grafana:13.3.3"))), LESSON))
+                .containsExactly("g: admin password is not the labelled demo value");
     }
 
     @Test

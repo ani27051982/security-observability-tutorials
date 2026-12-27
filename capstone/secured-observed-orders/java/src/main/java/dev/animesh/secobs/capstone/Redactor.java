@@ -19,9 +19,11 @@ public final class Redactor {
             + "(?<secret>eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]*)");
     static final Pattern BEARER = Pattern.compile("\\b(Bearer)\\s+\\S+", Pattern.CASE_INSENSITIVE);
     /** A whole run of address characters at a time: a secret when a domain follows, otherwise only read past. */
-    static final Pattern EMAIL = Pattern.compile("(?<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})"
-            + "|[A-Za-z0-9._%+-]++");
-    static final Pattern CARD = Pattern.compile("\\b\\d(?:[ -]?\\d){12,18}\\b");
+    static final Pattern EMAIL = Pattern.compile("(?<secret>LOCAL++@DOMAIN|LOCAL*?%40DOMAIN)|LOCAL++"
+            .replace("LOCAL", "[A-Za-z0-9._%+\\x{80}-\\x{10ffff}-]")
+            .replace("DOMAIN", "[A-Za-z0-9.\\x{80}-\\x{10ffff}-]+\\.[A-Za-z\\x{80}-\\x{10ffff}]{2,}"));
+    /** Groups of digits, 13 or more in all. */
+    static final Pattern DIGITS = Pattern.compile("\\b(?=\\d(?:[ -]?\\d){12})\\d++\\b(?:[ -]\\d++\\b)*+");
 
     private Redactor() { }
 
@@ -35,15 +37,42 @@ public final class Redactor {
     public static String text(String s) {
         s = mask(JWT, s, "[JWT]");
         s = BEARER.matcher(s).replaceAll("$1 [REDACTED]");
-        s = s.indexOf('@') < 0 ? s : mask(EMAIL, s, "[EMAIL]");
-        Matcher m = CARD.matcher(s);
+        s = s.indexOf('@') < 0 && !s.contains("%40") ? s : mask(EMAIL, s, "[EMAIL]");
+        return DIGITS.matcher(s).replaceAll(m -> Matcher.quoteReplacement(cards(m.group())));
+    }
+
+    /**
+     * Masks each card in a run of digits. A card is one to five groups: "4111 1111 1111 1111 12/27" is a card and a
+     * month, and as one number they would fail the Luhn check.
+     */
+    private static String cards(String run) {
+        String[] parts = run.split("(?=[ -])|(?<=[ -])"); // groups at the even places, separators between them
         StringBuilder out = new StringBuilder();
-        while (m.find()) {
-            String digits = m.group().replaceAll("[ -]", "");
-            m.appendReplacement(out, luhn(digits) ? "[CARD]" : Matcher.quoteReplacement(m.group()));
+        int hidden = 0; // the parts before this index belong to a card already
+        for (int i = 0; i < parts.length; i += 2) {
+            StringBuilder digits = new StringBuilder();
+            String best = "";
+            int end = 0;
+            for (int j = i; j < Math.min(i + 10, parts.length) && digits.length() <= 19; j += 2) {
+                String number = digits.append(parts[j]).toString();
+                if (rank(number) > rank(best) && luhn(number)) {
+                    best = number;
+                    end = j + 1;
+                }
+            }
+            if (i >= hidden) {
+                out.append(i > 0 ? parts[i - 1] : "").append(end > 0 ? "[CARD]" : parts[i]);
+            }
+            hidden = Math.max(hidden, end);
         }
-        m.appendTail(out);
-        return out.toString();
+        String all = run.replaceAll("[ -]", "");
+        return hidden == 0 && rank(all) > 0 && luhn(all) ? "[CARD]" : out.toString(); // the first: digit by digit
+    }
+
+    /** How much a number looks like a card: 16 digits before 15 before any other length from 13 to 19. */
+    private static int rank(String number) {
+        int n = number.length();
+        return n < 13 || n > 19 ? 0 : n == 16 ? 100 : n == 15 ? 99 : n;
     }
 
     /** Replaces the group "secret" and puts back what the pattern only read past. */

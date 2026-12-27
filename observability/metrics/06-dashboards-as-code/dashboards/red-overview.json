@@ -289,9 +289,18 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (job) (db_pool_connections_pending{job=~\"$job\"}) or sum by (job) (rate(db_pool_connections_timeout_total{job=~\"$job\"}[$__rate_interval]))",
-          "legendFormat": "{{job}}",
+          "expr": "max by (job) (db_pool_connections_pending{job=~\"$job\"})",
+          "legendFormat": "{{job}} waiting",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (job) (rate(db_pool_connections_timeout_total{job=~\"$job\"}[$__rate_interval]))",
+          "legendFormat": "{{job}} timeouts/s",
+          "refId": "B"
         }
       ],
       "title": "Pool saturation and timeouts",

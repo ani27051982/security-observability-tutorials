@@ -17,11 +17,11 @@
       "seconds": 0.0427
     },
     "exponential, schema 0": {
-      "error_pct": 8.3,
-      "seconds": 0.0463
+      "error_pct": 2.1,
+      "seconds": 0.0436
     },
     "exponential, schema 3": {
-      "error_pct": 0.2,
+      "error_pct": 0.1,
       "seconds": 0.0428
     },
     "max of per-instance quantiles": {
@@ -47,12 +47,12 @@
       "seconds": 0.6586
     },
     "exponential, schema 0": {
-      "error_pct": 16.9,
-      "seconds": 0.7702
+      "error_pct": 10.4,
+      "seconds": 0.7272
     },
     "exponential, schema 3": {
-      "error_pct": 0.5,
-      "seconds": 0.662
+      "error_pct": 0.4,
+      "seconds": 0.6615
     },
     "max of per-instance quantiles": {
       "error_pct": 83.5,

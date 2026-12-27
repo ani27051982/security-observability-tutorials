@@ -23,6 +23,21 @@ def seconds(duration: str) -> int:
     return sum(int(n) * DURATION[u] for n, u in re.findall(r"(\d+)([smhdw])", duration))
 
 
+def keeps_le(aggregation: str) -> bool:
+    """What follows ``sum``: ``by (le) (...)`` or ``(...) by (le)``; ``without`` keeps every label it does not name."""
+    grouping = re.compile(r"\s*(by|without)\s*\(([^)]*)\)")
+    found, depth = grouping.match(aggregation), 0
+    for i, ch in enumerate(aggregation if not found else ""):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if ch == ")" and depth == 0:  # the end of the aggregation's argument
+            found = grouping.match(aggregation, i + 1)
+            break
+    if not found:
+        return False
+    named = "le" in [label.strip() for label in found[2].split(",")]
+    return named if found[1] == "by" else not named
+
+
 def lint_expr(expr: str, scrape_interval: str = "15s") -> list[str]:
     findings = []
     for fn, metric, window in re.findall(r"\b(rate|irate|increase)\(\s*([a-zA-Z_:][a-zA-Z0-9_:]*)\s*(?:\{[^}]*\})?\s*\[(\w+)\]", expr):
@@ -30,9 +45,8 @@ def lint_expr(expr: str, scrape_interval: str = "15s") -> list[str]:
             findings.append(f"{fn}() of {metric}, which does not look like a counter")
         if seconds(window) < 4 * seconds(scrape_interval):
             findings.append(f"{fn}({metric}[{window}]) is shorter than 4 scrape intervals ({scrape_interval})")
-    for inner in re.findall(r"histogram_quantile\(\s*[\d.]+\s*,\s*(\w+)\s*(by\s*\(([^)]*)\))?", expr):
-        aggregation, has_by, labels = inner
-        if aggregation in ("sum", "max", "min") and (not has_by or "le" not in [x.strip() for x in labels.split(",")]):
+    for m in re.finditer(r"histogram_quantile\(\s*[\d.]+\s*,\s*(?:sum|max|min)\b", expr):
+        if not keeps_le(expr[m.end():]):
             findings.append("histogram_quantile over an aggregation without le")
     if re.search(r"\bavg(_over_time)?\s*(by\s*\([^)]*\)\s*)?\(\s*histogram_quantile", expr) or re.search(r"avg_over_time\([^)]*p\d+", expr):
         findings.append("averaging a quantile")

@@ -23,6 +23,7 @@ receivers:
         to: resource["service.name"]
 
 processors:
+  memory_limiter: {check_interval: 1s, limit_mib: 400, spike_limit_mib: 100}   # first: refuse before buffering
   batch: {timeout: 500ms}
 
 exporters:
@@ -38,9 +39,9 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
+      processors: [memory_limiter, batch]
       exporters: [otlp/jaeger]
     logs:
       receivers: [filelog]
-      processors: [batch]
+      processors: [memory_limiter, batch]
       exporters: [otlphttp/loki]

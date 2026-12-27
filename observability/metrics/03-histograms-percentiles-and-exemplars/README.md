@@ -20,7 +20,7 @@ Builds on [01-red-use-and-golden-signals](../01-red-use-and-golden-signals/) (th
 flowchart LR
   F[4 instances<br/>3 healthy, 1 degraded] -->|p99 each, then avg| W[0.394 s<br/>-40.1%]
   F -->|sum by le, then histogram_quantile| C[0.681 s<br/>+3.4%]
-  F -->|OTLP exponential histogram| N[native histogram<br/>0.662 s, +0.5%]
+  F -->|OTLP exponential histogram| N[native histogram<br/>0.662 s, +0.4%]
   C --> X[exemplar: trace_id of a request in the bucket]
 ```
 
@@ -38,8 +38,8 @@ and computes the fleet's p99 every way people do:
 | maximum of the four instances' p99 | 1.2086 | +83.5% |
 | classic histogram, Prometheus default buckets, `sum by (le)` first | 0.6813 | +3.4% |
 | classic histogram, SLO buckets | 0.6813 | +3.4% |
-| exponential histogram, schema 3 (about 9% per bucket) | 0.6620 | +0.5% |
-| exponential histogram, schema 0 (doubling buckets) | 0.7702 | +16.9% |
+| exponential histogram, schema 3 (about 9% per bucket) | 0.6615 | +0.4% |
+| exponential histogram, schema 0 (doubling buckets) | 0.7272 | +10.4% |
 
 The averaged p99 says the fleet is fine; the slow requests come from the instance it averaged away. Client-side percentiles (Micrometer's `publishPercentiles`, Prometheus summaries) can only be averaged, so they
 have this bug built in. And once you know the p99 is bad, you want an example request: an **exemplar** is a trace id
@@ -113,6 +113,9 @@ Grafana draws them as dots on the latency panel that open the trace.
 
 **Native histograms through OTLP.** An OpenTelemetry `ExponentialBucketHistogramAggregation` view turns a histogram
 into an exponential one; Prometheus 3's OTLP receiver stores it as a native histogram (one series, no `le`).
+Inside a native bucket `histogram_quantile` does not draw a straight line: halfway through the bucket from 1 to 2 it
+answers 1.414, the bound that double the resolution would have, because the buckets grow by a factor. The integration
+test compares `exponential_quantile` with Prometheus at p50 and p99.
 
 **Java** ([PercentileMath](java/src/main/java/dev/animesh/secobs/metrics/histograms/PercentileMath.java),
 [WorkController](java/src/main/java/dev/animesh/secobs/metrics/histograms/WorkController.java)) registers the same latency
@@ -143,7 +146,7 @@ make test && make java
 |---|---|---|
 | Averaging percentiles | -40.1% on the fleet | `sum by (le)` first, then `histogram_quantile` |
 | Client-side percentiles | `{quantile="0.99"}` gauges, only averageable | histograms (`publishPercentileHistogram`, SLO buckets, native) |
-| Buckets far from the SLO | schema 0 (doubling) is +16.9% | bounds on the thresholds you report, or exponential schema 3 or higher |
+| Buckets far from the SLO | schema 0 (doubling) is +10.4% | bounds on the thresholds you report, or exponential schema 3 or higher |
 | p99 in `+Inf` | `classic_quantile` returns the highest finite bound | a top bucket above any plausible latency |
 | Exemplars missing | the text format drops them | negotiate OpenMetrics; enable exemplar storage |
 | Too few requests | `exact()` on 100 samples: the p99 is the second-slowest request | look at p99 over windows with at least a few hundred requests |

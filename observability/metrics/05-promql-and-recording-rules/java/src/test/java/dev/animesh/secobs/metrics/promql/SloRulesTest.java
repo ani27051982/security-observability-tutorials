@@ -29,6 +29,7 @@ class SloRulesTest {
     void budgetsAndMain() {
         assertThat(new SloRules.Slo("x", "j", 0.999).budget()).isEqualTo(0.001);
         assertThat(new SloRules.Slo("x", "j", 0.9995).budget()).isEqualTo(0.0005);
+        assertThat(SloRules.generate(new SloRules.Slo("x", "j", 0.9995), "2m", "15m").toString()).contains("its 99.95% availability");
         PrintStream original = System.out;
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         System.setOut(new PrintStream(out));

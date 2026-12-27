@@ -47,8 +47,9 @@ the seams:
   HTTP histogram `http_server_requests_seconds`; OpenTelemetry semantic conventions say
   `http_server_request_duration_seconds`. Dashboards written for one return nothing for the other.
 * **Delta temporality is silently dropped.** The OTel SDK can export counters and histograms as deltas (increments
-  since the last export, the default for some vendors). Prometheus stores cumulative series; without the
-  `otlp-deltatocumulative` feature it logs `invalid temporality and type combination` and keeps nothing. The test runs
+  since the last export, the default for some vendors). Prometheus stores cumulative series; by
+  default it logs `invalid temporality and type combination` and keeps nothing. (Its feature flag
+  `otlp-native-delta-ingestion` is experimental and stores the raw increments; `otlp-deltatocumulative` is deprecated.) The test runs
   the same app twice, cumulative and delta: only the cumulative one's `orders_placed_total` exists.
 
 ## When to use it and when not to
@@ -69,7 +70,7 @@ OpenTelemetry Micrometer bridge.
   (`0.005 ... 10` s).
 - A crash is recorded as a 500 with its `error.type`; a client that hangs up leaves no order in flight.
 - Cumulative export reports running totals (2, then 3); delta reports increments (2, then 1).
-- `prometheus_name()` implements the translation, including no double suffix (`..._bytes` + `By`) and `/` units.
+- `prometheus_name()` implements the translation, including no double unit (`jvm.memory.bytes.used` + `By`) and `/` units.
 - Java: Prometheus text uses Micrometer's names (`orders_placed_total`, `network_io_bytes_total`,
   `queue_utilization`); the OTLP registry pushes protobuf carrying the dotted `orders.placed` and `service.name`.
 
@@ -117,7 +118,7 @@ management.otlp.metrics.export.aggregation-temporality=cumulative
 ## Run it
 
 ```bash
-docker run --rm --network host prom/prometheus:v3.17.0 --web.enable-otlp-receiver &
+docker run --rm --network host prom/prometheus:v3.17.0 --config.file=/etc/prometheus/prometheus.yml --web.enable-otlp-receiver &
 OTLP_METRICS_ENDPOINT=http://127.0.0.1:9090/api/v1/otlp/v1/metrics make run-python
 curl -XPOST 'localhost:8000/checkout?items=3'
 curl -s localhost:9090/api/v1/query --data-urlencode 'query=orders_placed_total'

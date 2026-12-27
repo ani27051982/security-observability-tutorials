@@ -23,7 +23,8 @@ def otelcol():
 def test_the_collector_masks_what_the_sdk_let_through(otelcol):
     env = {"TRACING_OTLP_ENDPOINT": otelcol["otlp"], "PAYMENTS_REDACT": "0", "PAYMENTS_DEBUG_BODY": "1"}
     with serve_python("tracing_manual.payments:app", cwd=LESSON / "python", env=env) as base:
-        code, _ = http("POST", base + "/pay", {"card_number": CARD, "amount_cents": 1200, "email": "ana@shop.example"})
+        code, _ = http("POST", base + "/pay", {"card_number": CARD, "amount_cents": 1200, "email": "ana@shop.example",
+                                               "note": "4111 1111 1111 1111, 5555-5555-5555-4444, back to ana%40shop.example"})
         assert code == 201
         spans = []
         deadline = time.monotonic() + 30
@@ -31,7 +32,7 @@ def test_the_collector_masks_what_the_sdk_let_through(otelcol):
             time.sleep(0.5)
             spans = read_file_exporter(otelcol["out"] / "traces.jsonl")
     stored = json.dumps([[s["attributes"], s["events"]] for s in spans])
-    assert CARD not in stored and "ana@shop.example" not in stored
+    assert not [s for s in (CARD, "1111 1111", "5555-4444", "ana@shop.example", "ana%40shop") if s in stored]
     auth = next(s for s in spans if s["name"] == "payment.authorize")
     assert "****" in auth["attributes"]["app.request.body"]
     assert auth["attributes"]["redaction.masked.count"] == 1

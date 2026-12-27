@@ -94,7 +94,9 @@ def probe_journey(client: httpx.Client, check: Check, module: dict) -> ProbeResu
             return _failure(check, start, "body_mismatch", read.status_code)
     except httpx.TimeoutException:
         return _failure(check, start, "timeout")
-    except (httpx.HTTPError, ValueError):
+    except AttributeError:  # valid JSON, but not an object
+        return _failure(check, start, "body_mismatch")
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError):
         return _failure(check, start, "connection_failed")
     duration = time.perf_counter() - start
     if duration * 1000 > module.get("slow_after_ms", 1e9):

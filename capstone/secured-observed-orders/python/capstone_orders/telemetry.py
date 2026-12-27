@@ -21,6 +21,9 @@ from prometheus_client import CollectorRegistry, Counter, Histogram
 
 ROUTES = [(re.compile(r"^/orders/[^/]+$"), "/orders/{id}"), (re.compile(r"^/orders$"), "/orders"),
           (re.compile(r"^/admin/faults$"), "/admin/faults")]
+# Every security event, exported at 0 from the start: rate() cannot see a counter that is born at 12.
+SECURITY_EVENTS = ("auth.token_rejected", "authz.idor_attempt", "authz.insufficient_scope", "authz.missing_role",
+                   "input.injection_attempt", "input.suspicious_content", "abuse.locked", "abuse.rate_limited")
 BUCKETS = (0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5)
 
 
@@ -50,6 +53,8 @@ class Metrics:
                                   ["method", "route"], buckets=BUCKETS, registry=self.registry)
         self.security = Counter("orders_security_events", "Security events by type.", ["event"],
                                 registry=self.registry)
+        for name in SECURITY_EVENTS:
+            self.security.labels(name)
 
     def observe(self, method: str, route: str, status: int, seconds: float) -> None:
         self.requests.labels(method, route, str(status)).inc()

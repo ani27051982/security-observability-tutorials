@@ -3,7 +3,7 @@
 Author: Animesh Kumar Dubey
 
 ``http_server_requests_seconds`` is a histogram with ``method``, ``uri`` (the route template, never the raw
-path), ``status`` and ``outcome`` (SUCCESS, CLIENT_ERROR, SERVER_ERROR), exactly like Micrometer's
+path), ``status`` and ``outcome`` (SUCCESS, REDIRECTION, CLIENT_ERROR, SERVER_ERROR), like Micrometer's
 ``http.server.requests``. Prometheus can therefore scrape this app and the Java one with the same queries.
 
 * ``GET /orders/{order_id}`` borrows a pool connection for ``work_ms`` (the slow, successful path);
@@ -48,7 +48,9 @@ def outcome(status: int) -> str:
         return "SERVER_ERROR"
     if status >= 400:
         return "CLIENT_ERROR"
-    return "SUCCESS"
+    if status >= 300:
+        return "REDIRECTION"  # fast and without any work: counted as a success it would flatter the latency
+    return "SUCCESS" if status >= 200 else "INFORMATIONAL"
 
 
 def create_app(registry: CollectorRegistry | None = None, clock: Clock | None = None, pool_size: int = 4,

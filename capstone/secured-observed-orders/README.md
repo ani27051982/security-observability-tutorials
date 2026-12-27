@@ -74,7 +74,7 @@ slow requests' traces one click away from the latency histogram.
 **Functional (security)**
 
 - Tokens: RS256 only (`none` and HS256 refused), key by `kid` from the issuer's JWKS (refetched on an
-  unknown `kid` at most every 30 s), signature, `exp` and `nbf` with 30 s leeway, issuer, audience
+  unknown `kid` at most every 30 s, or every second while the issuer does not answer), signature, `exp` and `nbf` with 30 s leeway, issuer, audience
   `orders-api`, `sub` required. Every refusal says why (`alg_not_allowed`, `unknown_kid`,
   `bad_signature`, `expired`, `wrong_issuer`, `wrong_audience`, `malformed`, `missing`).
 - Authorisation: scope `orders:write` to create, `orders:read` to read; you read only your own orders
@@ -93,7 +93,7 @@ slow requests' traces one click away from the latency histogram.
 - One JSON log line per request and per event with `trace_id` and `span_id`; e-mails, card numbers that
   pass Luhn, bearer tokens, JWTs and any field named like a secret are redacted.
 - Security events: a WARN line on the `security` logger with `event`, a span event `security.<event>`,
-  and `orders_security_events_total{event}`.
+  and `orders_security_events_total{event}`, every event exported at 0 from the start.
 - RED metrics with the same names in both languages: `orders_http_requests_total{method,route,status}`
   and `orders_http_request_duration_seconds` with buckets including 250 ms, an exemplar with the trace
   id on every observation (OpenMetrics), bounded route labels (`/orders/{id}`, `other`).
@@ -123,10 +123,11 @@ claims = jwt.decode(token, key, algorithms=list(ALLOWED_ALGS), audience=self.aud
                     leeway=self.leeway_s, options={"require": ["exp", "iat", "sub", "iss"]})
 ```
 
-Java pins the algorithm in the decoder and adds the audience check Spring does not do by default:
+Java pins the algorithm in the decoder and adds two things Spring does not do by default: the audience check,
+and a limit on refetching the keys (`IssuerKeys.java`; Spring's own source asked the issuer 20 times for 20 random `kid`s):
 
 ```java
-NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(p.jwksUri())
+NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(new IssuerKeys(p.jwksUri()))
         .jwsAlgorithm(SignatureAlgorithm.RS256).build();
 decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtTimestampValidator(Duration.ofSeconds(30)),
         new JwtIssuerValidator(issuer), audienceCheck, subjectCheck));
@@ -134,6 +135,8 @@ decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtTimestampVal
 
 The JWKS cache's refresh limit matters: without it, a stream of tokens with random `kid`s turns the
 service into a request amplifier against Keycloak (`test_jwks_is_refetched_for_a_new_kid_but_not_more_often_than_allowed`).
+When the keys cannot be fetched at all, the answer is a 503: a 401 would hide the outage from the availability SLO and
+lock out clients whose tokens are fine.
 
 **IDOR without an oracle** (`app.py` `read`, `OrdersController.read`): the owner check runs after the
 lookup, and both "not yours" and "does not exist" answer `404 {"error": "not found"}`. A 403 would tell
@@ -161,7 +164,7 @@ second log line. Redaction from `tests/regression/golden/redaction_cases.json` (
 | Field | Value | Logged as |
 |---|---|---|
 | note | `call me on bob@example.com` | `call me on [EMAIL]` |
-| note | `card [REDACTED-PAN], exp 12/30` | `card [CARD], exp 12/30` |
+| note | `card 4111 1111 1111 1111, exp 12/30` | `card [CARD], exp 12/30` |
 | note | `order 4111111111111112 is not a card (Luhn)` | unchanged |
 | note | `Authorization: Bearer abc.def.ghi` | `Authorization: Bearer [REDACTED]` |
 | note | `export bob@example.com_2026.csv for a@b.com.x@c.com` | `export [EMAIL]_2026.csv for [EMAIL][EMAIL]` |
@@ -170,7 +173,7 @@ second log line. Redaction from `tests/regression/golden/redaction_cases.json` (
 The formatter runs inside the request, on text the caller chose, so its patterns must not backtrack. The first version
 started again at every word boundary: 32,000 characters of `a.a.a.` cost 0.8 s of CPU in Python and 3.8 s in Java for
 one field. The patterns now take a whole run of characters at a time (possessive `++`, an atomic group), which costs
-less than 5 ms in Python for the worst text of that length, without a length limit that would let longer values through. Lesson
+less than 20 ms in Python for the worst text of that length, without a length limit that would let longer values through. Lesson
 [04-pii-redaction](../../observability/logging/04-pii-redaction/) explains the technique.
 
 **Metrics with exemplars.** Python: `Histogram.observe(seconds, exemplar={"trace_id": ...})` and
@@ -225,13 +228,14 @@ make down
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_capstone_unit.py` | unit | the validator refuses 11 kinds of bad token with the right reason; leeway; JWKS rotation and its refresh limit; redaction, also of crafted text (less than 15 times the cost of ordinary text) and compared with slow reference patterns on 20,000 generated strings; the guard's window; parameterised SQL; bounded routes; the app with real attacks and faults in-process: headers, JSON logs with trace ids and no PII, span tree, RED metrics and exemplars, every attack blocked and recorded, scopes and roles, generic 500s; both CLIs |
+| `tests/unit/test_capstone_unit.py` | unit | the validator refuses 11 kinds of bad token with the right reason; leeway; JWKS rotation and its refresh limit; an unreachable issuer; redaction, also of crafted text (less than 15 times the cost of ordinary text) and compared with slow reference patterns on 20,000 generated strings; the guard's window; parameterised SQL; bounded routes; the app with real attacks and faults in-process: headers, JSON logs with trace ids and no PII, span tree, RED metrics and exemplars, every attack blocked and recorded, scopes and roles, generic 500s; both CLIs |
 | `tests/unit/test_capstone_configs.py` | unit | promtool tests of the SLO rules; the Python image's pins equal the repository's; the realm has brute-force protection, the audience mapper and only demo passwords; Compose publishes only on 127.0.0.1 with pinned images |
-| `prometheus/orders-slo-rules.test.yaml` | unit (promtool) | errors page for the faulty service only; slow burn; latency; an attack's 401s do not page availability but open a security ticket |
+| `prometheus/orders-slo-rules.test.yaml` | unit (promtool) | errors page for the faulty service only; slow burn; latency; an error ratio of 0 before the first 5xx; an attack's 401s do not page availability but open a security ticket |
 | `tests/regression/test_capstone_regression.py` | regression | the attack report, the security event counts by reason, response headers, the span tree, the metric series and the redaction cases |
 | `tests/integration/test_capstone_stack.py` | integration | in Compose, for both services: Keycloak tokens work; 50% errors fire `OrdersAvailabilityFastBurn` for that service only and leave error spans in Jaeger; 400 ms latency fires `OrdersLatencyFastBurn` and a Prometheus exemplar's trace id finds a slow trace with a `fault.latency` span; the attack script's 19 attacks are blocked; Loki has every security event with no e-mail, token or password, and an event's trace id finds its trace; Keycloak locked the guessed account |
 | `java/.../OrdersApiTest.java` | Java unit | the same attacks as Python against MockMvc with a real JWKS endpoint; reasons; headers; redacted logs with trace ids; faults; RED metrics; OpenMetrics exemplars |
 | `java/.../UnitsTest.java` | Java unit | redaction equals the Python golden cases; JSON escaping; the guard; signatures; reasons |
+| `java/.../IssuerAndSpansTest.java` | Java unit | 20 random `kid`s cause no extra fetch; an issuer that is down is a 503, counted as an error and not against the client; no e-mail in a span's URL |
 | `java/.../RedactorCraftedTextTest.java` | Java unit | the same cost bound for crafted text and the same comparison with the slow patterns, for the Java regex engine |
 
 ## Failure modes
@@ -242,7 +246,9 @@ make down
 | No audience check | a token Keycloak issued for another API works here | validate `aud` (Spring does not by default) |
 | 403 for other users' orders | the attacker learns which ids exist | 404 for both, and count the attempts |
 | Unbounded JWKS refresh | random `kid`s make every request a call to Keycloak | refetch at most every 30 s |
+| The issuer is down | every token is "invalid": 401s that no SLO counts, and after 10 of them the client is locked | answer 503 and leave the abuse guard alone; retry the fetch once a second |
 | PII in logs | e-mail and bearer tokens reach Loki, which more people can read than the database | redact in the formatter, by key and by pattern; the integration test greps Loki |
+| PII in spans | `GET /orders/bob@example.com` puts the address in the span's URL | redact the path before it becomes an attribute (`url.path`, Java's `http.url`) |
 | A redaction pattern that backtracks | one field of 32,000 crafted characters holds a request for seconds | read each run of characters once; a timing test per pattern |
 | Log forging | a newline in input writes a fake log line | structured JSON logs; reject control characters |
 | A lockout that locks everyone | all clients behind one NAT or proxy share an IP; the integration test's whole host is locked after 12 guessed tokens | key on the user where you can, use the real client IP from a trusted proxy header, keep the lock short |

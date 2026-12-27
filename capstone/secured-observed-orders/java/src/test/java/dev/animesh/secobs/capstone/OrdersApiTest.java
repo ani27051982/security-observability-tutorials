@@ -237,7 +237,9 @@ class OrdersApiTest {
             last = call(get("/orders/" + id), eve).getStatus();
         }
         assertThat(last).isEqualTo(429);
-        assertThat(call(get("/orders"), eve).getStatus()).isEqualTo(429);
+        MockHttpServletResponse locked = call(get("/orders"), eve);
+        assertThat(locked.getStatus()).isEqualTo(429);
+        assertThat(locked.getHeader("Retry-After")).isEqualTo("60");
         for (int i = 0; i < 12; i++) {
             last = call(get("/orders"), "guess-" + i).getStatus();
         }

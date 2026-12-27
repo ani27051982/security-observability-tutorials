@@ -86,3 +86,8 @@ tests:
           - exp_labels: {severity: ticket, team: security, job: orders-python, event: auth.token_rejected}
             exp_annotations:
               summary: "orders-python: auth.token_rejected at 10/s; look at the security events in Loki"
+    promql_expr_test:
+      # No 5xx yet, so that series does not exist: the error ratio is 0, not missing.
+      - expr: orders:sli_error:ratio_rate5m
+        eval_time: 1h
+        exp_samples: [{labels: 'orders:sli_error:ratio_rate5m{job="orders-python"}', value: 0}]

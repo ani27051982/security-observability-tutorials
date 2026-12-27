@@ -8,9 +8,8 @@ import time
 
 import pytest
 from fastapi.testclient import TestClient
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import SpanContext
 
 from tracing_manual import payments
 from tracing_manual.redact import VALUE_RULES, RedactingExporter, luhn, redact_attributes, redact_value
@@ -121,6 +120,11 @@ def test_the_redacting_exporter_removes_them(traced):
     ("app.file", "ana@shop.example_2026 a@b.com.x@c.com", "[REDACTED:email]_2026 [REDACTED:email][REDACTED:email]",
      ["email"] * 3),
     ("app.note", "session-eyJhbGciOi.eyJzdWIi.c2ln user@host", "session-[REDACTED:jwt] user@host", ["jwt"]),
+    ("app.user", "jos\u00e9@shop.example, ana@b\u00fccher.example", "[REDACTED:email], [REDACTED:email]", ["email"] * 2),
+    ("url.query", "email=ana.b%40shop.example&page=2", "email=[REDACTED:email]&page=2", ["email"]),  # as clients send it
+    ("app.note", f"{CARD} 12/27", "[REDACTED:card_number] 12/27", ["card_number"]),  # the expiry must not hide the card
+    ("app.note", "2026-12-27-4111-1111-1111-1111-9", "2026-12-27-[REDACTED:card_number]-9", ["card_number"]),
+    ("app.note", f"{ORDER_ID} 12/27", f"{ORDER_ID} 12/27", []),
     ("app.count", 7, 7, []),
     ("app.list", ("a@b.example", "x"), ("[REDACTED:email]", "x"), ["email"]),
 ])
@@ -128,7 +132,7 @@ def test_redaction_rules(key, value, expected, hits):
     assert redact_value(key, value) == (expected, hits)
 
 
-@pytest.mark.parametrize("piece", ["a.", "a@a.", "eyJaaaaa-", "eyJaaaaa.", "1 1-"])
+@pytest.mark.parametrize("piece", ["a.", "a@a.", "a%40a.", "eyJaaaaa-", "eyJaaaaa.", "1 1-", "1234 "])
 def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
     """An exception message or a debug attribute can carry text the caller chose; no rule may start again at every piece."""
     def text(unit):
@@ -145,9 +149,10 @@ def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
 
 def test_the_rules_find_exactly_what_the_slow_and_obvious_ones_do():
     """The reference (the first version of the two rules) starts again at every character: the square of the length."""
+    local, domain = r"[A-Za-z0-9._%+\u0080-\U0010ffff-]", r"[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,}"
     slow = {"jwt": re.compile(r"eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+"),
-            "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")}
-    pieces = ["a", "Z", "7", ".", "-", "_", "+", "@", "@", ":", " ", "\u00e9", "jane.doe", "example.com", ".com", "a@b.co",
+            "email": re.compile(f"{local}+@{domain}|{local}*?%40{domain}")}
+    pieces = ["a", "Z", "7", ".", "-", "_", "+", "%40", "@", "@", ":", " ", "\u00e9", "jane.doe", "example.com", ".com", "a@b.co",
               "eyJ", "eyJabcde", ".abcde", ".eyJabcde", ".sig"]
     rng, found = random.Random(20261227), {"jwt": 0, "email": 0}
     for _ in range(20_000):
@@ -165,17 +170,67 @@ def test_luhn_and_bulk_redaction():
     assert redact_attributes(None) == ({}, [])
 
 
-def test_span_limits_truncate_long_values_and_drop_extra_attributes():
+def test_limits_cut_long_values_and_drop_extra_attributes():
     exp = InMemorySpanExporter()
-    tracer = TracerProvider(span_limits=payments.LIMITS)
-    tracer.add_span_processor(SimpleSpanProcessor(exp))
+    tracer = payments.configure(exp)
     with tracer.get_tracer("t").start_as_current_span("big") as span:
         span.set_attribute("app.request.body", "x" * 10_000)
-        for i in range(40):
+        span.set_attribute("app.tags", ["y" * 10_000, "z"])
+        for i in range(39):
             span.set_attribute(f"app.extra.{i:02d}", i)
     s = exp.get_finished_spans()[0]
     assert len(s.attributes["app.request.body"]) == 256
+    assert s.attributes["app.tags"] == ("y" * 256, "z")
     assert len(s.attributes) == 32 and s.dropped_attributes == 9
+
+
+def test_the_backend_still_learns_how_much_the_limits_dropped():
+    """The redacted copy must carry the counts of the original, or a truncated trace looks complete."""
+    exp = InMemorySpanExporter()
+    links = [payments.Link(SpanContext(i + 1, i + 1, is_remote=True)) for i in range(70)]
+    with payments.configure(exp).get_tracer("t").start_as_current_span("busy", links=links) as span:
+        for i in range(20):
+            span.add_event(f"e{i}")
+    [s] = exp.get_finished_spans()
+    assert (len(s.links), s.dropped_links) == (64, 6) and (len(s.events), s.dropped_events) == (16, 4)
+
+
+@pytest.mark.parametrize("secret,cut_at", [(CARD, 12), ("ana.maria@shop.example", 14),
+                                           ("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhIn0.c2ln", 30)])
+def test_a_value_is_cut_after_it_was_redacted(secret, cut_at):
+    """Cut first, the end of the value would hold half a secret, and no rule knows half a secret."""
+    exp = InMemorySpanExporter()
+    text = "x" * (255 - cut_at) + " " + secret
+    with payments.configure(exp).get_tracer("t").start_as_current_span("big") as span:
+        span.set_attribute("app.request.body", text)
+    [value] = exp.get_finished_spans()[0].attributes.values()
+    assert secret[:cut_at] not in value and "[REDACTED" in value and len(value) <= 256
+
+
+def test_the_text_of_an_error_status_is_redacted_too():
+    """start_as_current_span copies the message of an escaping exception into the status."""
+    exp = InMemorySpanExporter()
+    with pytest.raises(ValueError):
+        with payments.configure(exp).get_tracer("t").start_as_current_span("charge"):
+            raise ValueError(f"card {CARD} declined for ana@shop.example")
+    [span] = exp.get_finished_spans()
+    assert span.status.status_code.name == "ERROR"
+    assert span.status.description == "ValueError: card [REDACTED:card_number] declined for [REDACTED:email]"
+
+
+def test_a_payment_authorized_while_a_settlement_runs_is_settled_by_the_next_one(traced, monkeypatch):
+    client, _ = traced()
+    client.post("/pay", json=PAY)
+    tracer = payments._state["tracer"]
+
+    class APaymentArrivesNow:
+        def start_as_current_span(self, *args, **kwargs):
+            payments._state["pending"].append("the late payment")
+            return tracer.start_as_current_span(*args, **kwargs)
+
+    monkeypatch.setitem(payments._state, "tracer", APaymentArrivesNow())
+    assert client.post("/settle").json() == {"settled": 1}
+    assert payments._state["pending"] == ["the late payment"]
 
 
 def test_redacting_exporter_shutdown_and_health(traced):

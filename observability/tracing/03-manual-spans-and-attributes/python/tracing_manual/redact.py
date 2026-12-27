@@ -13,9 +13,11 @@ one attribute puts that backend in PCI DSS scope. These rules catch the common l
 Each rule replaces its group ``secret`` and reads a text once, however it was crafted. The e-mail rule takes a whole run
 of address characters at a time and the JWT rule stops at the first ``eyJ`` of a run: a rule that starts again at every
 character costs the square of the length (0.8 s for 32,000 characters of ``a.a.a.``) for text that a caller chose.
+An address may have letters outside ASCII, and a query string carries its ``@`` as ``%40``.
 
-``RedactingExporter`` wraps any exporter and rewrites spans on their way out. It is the in-process
-line of defence; the Collector's ``redaction`` processor is the second one (see collector.yaml).
+``RedactingExporter`` wraps any exporter and rewrites spans on their way out: attributes, event attributes and the
+text of an error status. It also cuts long values, after redacting them: cut first, a value ends in half a card number
+or half an address, which no rule recognises. It is the in-process line of defence; the Collector's ``redaction`` processor is the second one (see collector.yaml).
 """
 
 from __future__ import annotations
@@ -24,17 +26,22 @@ import re
 from collections import Counter
 from typing import Any, Sequence
 
+from opentelemetry.attributes import BoundedAttributes
 from opentelemetry.sdk.trace import Event, ReadableSpan
 from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
+from opentelemetry.sdk.util import BoundedList
+from opentelemetry.trace import Status
 
 KEY_RULE = re.compile(r"(?i)(authorization|cookie|password|passwd|secret|api[_.-]?key|card\.number|cvv|ssn)")
+_LOCAL = r"[A-Za-z0-9._%+\u0080-\U0010ffff-]"
+_DOMAIN = r"[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,}"
 VALUE_RULES = {
     "jwt": re.compile(r"(?<![A-Za-z0-9_-])(?>[A-Za-z0-9_-]*?(?=eyJ))"
                       r"(?P<secret>eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+)"),
     "aws_key_id": re.compile(r"\b(?P<secret>(AKIA|ASIA)[0-9A-Z]{16})\b"),
-    "email": re.compile(r"(?P<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|[A-Za-z0-9._%+-]++"),
+    "email": re.compile(f"(?P<secret>{_LOCAL}++@{_DOMAIN}|{_LOCAL}*?%40{_DOMAIN})|{_LOCAL}++"),
 }
-PAN = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
+DIGITS = re.compile(r"\b(?=\d(?:[ -]?\d){12})\d++\b(?:[ -]\d++\b)*+")  # groups of digits, 13 or more in all
 
 
 def luhn(digits: str) -> bool:
@@ -47,15 +54,37 @@ def luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
+def _rank(digits: str) -> int:
+    """How much a number looks like a card: 16 digits before 15 before any other length from 13 to 19."""
+    n = len(digits)
+    return {16: 100, 15: 99}.get(n, n) if 13 <= n <= 19 else 0
+
+
 def _mask_pans(text: str, hits: list[str]) -> str:
+    """Mask each card in a run of digits. A card is one to five groups: ``4111 1111 1111 1111 12/27`` is a card and a
+    month, and as one number they would fail the Luhn check."""
     def repl(m: re.Match) -> str:
-        digits = re.sub(r"\D", "", m.group(0))
-        if luhn(digits):
+        parts = re.split(r"([ -])", m.group(0))  # groups at the even places, separators between them
+        out, hidden = "", 0  # the parts before index ``hidden`` belong to a card already
+        for i in range(0, len(parts), 2):
+            digits, best, end = "", "", 0
+            window = parts[i:i + 10:2]  # one to five groups; most runs are too short to hold a card
+            for j in range(i, i + 2 * len(window), 2) if len("".join(window)) >= 13 else ():
+                digits += parts[j]
+                if _rank(digits) > _rank(best) and luhn(digits):
+                    best, end = digits, j + 1
+            if i >= hidden:
+                out += (parts[i - 1] if i else "") + ("[REDACTED:card_number]" if end else parts[i])
+                if end:
+                    hits.append("card_number")
+            hidden = max(hidden, end)
+        digits = "".join(parts[::2])
+        if not hidden and _rank(digits) and luhn(digits):  # written digit by digit
             hits.append("card_number")
             return "[REDACTED:card_number]"
-        return m.group(0)
+        return out
 
-    return PAN.sub(repl, text)
+    return DIGITS.sub(repl, text)
 
 
 def _mask(name: str, text: str, hits: list[str]) -> str:
@@ -96,15 +125,30 @@ def redact_attributes(attributes: dict | None) -> tuple[dict, list[str]]:
     return out, hits
 
 
-class RedactingExporter(SpanExporter):
-    """Wraps an exporter; spans (and their events) are copied with redacted attributes."""
+def _bounded(items: Sequence, dropped: int) -> BoundedList:
+    """The list type the SDK uses, so that the exporter still reports how many items the span limits dropped."""
+    out = BoundedList.from_seq(None, items)
+    out.dropped = dropped
+    return out
 
-    def __init__(self, inner: SpanExporter) -> None:
+
+class RedactingExporter(SpanExporter):
+    """Wraps an exporter; spans (and their events) are copied with redacted attributes and a redacted status text."""
+
+    def __init__(self, inner: SpanExporter, max_value_length: int = 256) -> None:
         self.inner = inner
+        self.max_value_length = max_value_length
         self.hits: Counter[str] = Counter()
 
     def _copy(self, span: ReadableSpan) -> ReadableSpan:
         attrs, hits = redact_attributes(dict(span.attributes or {}))
+        attributes = BoundedAttributes(attributes=attrs, max_value_len=self.max_value_length)  # cuts strings, also in lists
+        attributes.dropped = span.dropped_attributes
+        status = span.status
+        if status.description:  # the SDK writes the message of an escaping exception here
+            description, s_hits = redact_value("status.description", status.description)
+            status = Status(status.status_code, description)
+            hits += s_hits
         events = []
         for e in span.events:
             e_attrs, e_hits = redact_attributes(dict(e.attributes or {}))
@@ -112,7 +156,8 @@ class RedactingExporter(SpanExporter):
             hits += e_hits
         self.hits.update(hits)
         return ReadableSpan(name=span.name, context=span.context, parent=span.parent, resource=span.resource,
-                            attributes=attrs, events=events, links=span.links, kind=span.kind, status=span.status,
+                            attributes=attributes, events=_bounded(events, span.dropped_events),
+                            links=_bounded(span.links, span.dropped_links), kind=span.kind, status=status,
                             start_time=span.start_time, end_time=span.end_time,
                             instrumentation_scope=span.instrumentation_scope)
 

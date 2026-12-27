@@ -3,8 +3,8 @@
 Author: Animesh Kumar Dubey
 
 > otel/opentelemetry-collector-contrib 0.167.0, grafana/tempo:3.1.2, grafana/loki:3.7.11, prom/prometheus:v3.17.0
-> (OTLP receiver, exemplar storage), grafana/grafana:13.3.3, Docker Compose v2. Python and Java apps emit traces, metrics
-> and logs. `make test`, `make java`, `make up`.
+> (OTLP receiver, exemplar storage), grafana/grafana:13.3.3, Docker Compose v2. A Python app emits traces, metrics
+> and logs; the Java version runs the same static checks. `make test`, `make java`, `make up`.
 
 Builds on [01-collector-pipelines](../01-collector-pipelines/). Next: [03-metric-to-trace-to-logs](../03-metric-to-trace-to-logs/)
 uses this stack to go from a slow metric to its logs. Tempo on its own: [tracing/06-jaeger-and-tempo](../../tracing/06-jaeger-and-tempo/).
@@ -57,6 +57,8 @@ retention or tenant limits tuned, no HA. The same components in production run a
 * Every image has an exact release tag; every published port is on 127.0.0.1; every mounted file exists;
   Grafana: anonymous access off, the labelled demo admin password `dev-only-not-a-secret`.
 * All five datasource links resolve (Prometheus exemplar -> Tempo, Tempo -> Loki, Tempo -> Prometheus twice, Loki derived field -> Tempo).
+  The two Tempo -> Prometheus links name the right datasource but show nothing yet: the trace-to-metrics link needs
+  `queries`, and the service map needs `traces_service_graph_*` series, which come from Tempo's metrics generator (not enabled here).
 * Every Collector exporter targets a service in the Compose file.
 * Component checks pass: `otelcol-contrib validate`, `promtool check config`, `loki -verify-config`.
 * One request -> a trace in Tempo, a log record in Loki with that trace id (filterable with `| trace_id="..."`),
@@ -133,7 +135,7 @@ make unit regression integration java
 | Loki without `allow_structured_metadata` (or schema older than v13) | OTLP logs rejected | `schema: v13`, `tsdb`, structured metadata on |
 | Prometheus without `--web.enable-otlp-receiver` | the Collector's metrics export gets 404 | the flag, plus `exemplar-storage` for exemplars |
 | A datasource link to a uid that does not exist | the "logs for this span" button does nothing | lint the links |
-| High-cardinality resource attributes promoted to labels | a series per pod start (`service.instance.id`) | promote only stable keys |
+| High-cardinality resource attributes promoted to labels | more series on every restart (`process.pid`, `container.id`); `service.instance.id` already arrives as the `instance` label, one per process | promote only stable keys |
 
 ## Real-world notes
 

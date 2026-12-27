@@ -25,6 +25,7 @@ class Panel:
     unit: str = "short"
     legend: str = ""
     thresholds: list[tuple[float, str]] = field(default_factory=list)
+    more: list[tuple[str, str]] = field(default_factory=list)  # further queries in the same panel: (expr, legend)
 
 
 @dataclass
@@ -48,7 +49,8 @@ class Dashboard:
                                 "overrides": []},
                 "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True}}
                 if p.kind == "timeseries" else {"reduceOptions": {"calcs": ["lastNotNull"]}},
-                "targets": [{"refId": "A", "datasource": DATASOURCE, "expr": p.expr, "legendFormat": p.legend or "__auto"}],
+                "targets": [{"refId": chr(ord("A") + n), "datasource": DATASOURCE, "expr": expr, "legendFormat": legend or "__auto"}
+                            for n, (expr, legend) in enumerate([(p.expr, p.legend), *p.more])],
             })
         return {
             "uid": self.uid, "title": self.title, "tags": self.tags, "schemaVersion": SCHEMA_VERSION, "version": 1,
@@ -78,6 +80,7 @@ def red_overview() -> Dashboard:
         Panel("Pool utilization", f"max by (job) (db_pool_connections_active{{{job}}} / db_pool_connections_max{{{job}}})",
               unit="percentunit", legend="{{job}}"),
         Panel("Pool saturation and timeouts",
-              f"max by (job) (db_pool_connections_pending{{{job}}}) or sum by (job) (rate(db_pool_connections_timeout_total{{{job}}}[$__rate_interval]))",
-              legend="{{job}}"),
+              # two queries, not "a or b": "or" drops the right side for every job that the left side has
+              f"max by (job) (db_pool_connections_pending{{{job}}})", legend="{{job}} waiting",
+              more=[(f"sum by (job) (rate(db_pool_connections_timeout_total{{{job}}}[$__rate_interval]))", "{{job}} timeouts/s")]),
     ])

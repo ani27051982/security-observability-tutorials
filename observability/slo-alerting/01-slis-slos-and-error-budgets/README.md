@@ -75,7 +75,7 @@ recording rules compute the same budget as the library.
 - The policy ([`budget-policy.yaml`](budget-policy.yaml)) is ordered rules over the remaining budget and
   the 1h and 6h burn rates; the first match wins; the last rule must have no conditions.
 - The app counts `orders_requests_total{outcome}` (both outcomes exported at 0 from the start) and a
-  latency histogram with a bucket at the SLO threshold; `POST /v1/budget` reports on posted request data.
+  latency histogram, also by outcome, with a bucket at the SLO threshold; `POST /v1/budget` reports on posted request data.
 
 **Non-functional**
 
@@ -172,7 +172,7 @@ make run           # FAULT_ERROR_EVERY=50 make run, then curl 127.0.0.1:8080/v1/
 | Test | Level | Proves |
 |---|---|---|
 | `tests/unit/test_slo_budget_unit.py` | unit | SLO validation; buckets exclude probes and never count an error as slow; burn = ratio / budget; window edges; a hand-made day's report; every policy rule and its order; the generator's rate is exact to 0.005%; the app's counters (crashes included), `/v1/budget`, input validation; promtool tests of the recording rules |
-| `prometheus/slo-recording-rules.test.yaml` | unit (promtool) | 0.1% errors leaves 0 of the budget; 0.5% slow leaves half of a 1% latency budget |
+| `prometheus/slo-recording-rules.test.yaml` | unit (promtool) | 0.1% errors leaves 0 of the budget; 0.5% slow leaves half of a 1% latency budget, and an error that timed out is not charged to it as well |
 | `tests/regression/test_slo_budget_regression.py` | regression | the 75-day daily table and decision changes, and full reports at five moments, against golden files |
 | `tests/integration/test_slo_budget_prometheus.py` | integration | a real Prometheus scraping the running app computes the same remaining budget (-19.0) as the library |
 | `java/.../BudgetTest.java` | Java unit | the same arithmetic as the Python unit tests |
@@ -185,6 +185,7 @@ make run           # FAULT_ERROR_EVERY=50 make run, then curl 127.0.0.1:8080/v1/
 |---|---|---|
 | Health checks counted as traffic | `to_buckets` would count `/healthz`; a probe every second adds 86,400 good events a day and hides real errors | exclude them from valid events (`EXCLUDED_PATHS`); the unit test sends one and checks it is ignored |
 | The error series does not exist until the first error | `rate(errors) / rate(total)` returns nothing, not 0; recording rules and alerts are silently empty | export every label value at 0 at start-up (`requests_total.labels(outcome)`); tested by `test_metrics_export_both_outcomes_before_any_traffic` |
+| A slow error counted twice | a timeout is a 5xx and over 300 ms, so one failure spends both budgets | label the histogram by outcome and leave errors out of the slow count, in the rule as in the library |
 | Crashes are not counted | code after `call_next` never runs when the handler raises, so an unhandled exception would spend no budget at all | count in a `finally`, as a 500; tested by `test_a_crash_spends_the_error_budget` |
 | `1 - 0.999` in floating point | burn rates off in the 6th decimal, Java and Python disagree | round the budget ratio; round reports half-even on the exact value |
 | A rolling window forgets | the freeze lifts on day 68 with nothing fixed | write the end date of each incident's cost in the postmortem; the policy's `slow-down` band catches the cliff |

@@ -34,11 +34,13 @@ columns:
   - id: limits
     title: Span limits
     lines:
-    - 32 attributes, 256 chars
+    - 32 attributes, 16 events
+    - 64 links
   - id: sdk
     title: RedactingExporter
     lines:
     - Luhn cards, e-mail, JWT, keys
+    - then cut at 256 chars
   - id: col
     title: Collector redaction
     lines:

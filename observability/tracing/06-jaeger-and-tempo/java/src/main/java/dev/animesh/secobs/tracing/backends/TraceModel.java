@@ -49,8 +49,14 @@ public final class TraceModel {
     }
 
     static String value(JsonNode v) {
-        var it = v.properties().iterator();
-        return it.hasNext() ? it.next().getValue().asString() : "";
+        if (v.isEmpty()) {
+            return "";
+        }
+        if (v.has("arrayValue")) {  // Jackson 3's asString() throws on an array or an object
+            return v.path("arrayValue").path("values").valueStream().map(TraceModel::value).toList().toString();
+        }
+        JsonNode only = v.properties().iterator().next().getValue();
+        return only.isContainer() ? only.toString() : only.asString();
     }
 
     static Map<String, String> attributes(JsonNode list) {

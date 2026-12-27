@@ -6,15 +6,16 @@
 package dev.animesh.secobs.collector.pipelines;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.yaml.snakeyaml.Yaml;
 
@@ -23,7 +24,8 @@ public final class PipelineLint {
     static final Set<String> REWRITERS = Set.of("attributes", "redaction", "transform", "filter", "tail_sampling",
             "probabilistic_sampler", "resource");
     static final Set<String> LOCAL = Set.of("localhost", "127.0.0.1", "::1");
-    static final Pattern ENV_REF = Pattern.compile("^\\$\\{(env:)?[A-Z0-9_]+}$");
+    static final Pattern ENV_REF = Pattern.compile("^((Bearer|Basic) )?\\$\\{(env:)?[A-Z0-9_]+}$");
+    static final Pattern HOST = Pattern.compile("^(?:[a-zA-Z]+://)?(?:[^/@]*@)?(?:\\[([^\\]]*)]|([^/:]*))");
     static final Pattern SECRET_KEY = Pattern.compile("(?i)(authorization|api[-_]?key|token|password|secret)");
     static final List<String> SECTIONS = List.of("receivers", "processors", "exporters");
 
@@ -65,11 +67,9 @@ public final class PipelineLint {
     }
 
     static String host(String endpoint) {
-        if (endpoint.startsWith("${")) {
-            return "${env}";
-        }
-        String host = URI.create(endpoint.contains("://") ? endpoint : "tcp://" + endpoint).getHost();
-        return host == null ? "" : host;
+        Matcher m = HOST.matcher(endpoint.replaceAll("\\$\\{[^}]*}", "envref"));
+        String host = !m.find() ? "" : m.group(1) != null ? m.group(1) : m.group(2);
+        return host.contains("envref") ? "${env}" : host.toLowerCase(Locale.ROOT);
     }
 
     public static boolean isExternal(Object endpoint) {
@@ -77,8 +77,8 @@ public final class PipelineLint {
             return false;
         }
         String h = host(e);
-        return h.equals("${env}") || (!h.isEmpty() && !LOCAL.contains(h) && h.contains(".") && !h.contains(".svc")
-                && !h.endsWith(".internal"));
+        return h.equals("${env}") || (!h.isEmpty() && !LOCAL.contains(h) && h.contains(".") && !h.endsWith(".svc")
+                && !h.endsWith(".svc.cluster.local") && !h.endsWith(".internal"));
     }
 
     static void secrets(String id, String path, Object node, List<String> findings) {

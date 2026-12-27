@@ -64,10 +64,19 @@ def test_more_rules():
     assert lint({}) == []
 
 
+@pytest.mark.parametrize("value,literal", [("${env:VENDOR_TOKEN}", False), ("Bearer ${env:VENDOR_TOKEN}", False),
+                                           ("Bearer abc123", True), ("abc${env:VENDOR_TOKEN}", True)])
+def test_a_scheme_in_front_of_the_variable_is_not_a_literal_credential(value, literal):
+    found = lint({"exporters": {"otlphttp/x": {"headers": {"authorization": value}}}})
+    assert any("literal credential" in f for f in found) is literal
+
+
 @pytest.mark.parametrize("endpoint,external", [
     ("https://otlp.vendor.example:4318", True), ("${env:VENDOR_ENDPOINT}", True), ("http://tempo:4318", False),
     ("http://tempo.observability.svc:4318", False), ("localhost:4317", False), ("http://otel.internal", False),
-    (None, False),
+    ("https://${env:VENDOR_HOST}:4318/v1", True), ("${env:REGION}.vendor.example:4317", True),
+    ("https://api.svcs.example:4318", True), ("http://tempo.observability.svc.cluster.local:4318", False),
+    ("http://tempo:${env:TEMPO_PORT}", False), (None, False),
 ])
 def test_what_counts_as_leaving_the_cluster(endpoint, external):
     assert is_external(endpoint) is external

@@ -57,9 +57,10 @@ public final class SloRules {
                                 + "[1m])) * 0) / sum by (job) (rate(" + METRIC + "[1m]))"),
                 map("record", "job:http_server_requests_seconds:p99_rate1m", "expr",
                         "histogram_quantile(0.99, sum by (job, le) (rate(http_server_requests_seconds_bucket[1m])))")));
-        for (String w : WINDOWS) {
-            rules.add(map("record", ratio(w), "expr", "sum(rate(" + METRIC + "{" + sel + ",outcome=\"SERVER_ERROR\"}[" + w
-                    + "])) / sum(rate(" + METRIC + "{" + sel + "}[" + w + "]))", "labels", map("slo", slo.name())));
+        for (String w : WINDOWS) { // "or ... * 0": without a single error the numerator would be empty
+            String total = "sum(rate(" + METRIC + "{" + sel + "}[" + w + "]))";
+            rules.add(map("record", ratio(w), "expr", "(sum(rate(" + METRIC + "{" + sel + ",outcome=\"SERVER_ERROR\"}[" + w
+                    + "])) or " + total + " * 0) / " + total, "labels", map("slo", slo.name())));
         }
         return rules;
     }

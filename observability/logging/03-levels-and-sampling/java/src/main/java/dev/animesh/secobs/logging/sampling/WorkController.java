@@ -1,5 +1,5 @@
 /*
- * The business logic: six log calls per request, one DEBUG, three from a hot loop.
+ * The business logic: six lines at INFO per request, three of them from a hot loop, and one at DEBUG.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.logging.sampling;

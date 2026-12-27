@@ -4,8 +4,8 @@ Author: Animesh Kumar Dubey
 
 Checks, in order: a well-formed JWT; ``alg`` is RS256 (never ``none``, never HS256 with the
 public key as the secret); the ``kid`` is one of the issuer's keys (refetch the JWKS once, at most
-every 30 s, when it is not: keys rotate); the signature; ``exp``/``nbf`` with 30 s of leeway; the
-issuer; the audience. Each failure has a reason, which goes into the security event.
+every 30 s, when it is not: keys rotate; every second while the issuer does not answer); the
+signature; ``exp``/``nbf`` with 30 s of leeway; the issuer; the audience. Each failure has a reason, which goes into the security event.
 """
 
 from __future__ import annotations
@@ -48,10 +48,12 @@ def http_jwks(uri: str) -> Callable[[], dict]:
 class JwksCache:
     """The issuer's public keys by kid, refreshed on an unknown kid at most every ``min_refresh_s``."""
 
+    RETRY_S = 1.0          # after a failed fetch
+
     def __init__(self, fetch: Callable[[], dict], min_refresh_s: float = 30.0) -> None:
         self.fetch, self.min_refresh_s = fetch, min_refresh_s
         self.keys: dict[str, object] = {}
-        self.fetched_at = float("-inf")
+        self.next_fetch, self.failed = float("-inf"), False
         self.lock = threading.Lock()
 
     def _refresh(self) -> None:
@@ -59,15 +61,19 @@ class JwksCache:
         for k in self.fetch().get("keys", []):
             if k.get("kty") == "RSA" and k.get("use", "sig") == "sig" and "kid" in k:
                 keys[k["kid"]] = RSAAlgorithm.from_jwk(json.dumps(k))
-        self.keys, self.fetched_at = keys, time.monotonic()
+        self.keys, self.failed, self.next_fetch = keys, False, time.monotonic() + self.min_refresh_s
 
     def get(self, kid: str):
         with self.lock:
-            if kid not in self.keys and time.monotonic() - self.fetched_at >= self.min_refresh_s:
+            if kid in self.keys:
+                return self.keys[kid]
+            if time.monotonic() >= self.next_fetch:
                 try:
                     self._refresh()
-                except httpx.HTTPError:
-                    raise AuthError("jwks_unavailable")
+                except (httpx.HTTPError, ValueError):
+                    self.failed, self.next_fetch = True, time.monotonic() + self.RETRY_S
+            if self.failed:
+                raise AuthError("jwks_unavailable")
             return self.keys.get(kid)
 
 

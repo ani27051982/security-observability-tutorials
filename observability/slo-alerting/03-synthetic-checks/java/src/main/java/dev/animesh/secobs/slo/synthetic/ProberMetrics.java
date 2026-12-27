@@ -1,6 +1,6 @@
 /*
  * Prometheus text: one probe's result with blackbox exporter names, and the prober-wide counters
- * (probes by result, failures by reason, last success) that make the success-rate SLI.
+ * (probes by result, failures by reason, last success, duration histogram) that make the success-rate SLI.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.slo.synthetic;
@@ -16,12 +16,17 @@ public class ProberMetrics {
     private final Map<String, Long> failures = new TreeMap<>();
     private final Map<String, Integer> lastSuccess = new TreeMap<>();
     private final Map<String, Prober.Result> last = new TreeMap<>();
+    private static final double[] BUCKETS = {0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, Double.POSITIVE_INFINITY};
+    private final Map<String, long[]> buckets = new TreeMap<>();   // cumulative; the last one is the count
+    private final Map<String, Double> seconds = new TreeMap<>();
 
     public ProberMetrics(List<String> checks) {
         for (String c : checks) {
             probes.put(series(c, "result", "failure"), 0L);
             probes.put(series(c, "result", "success"), 0L);
             lastSuccess.put(c, 0);
+            buckets.put(c, new long[BUCKETS.length]);
+            seconds.put(c, 0.0);
         }
     }
 
@@ -32,6 +37,11 @@ public class ProberMetrics {
         }
         lastSuccess.put(r.check(), r.success() ? 1 : 0);
         last.put(r.check(), r);
+        long[] counts = buckets.computeIfAbsent(r.check(), c -> new long[BUCKETS.length]);
+        for (int i = 0; i < BUCKETS.length; i++) {
+            counts[i] += r.durationS() <= BUCKETS[i] ? 1 : 0;
+        }
+        seconds.merge(r.check(), r.durationS(), Double::sum);
     }
 
     public synchronized Map<String, Prober.Result> results() {
@@ -49,6 +59,17 @@ public class ProberMetrics {
         sb.append("# TYPE synthetic_probe_success gauge\n");
         lastSuccess.forEach((k, v) -> sb.append("synthetic_probe_success{check=\"").append(k).append("\"} ")
                 .append(v).append('\n'));
+        String name = "synthetic_probe_duration_seconds";
+        sb.append("# HELP ").append(name).append(" Probe duration.\n# TYPE ").append(name).append(" histogram\n");
+        buckets.forEach((c, counts) -> {
+            for (int i = 0; i < BUCKETS.length; i++) {
+                String le = Double.isInfinite(BUCKETS[i]) ? "+Inf" : String.valueOf(BUCKETS[i]);
+                sb.append(name).append("_bucket").append(series(c, "le", le)).append(' ').append(counts[i]).append('\n');
+            }
+            String check = "{check=\"" + c + "\"} ";
+            sb.append(name).append("_sum").append(check).append(seconds.get(c)).append('\n');
+            sb.append(name).append("_count").append(check).append(counts[BUCKETS.length - 1]).append('\n');
+        });
         return sb.toString();
     }
 

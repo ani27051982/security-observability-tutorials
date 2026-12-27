@@ -7,7 +7,7 @@ Author: Animesh Kumar Dubey
 ==============  =====================================  ============================================
 by trace id     ``GET /api/v3/traces/{id}``             ``GET /api/v2/traces/{id}``
 search          service + time range + tag map          TraceQL: ``{ status = error }``
-not found       404 ``{"error": {...}}``                404, or 200 with an empty trace (other tenant)
+not found       404 ``{"error": {...}}``                200 with an empty trace (other tenants too)
 tenancy         none (put a proxy in front)             ``X-Scope-OrgID``; 401 without it
 ==============  =====================================  ============================================
 
@@ -69,7 +69,7 @@ class Tempo:
             raise NotFound(trace_id)
         spans = parse(r.raise_for_status().json())
         if not spans:
-            raise NotFound(trace_id)  # another tenant's trace reads as an empty one
+            raise NotFound(trace_id)  # an unknown id, or another tenant's trace, is an empty 200
         return spans
 
     def search(self, traceql: str, lookback_s: int = 3600, limit: int = 20) -> list[str]:

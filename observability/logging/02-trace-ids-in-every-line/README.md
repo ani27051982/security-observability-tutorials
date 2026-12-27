@@ -153,8 +153,9 @@ return () -> { MDC.setContextMap(mdc); try { withContext.run(); } finally { MDC.
 ```
 
 In a real Spring Boot service, `spring-boot-starter-opentelemetry` with Micrometer Tracing does this wiring for you
-(`traceId`/`spanId` in the MDC, `ContextPropagatingTaskDecorator` for executors); the lesson builds it by hand so the
-mechanism is visible and testable.
+(`traceId`/`spanId` in the MDC); for threads you still ask for it: `spring.task.execution.propagate-context=true` puts a
+`ContextPropagatingTaskDecorator` on Spring Boot's own executor, and an executor you create yourself needs one from you.
+The lesson builds it by hand so the mechanism is visible and testable.
 
 ## Run it
 

@@ -5,14 +5,15 @@
 groups:
   - name: orders-slo
     rules:
+      # A 5xx series exists only after the first 5xx: "or total * 0" keeps the ratio at 0 instead of missing.
       - record: orders:sli_error:ratio_rate5m
-        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[5m])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[5m]))
+        expr: (sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[5m])) or sum by (job) (rate(orders_http_requests_total{route!="other"}[5m])) * 0) / sum by (job) (rate(orders_http_requests_total{route!="other"}[5m]))
       - record: orders:sli_error:ratio_rate30m
-        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[30m])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[30m]))
+        expr: (sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[30m])) or sum by (job) (rate(orders_http_requests_total{route!="other"}[30m])) * 0) / sum by (job) (rate(orders_http_requests_total{route!="other"}[30m]))
       - record: orders:sli_error:ratio_rate1h
-        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[1h])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[1h]))
+        expr: (sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[1h])) or sum by (job) (rate(orders_http_requests_total{route!="other"}[1h])) * 0) / sum by (job) (rate(orders_http_requests_total{route!="other"}[1h]))
       - record: orders:sli_error:ratio_rate6h
-        expr: sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[6h])) / sum by (job) (rate(orders_http_requests_total{route!="other"}[6h]))
+        expr: (sum by (job) (rate(orders_http_requests_total{route!="other",status=~"5.."}[6h])) or sum by (job) (rate(orders_http_requests_total{route!="other"}[6h])) * 0) / sum by (job) (rate(orders_http_requests_total{route!="other"}[6h]))
       - record: orders:sli_slow:ratio_rate5m
         expr: 1 - sum by (job) (rate(orders_http_request_duration_seconds_bucket{route!="other",le="0.25"}[5m])) / sum by (job) (rate(orders_http_request_duration_seconds_count{route!="other"}[5m]))
       - record: orders:sli_slow:ratio_rate1h

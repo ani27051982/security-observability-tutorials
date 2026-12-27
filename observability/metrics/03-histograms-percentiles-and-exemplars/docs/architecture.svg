@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="499" viewBox="0 0 1120 499" font-family="DejaVu Sans, Verdana, sans-serif">
 <rect width="1120" height="499" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Aggregate buckets, then take the quantile</text>
-<text x="40.0" y="76.0" font-size="15" fill="#4a5565">fleet p99 0.659 s; average of instance p99s 0.394 s (-40.1%); SLO buckets +3.4%; exponential schema 3 +0.5%</text>
+<text x="40.0" y="76.0" font-size="15" fill="#4a5565">fleet p99 0.659 s; average of instance p99s 0.394 s (-40.1%); SLO buckets +3.4%; exponential schema 3 +0.4%</text>
 <rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
 <text x="52.0" y="125.9" font-size="16" font-weight="bold" fill="#2f6fb0">Fleet</text>
 <rect x="410.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -33,6 +33,10 @@
 <text x="823.0" y="319.1" font-size="13" fill="#4a5565">trace_id per bucket</text>
 <text x="823.0" y="338.1" font-size="13" fill="#4a5565">OpenMetrics only</text>
 <polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,223.0 359.0,223.0 359.0,281.0 435.0,281.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,281.0 425.0,286.0 425.0,276.0" fill="#3d4756"/>
+<polyline points="315.0,313.0 375.0,313.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
 <polyline points="315.0,313.0 435.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,313.0 425.0,318.0 425.0,308.0" fill="#3d4756"/>

@@ -65,7 +65,7 @@ synthetic probes. **Not** for causes (CPU, queue depth): alert on symptoms users
 - `promtool check rules` finds 12 rules; `promtool test rules` passes four scenarios
   ([slo-rules-test.yml](tests/promtool/slo-rules-test.yml)): 2% errors page within the hour (and are still pending at
   2 minutes), 0.05% errors never alert in 10 hours, 0.5% errors open a ticket and do not page, and a service with no
-  errors at all records an error ratio of 0 instead of no data.
+  errors at all records error ratios of 0 instead of no data.
 - The linter flags `rate` of a non-counter, a short range, `histogram_quantile` without `le`, averaged quantiles and
   recording names outside `level:metric:operations`; the generated rules lint clean.
 
@@ -142,7 +142,7 @@ make test && make java
 | Missing slow leaks | the 0.5% scenario opens a ticket after hours | the 1d/2h and 3d/6h ticket alerts |
 | `rate()` of a gauge, ranges shorter than 4 scrapes | linter findings | lint in CI next to promtool |
 | Averaged quantiles in recordings | linter finding | record buckets (`sum by (le)`), compute quantiles last |
-| An error ratio with no errors is empty, not 0 | the zero-errors scenario | `(errors or total * 0) / total` |
+| An error ratio with no errors is empty, not 0 | the zero-errors scenario | `(errors or total * 0) / total`, in the SLO ratios too: "budget left" needs a number |
 | Rules drift from the generator | `test_committed_rules_are_generated` | generate, commit, test |
 
 ## Real-world notes

@@ -31,5 +31,9 @@ class KafkaBus:  # exercised by the integration tests against apache/kafka
         self.producer = Producer({"bootstrap.servers": bootstrap, "enable.idempotence": True})
 
     def publish(self, record: Record) -> None:
-        self.producer.produce(record.topic, key=record.key, value=record.value, headers=record.headers)
-        self.producer.flush(10)
+        errors: list = []
+        self.producer.produce(record.topic, key=record.key, value=record.value, headers=record.headers,
+                              on_delivery=lambda err, _msg: errors.append(err) if err else None)
+        waiting = self.producer.flush(10)  # produce() only queues; the callback and this count say what arrived
+        if errors or waiting:
+            raise RuntimeError(f"{record.topic}: not delivered ({errors or 'no answer in 10 s'})")

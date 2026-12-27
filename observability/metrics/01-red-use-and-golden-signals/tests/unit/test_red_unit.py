@@ -71,7 +71,7 @@ def test_mean_latency_halves_during_an_outage_while_success_latency_does_not_mov
 
 def test_pool_use_signals_under_contention():
     registry = CollectorRegistry()
-    pool = ConnectionPool(2, 0.2, registry)
+    pool = ConnectionPool(2, 1.0, registry)
     holding, release = threading.Event(), threading.Event()
     errors = []
 
@@ -79,17 +79,23 @@ def test_pool_use_signals_under_contention():
         try:
             with pool.connection():
                 holding.set()
-                release.wait(2)
+                release.wait(10)
         except PoolTimeout as e:
             errors.append(e)
 
     threads = [threading.Thread(target=worker) for _ in range(3)]
     for t in threads:
         t.start()
-    time.sleep(0.05)
-    assert sample(registry, "db_pool_connections_active") == 2  # utilization 2/2
-    assert sample(registry, "db_pool_connections_pending") == 1  # saturation: one waiting
-    time.sleep(0.3)
+
+    def wait_for(name: str, value: float) -> None:
+        deadline = time.monotonic() + 5
+        while sample(registry, name) != value and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert sample(registry, name) == value
+
+    wait_for("db_pool_connections_active", 2)  # utilization 2/2
+    wait_for("db_pool_connections_pending", 1)  # saturation: one waiting
+    wait_for("db_pool_connections_timeout_total", 1)  # ... until it gives up
     release.set()
     for t in threads:
         t.join()
@@ -152,7 +158,8 @@ def test_a_cancelled_request_is_counted_once_as_a_500():
 
 
 def test_helpers_and_defaults():
-    assert [outcome(s) for s in (200, 302, 404, 503)] == ["SUCCESS", "SUCCESS", "CLIENT_ERROR", "SERVER_ERROR"]
+    assert [outcome(s) for s in (101, 200, 302, 404, 503)] == [
+        "INFORMATIONAL", "SUCCESS", "REDIRECTION", "CLIENT_ERROR", "SERVER_ERROR"]  # Micrometer's Outcome
     assert set(SIGNALS) == {"traffic", "errors", "latency_p99", "utilization", "saturation", "pool_errors"}
     assert all("by (job" in q for q in SIGNALS.values())
     assert mean_latency(CollectorRegistry()) == 0.0

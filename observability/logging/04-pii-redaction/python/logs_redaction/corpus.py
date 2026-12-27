@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import json
 import secrets
+from urllib.parse import quote
 
 
 def _b64(data: dict) -> str:
@@ -29,10 +30,10 @@ def make_corpus() -> dict[str, str]:
 
 
 def leaked(output: str, corpus: dict[str, str]) -> dict[str, int]:
-    """How many times each secret value appears in ``output`` (cards also with spaces removed)."""
+    """How many times each secret value appears in ``output``: as it is, without spaces (cards), percent-encoded (URLs)."""
     found = {}
     for name, value in corpus.items():
-        forms = {value, value.replace(" ", "")}
+        forms = {value, value.replace(" ", ""), quote(value, safe="")}
         count = sum(output.count(f) for f in forms)
         if count:
             found[name] = count

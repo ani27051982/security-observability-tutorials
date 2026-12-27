@@ -1,6 +1,5 @@
 [
   {
-    "expr": "sum(job:http_server_requests:rate1m{job=~\"$job\"})",
     "gridPos": {
       "h": 8,
       "w": 12,
@@ -8,11 +7,13 @@
       "y": 0
     },
     "id": 1,
+    "queries": [
+      "sum(job:http_server_requests:rate1m{job=~\"$job\"})"
+    ],
     "title": "Request rate",
     "type": "stat"
   },
   {
-    "expr": "max(job:http_server_requests_errors:ratio_rate1m{job=~\"$job\"})",
     "gridPos": {
       "h": 8,
       "w": 12,
@@ -20,11 +21,13 @@
       "y": 0
     },
     "id": 2,
+    "queries": [
+      "max(job:http_server_requests_errors:ratio_rate1m{job=~\"$job\"})"
+    ],
     "title": "Error ratio",
     "type": "stat"
   },
   {
-    "expr": "sum by (status) (rate(http_server_requests_seconds_count{job=~\"$job\"}[$__rate_interval]))",
     "gridPos": {
       "h": 8,
       "w": 12,
@@ -32,11 +35,13 @@
       "y": 8
     },
     "id": 3,
+    "queries": [
+      "sum by (status) (rate(http_server_requests_seconds_count{job=~\"$job\"}[$__rate_interval]))"
+    ],
     "title": "Traffic by status",
     "type": "timeseries"
   },
   {
-    "expr": "histogram_quantile(0.99, sum by (job, le) (rate(http_server_requests_seconds_bucket{job=~\"$job\", outcome=\"SUCCESS\"}[$__rate_interval])))",
     "gridPos": {
       "h": 8,
       "w": 12,
@@ -44,11 +49,13 @@
       "y": 8
     },
     "id": 4,
+    "queries": [
+      "histogram_quantile(0.99, sum by (job, le) (rate(http_server_requests_seconds_bucket{job=~\"$job\", outcome=\"SUCCESS\"}[$__rate_interval])))"
+    ],
     "title": "p99 latency of successful requests",
     "type": "timeseries"
   },
   {
-    "expr": "max by (job) (db_pool_connections_active{job=~\"$job\"} / db_pool_connections_max{job=~\"$job\"})",
     "gridPos": {
       "h": 8,
       "w": 12,
@@ -56,11 +63,13 @@
       "y": 16
     },
     "id": 5,
+    "queries": [
+      "max by (job) (db_pool_connections_active{job=~\"$job\"} / db_pool_connections_max{job=~\"$job\"})"
+    ],
     "title": "Pool utilization",
     "type": "timeseries"
   },
   {
-    "expr": "max by (job) (db_pool_connections_pending{job=~\"$job\"}) or sum by (job) (rate(db_pool_connections_timeout_total{job=~\"$job\"}[$__rate_interval]))",
     "gridPos": {
       "h": 8,
       "w": 12,
@@ -68,6 +77,10 @@
       "y": 16
     },
     "id": 6,
+    "queries": [
+      "max by (job) (db_pool_connections_pending{job=~\"$job\"})",
+      "sum by (job) (rate(db_pool_connections_timeout_total{job=~\"$job\"}[$__rate_interval]))"
+    ],
     "title": "Pool saturation and timeouts",
     "type": "timeseries"
   }

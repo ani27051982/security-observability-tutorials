@@ -48,7 +48,7 @@ public class SecurityConfig {
 
     @Bean
     JwtDecoder jwtDecoder(OrdersProperties p) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(p.jwksUri())
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(new IssuerKeys(p.jwksUri()))
                 .jwsAlgorithm(SignatureAlgorithm.RS256).build();
         decoder.setJwtValidator(validator(p.issuer(), p.audience()));
         return decoder;

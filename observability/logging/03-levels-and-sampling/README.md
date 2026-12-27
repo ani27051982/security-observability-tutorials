@@ -72,8 +72,10 @@ for "how many": a counter is exact at any volume, while a sampled log can only e
   version on every id in a shared golden file.
 - The rate limit allows a burst, refills over time, never limits WARNING and above or events it was not told about,
   and reports how many lines it suppressed on the next line that gets through.
-- The request buffer writes all of a request's lines or none: failed and slow requests always, others by sample;
-  outside a request it passes lines through; past `max_records` it writes out early instead of growing.
+- The request buffer writes all of a request's lines or none: failed, crashed and slow requests always, others by
+  sample; outside a request it passes lines through; past `max_records` it writes out early instead of growing, and
+  the rest of that request follows unbuffered.
+- A trace id that a caller sends is used only if it is 32 lower-case hex digits; anything else is replaced.
 - `PUT /admin/loggers/{name}` needs the admin token (compared in constant time), validates the level and a TTL of at
   most an hour, and the override reverts by itself, back to the level it replaced.
 
@@ -116,6 +118,12 @@ if buf.errored or slow or keep_trace(trace_id, self.rate):
 The records were fully processed by structlog before buffering (timestamps, context fields), so writing them late
 does not change their content.
 
+A buffer can also lose lines, and the first version did, in four ways. A handler that raises logs no ERROR of its own, so
+a crashed request was sampled out like a good one; now an exception marks it as failed. After an early write at
+`max_records` the buffer went on collecting, and the end of the longest requests was dropped. A background task still
+sees the request's buffer after the decision, and wrote its lines, errors included, into a buffer nobody reads. And
+`x-trace-id: hello` made `keep_trace` raise at the end of the request: the caller got a 500 and the log got nothing.
+
 **Rate-limit by event name, and say how much was dropped.** A token bucket per `(logger, event)` for the events in
 `NOISY_EVENTS`; the next line that passes carries `"suppressed": 97`. In Java the same bucket is a Logback
 [TurboFilter](java/src/main/java/dev/animesh/secobs/logging/sampling/RateLimitingTurboFilter.java), which runs before
@@ -141,7 +149,7 @@ make test && make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_levels_sampling_unit.py](tests/unit/test_levels_sampling_unit.py) | unit | `keep_trace` rate and determinism; rate-limit burst, refill, suppressed count, scope; whole-request buffering (error, slow, sampled out, cap); levels expire to the original; the admin API's token, validation and revert |
+| [test_levels_sampling_unit.py](tests/unit/test_levels_sampling_unit.py) | unit | `keep_trace` rate and determinism; rate-limit burst, refill, suppressed count, scope; whole-request buffering (error, crash, slow, sampled out, cap, a line after the end); a malformed trace id is replaced; levels expire to the original; the admin API's token, validation and revert |
 | [test_levels_sampling_regression.py](tests/regression/test_levels_sampling_regression.py) | regression | the five-policy cost table ([policy_cost.json](tests/regression/golden/policy_cost.json)); 200 sampling decisions Java must match ([sampling_decisions.json](tests/regression/golden/sampling_decisions.json)) |
 | [test_levels_sampling_integration.py](tests/integration/test_levels_sampling_integration.py) | integration | the real process keeps all failures whole, about 10% of successes, and reverts a 1-second DEBUG override |
 | [SamplingTest.java](java/src/test/java/dev/animesh/secobs/logging/sampling/SamplingTest.java) | Java | the same decisions as Python; the TurboFilter passes 100 to 115 of 30,000 hot-loop lines in 10 s; suppressed count logged; temporary levels with token, TTL and revert |

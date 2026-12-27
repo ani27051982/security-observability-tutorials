@@ -1,5 +1,6 @@
 /*
- * The SDK for the payments service: span limits (32 attributes, 256 characters) and a redacting exporter.
+ * The SDK for the payments service: span limits (32 attributes, 16 events, 64 links) and an exporter that redacts and
+ * then cuts values at 256 characters.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.tracing.manual;
@@ -19,8 +20,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class TelemetryConfig {
     static final SpanLimits LIMITS = SpanLimits.builder()
-            .setMaxNumberOfAttributes(32).setMaxAttributeValueLength(256)
-            .setMaxNumberOfEvents(16).setMaxNumberOfLinks(64).build();
+            .setMaxNumberOfAttributes(32).setMaxNumberOfEvents(16).setMaxNumberOfLinks(64).build();
 
     @Bean
     SpanExporter spanExporter(@Value("${tracing.otlp-endpoint:}") String endpoint) {

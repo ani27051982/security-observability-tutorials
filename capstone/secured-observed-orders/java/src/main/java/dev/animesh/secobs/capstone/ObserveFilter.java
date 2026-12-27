@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -81,6 +82,9 @@ public class ObserveFilter extends OncePerRequestFilter {
             } else {
                 chain.doFilter(req, res);
             }
+        } catch (AuthenticationServiceException e) {   // the issuer's keys: our failure, not the client's
+            LOG.atError().log("token keys unavailable");
+            errors.write(res, 503, "service unavailable");
         } finally {
             long nanos = System.nanoTime() - start;
             String status = String.valueOf(res.getStatus());

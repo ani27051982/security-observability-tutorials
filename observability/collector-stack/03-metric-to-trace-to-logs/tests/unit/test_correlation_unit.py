@@ -85,12 +85,20 @@ def test_the_whole_investigation_on_recorded_responses():
     routes = {"/api/v1/query_exemplars": EXEMPLARS, f"/api/v2/traces/{worst.trace_id}": TRACE,
               "/loki/api/v1/query_range": LOGS}
 
-    def client(empty=False):
+    def client(empty=False, extra=None):
         def handle(req):
-            return httpx.Response(200, json={} if empty else routes[req.url.path])
+            return httpx.Response(200, json={} if empty else {**routes, **(extra or {})}[req.url.path])
         return httpx.Client(base_url="http://x", transport=httpx.MockTransport(handle))
 
     report = investigate(client(), client(), client(), service=shop.SERVICE)
     assert report["found"] and report["slowest_span"] == "payments.charge"
     assert [line["severity"] for line in report["logs"]] == ["WARN"] and report["all_logs"] == 3
     assert investigate(client(empty=True), client(), client(), service="x") == {"found": False}
+
+    # The slowest exemplar's trace was sampled out: Tempo answers 200 with an empty trace. Take the next one.
+    gone = {"seriesLabels": {"le": "2.5"}, "exemplars": [{"labels": {"trace_id": "f" * 32}, "value": "2.0"}]}
+    sampled = {"/api/v1/query_exemplars": {"data": [gone, *EXEMPLARS["data"]]}, f"/api/v2/traces/{'f' * 32}": {"trace": {}}}
+    prometheus, tempo = client(extra=sampled), client(extra=sampled)
+    assert investigate(prometheus, tempo, client(), service=shop.SERVICE)["trace_id"] == worst.trace_id
+    sampled["/api/v1/query_exemplars"] = {"data": [gone]}
+    assert investigate(client(extra=sampled), tempo, client(), service=shop.SERVICE) == {"found": False}

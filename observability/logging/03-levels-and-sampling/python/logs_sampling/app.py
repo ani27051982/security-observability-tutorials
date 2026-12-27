@@ -4,8 +4,8 @@ Author: Animesh Kumar Dubey
 
 ``LOG_POLICY`` picks how lines are thinned (see ``POLICIES``); ``LOG_SAMPLE_RATE`` the share of ordinary
 requests kept by ``sampled``; ``ADMIN_TOKEN`` turns on ``PUT /admin/loggers/{name}`` for temporary levels.
-Each request logs six lines: received, three ``cache.miss`` from a hot loop, one DEBUG ``db.query``, the
-payment outcome and completed. ``?fail=1`` makes the payment fail, ``?slow_ms=`` makes the request slow.
+Each request logs six lines at INFO: received, three ``cache.miss`` from a hot loop, the payment outcome and
+completed; a seventh, ``db.query``, is DEBUG. ``?fail=1`` makes the payment fail, ``?slow_ms=`` makes the request slow.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import os
 import random
+import re
 import secrets
 import sys
 import time
@@ -29,6 +30,7 @@ POLICIES = ("everything", "warn-only", "rate-limited", "random-lines", "sampled"
 NOISY_EVENTS = {"cache.miss"}
 log = structlog.get_logger("shop")
 db_log = structlog.get_logger("shop.db")
+TRACE_ID = re.compile(r"[0-9a-f]{32}")  # W3C trace context: lower-case hex
 
 
 class RandomLineFilter(logging.Filter):
@@ -79,7 +81,7 @@ def configure(stream: TextIO | None, policy: str = "everything", rate: float = 0
 
 
 def do_work(order: int, fail: bool) -> None:
-    """The business logic: six log calls, one of them DEBUG."""
+    """The business logic: six lines at INFO and one at DEBUG."""
     log.info("request.received", order=order)
     for shard in range(3):
         log.info("cache.miss", key=f"price:{order}:{shard}")  # the hot loop that dominates volume
@@ -103,7 +105,9 @@ def create_app(buffer: RequestBufferHandler | None, levels: TemporaryLevels, adm
     async def scope(request: Request, call_next):
         for name in levels.expire():
             log.warning("log_level.reverted", target_logger=name)  # "logger" is taken by add_logger_name
-        trace_id = request.headers.get("x-trace-id") or secrets.token_hex(16)
+        trace_id = request.headers.get("x-trace-id", "")
+        if not TRACE_ID.fullmatch(trace_id):  # the caller chose it, and keep_trace() reads its last 14 digits
+            trace_id = secrets.token_hex(16)
         with structlog.contextvars.bound_contextvars(trace_id=trace_id):
             if buffer is None:
                 return await call_next(request)

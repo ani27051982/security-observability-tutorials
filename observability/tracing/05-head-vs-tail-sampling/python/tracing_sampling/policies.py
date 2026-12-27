@@ -81,7 +81,7 @@ def tail_decide(trace_spans: list[ReadableSpan], policy: TailPolicy) -> str | No
         return "errors"
     start = min(s.start_time for s in trace_spans)
     end = max(s.end_time for s in trace_spans)
-    if (end - start) / 1e6 > policy.latency_ms:
+    if (end - start) // 1_000_000 > policy.latency_ms:  # whole milliseconds, like the processor
         return "slow"
     if _hash_percent(trace_spans[0].context.trace_id) < policy.baseline_percent:
         return "baseline"
