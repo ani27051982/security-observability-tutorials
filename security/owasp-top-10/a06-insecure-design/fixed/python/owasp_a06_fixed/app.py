@@ -10,7 +10,10 @@ cannot be skipped:
 2. coupon redemptions are rows with a primary key on (user, coupon): the second insert fails;
 3. a withdrawal is one conditional ``UPDATE ... WHERE balance >= :amount``: the check and the
    write are a single statement, so concurrent requests cannot both pass. The payout runs after
-   the money is reserved, and a failed payout puts it back;
+   the money is reserved, under a reference written in the same transaction. Only a definite
+   refusal by the bank puts the money back; after a timeout nobody knows whether the bank paid,
+   so the payout stays ``pending``, the money stays held, and ``settle_pending`` asks the bank
+   again with the same reference;
 4. a daily withdrawal limit (5,000 cents) is part of the same ``WHERE`` clause;
 5. the order workflow is a state machine: ``UPDATE orders SET status = 'paid' WHERE status = 'created'``
    is a compare-and-set, so ship-before-pay and pay-twice affect zero rows and return 409.
@@ -22,11 +25,14 @@ SQLite stands in for the shop's database; the SQL is the same on PostgreSQL. All
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime as dt
+import logging
 import sqlite3
-from typing import Awaitable, Callable
+import uuid
+from typing import AsyncIterator, Awaitable, Callable
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 CATALOG = {"book": 1500, "pen": 200}
@@ -34,6 +40,10 @@ COUPONS = {"WELCOME20": 20}
 START_BALANCE = 10_000
 MAX_QUANTITY = 10
 DAILY_WITHDRAW_LIMIT = 5_000
+ASK_AGAIN_AFTER = 30  # seconds: longer than one bank call can take, so the first call is over
+ASK_AGAIN_UNTIL = 23 * 3600  # banks forget a reference (Stripe: after 24 h at the earliest) and would pay again
+
+log = logging.getLogger("shop.payouts")
 
 SCHEMA = """
 CREATE TABLE wallets (owner TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK (balance >= 0),
@@ -42,7 +52,9 @@ CREATE TABLE orders (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, total INTEGER 
                      status TEXT NOT NULL CHECK (status IN ('created', 'paid', 'shipped')));
 CREATE TABLE redemptions (owner TEXT NOT NULL, coupon TEXT NOT NULL, order_id INTEGER NOT NULL,
                           PRIMARY KEY (owner, coupon));
-CREATE TABLE payouts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, amount INTEGER NOT NULL);
+CREATE TABLE payouts (id INTEGER PRIMARY KEY, ref TEXT NOT NULL UNIQUE, owner TEXT NOT NULL,
+                      amount INTEGER NOT NULL, limit_day TEXT NOT NULL, created INTEGER NOT NULL,
+                      status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'refused')));
 """
 
 # One statement checks the balance and the daily limit and writes the new values.
@@ -55,6 +67,18 @@ UPDATE wallets
    AND balance >= :amount
    AND (CASE WHEN limit_day = :day THEN withdrawn ELSE 0 END) + :amount <= :limit
 """
+
+# Gives a refused payout back; the allowance too, unless the wallet is already counting a later day.
+REFUND = """
+UPDATE wallets
+   SET balance = balance + :amount,
+       withdrawn = CASE WHEN limit_day = :day THEN withdrawn - :amount ELSE withdrawn END
+ WHERE owner = :user
+"""
+
+
+class PayoutRefused(Exception):
+    """The bank said no to this reference, for good. The only answer that gives the money back."""
 
 
 class OrderIn(BaseModel):
@@ -72,11 +96,20 @@ class WithdrawIn(BaseModel):
 
 
 Clock = Callable[[], dt.datetime]
-Payout = Callable[[str, int], Awaitable[None]]
+# payout(ref, user, amount): returning means paid, PayoutRefused means never paid, any other exception
+# means nobody knows. ``ref`` is the idempotency key: the bank pays one ref at most once.
+Payout = Callable[[str, str, int], Awaitable[None]]
 
 
-def create_app(payout_delay: float = 0.02, clock: Clock | None = None, payout: Payout | None = None) -> FastAPI:
-    app = FastAPI(title="A06 shop (fixed)")
+def create_app(payout_delay: float = 0.02, clock: Clock | None = None, payout: Payout | None = None,
+               settle_every: float = 30.0) -> FastAPI:
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        settler = asyncio.create_task(settle_forever())
+        yield
+        settler.cancel()
+
+    app = FastAPI(title="A06 shop (fixed)", lifespan=lifespan)
     db = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
@@ -84,7 +117,7 @@ def create_app(payout_delay: float = 0.02, clock: Clock | None = None, payout: P
     app.state.db = db
     now = clock or (lambda: dt.datetime.now(dt.timezone.utc))
 
-    async def default_payout(user: str, amount: int) -> None:
+    async def default_payout(ref: str, user: str, amount: int) -> None:
         await asyncio.sleep(payout_delay)
 
     send_payout = payout or default_payout
@@ -157,27 +190,66 @@ def create_app(payout_delay: float = 0.02, clock: Clock | None = None, payout: P
         transition(order_id, "paid", "shipped")
         return order_row(order_id)
 
-    @app.post("/wallet/withdraw")
-    async def withdraw(body: WithdrawIn) -> dict:
-        current = balance(body.user)
-        params = {"amount": body.amount, "user": body.user, "day": now().date().isoformat(),
-                  "limit": DAILY_WITHDRAW_LIMIT}
-        if db.execute(RESERVE, params).rowcount != 1:  # check and write in one statement: no window
-            status, detail = (402, "insufficient funds") if current < body.amount else (429, "daily limit reached")
-            raise HTTPException(status, detail)
+    async def settle(ref: str, user: str, amount: int, day: str) -> str:
+        """Ask the bank to pay ``ref`` and record its answer. Safe to repeat and to run twice at once."""
         try:
-            await send_payout(body.user, body.amount)  # money is already reserved; other requests see it
-        except Exception:
-            db.execute("UPDATE wallets SET balance = balance + :amount, withdrawn = withdrawn - :amount "
-                       "WHERE owner = :user", params)  # compensate: the payout never left
-            raise HTTPException(502, "payout failed, nothing was taken")
-        db.execute("INSERT INTO payouts (owner, amount) VALUES (?, ?)", (body.user, body.amount))
-        return {"user": body.user, "balance": balance(body.user)}
+            await send_payout(ref, user, amount)
+        except PayoutRefused:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                # Compare-and-set: whoever moves the row out of 'pending' refunds, so it happens once.
+                if db.execute("UPDATE payouts SET status = 'refused' WHERE ref = ? AND status = 'pending'",
+                              (ref,)).rowcount == 1:
+                    db.execute(REFUND, {"amount": amount, "user": user, "day": day})
+        except Exception as e:  # a timeout, a reset, a 500: the bank may have paid, so the money stays held
+            log.warning("payout %s of %d is still pending: %r", ref, amount, e)
+        else:
+            db.execute("UPDATE payouts SET status = 'paid' WHERE ref = ? AND status = 'pending'", (ref,))
+        return db.execute("SELECT status FROM payouts WHERE ref = ?", (ref,)).fetchone()["status"]
+
+    async def settle_pending() -> None:
+        """Ask again about every payout without an answer, also one whose process died before the call."""
+        t = int(now().timestamp())
+        for row in db.execute("SELECT ref, owner, amount, limit_day FROM payouts WHERE status = 'pending' "
+                              "AND created BETWEEN ? AND ? ORDER BY id",
+                              (t - ASK_AGAIN_UNTIL, t - ASK_AGAIN_AFTER)).fetchall():
+            await settle(*row)
+
+    async def settle_forever() -> None:
+        while True:
+            await asyncio.sleep(settle_every)
+            try:
+                await settle_pending()
+            except Exception:  # one bad round must not leave held money unsettled for ever
+                log.exception("settling payouts failed, next round in %s s", settle_every)
+
+    app.state.settle_pending = settle_pending
+
+    @app.post("/wallet/withdraw")
+    async def withdraw(body: WithdrawIn, response: Response) -> dict:
+        current = balance(body.user)
+        ref, at = uuid.uuid4().hex, now()
+        day = at.date().isoformat()
+        with db:  # hold the money and write down the payout together: a crash after this loses neither
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute(RESERVE, {"amount": body.amount, "user": body.user, "day": day,
+                                    "limit": DAILY_WITHDRAW_LIMIT}).rowcount != 1:  # check and write: no window
+                status, detail = (402, "insufficient funds") if current < body.amount else (429, "daily limit reached")
+                raise HTTPException(status, detail)
+            db.execute("INSERT INTO payouts (ref, owner, amount, limit_day, created, status) "
+                       "VALUES (?, ?, ?, ?, ?, 'pending')", (ref, body.user, body.amount, day, int(at.timestamp())))
+        outcome = await settle(ref, body.user, body.amount, day)
+        if outcome == "refused":
+            raise HTTPException(502, "payout refused, nothing was taken")
+        response.status_code = 200 if outcome == "paid" else 202  # 202: taken, and the bank has not confirmed yet
+        return {"user": body.user, "balance": balance(body.user), "payout": outcome}
 
     @app.get("/payouts/{user}")
     async def payouts(user: str) -> dict:
-        rows = db.execute("SELECT amount FROM payouts WHERE owner = ? ORDER BY id", (user,)).fetchall()
-        return {"user": user, "payouts": [r["amount"] for r in rows]}
+        def amounts(status: str) -> list[int]:
+            return [r["amount"] for r in db.execute("SELECT amount FROM payouts WHERE owner = ? AND status = ? "
+                                                    "ORDER BY id", (user, status))]
+        return {"user": user, "payouts": amounts("paid"), "pending": amounts("pending")}
 
     return app
 

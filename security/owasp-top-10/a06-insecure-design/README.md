@@ -13,7 +13,7 @@ Related in engineering-tutorials: [payment-system](https://github.com/ani2705198
 (retries without double charges), [saga](https://github.com/ani27051982/engineering-tutorials/tree/main/system-design/patterns/saga)
 (compensation when a later step fails).
 
-![The attacker's five abuse cases hit the vulnerable shop's handlers directly; in the fixed shop each one stops at a request type, a conditional UPDATE or a compare-and-set transition backed by database constraints](docs/architecture.png)
+![The attacker's five abuse cases hit the vulnerable shop's handlers directly; in the fixed shop each one stops at a request type, a conditional UPDATE or a compare-and-set transition backed by database constraints, and a payout keeps one reference until the bank answers](docs/architecture.png)
 
 *Rendered from [docs/architecture.yaml](docs/architecture.yaml) by `tools/render_diagrams.py`. The
 threat model behind it, one abuse case per row, is [docs/threat-model.md](docs/threat-model.md).*
@@ -29,6 +29,9 @@ flowchart LR
   F1 --> DB[(CHECK balance >= 0<br/>PK owner, coupon)]
   F2 --> DB
   F3 --> DB
+  F2 -->|held, status pending| P["fixed: pay(ref, user, amount)<br/>refund only if refused"]
+  P -->|same ref until it answers| Bank[Bank]
+  P --> DB
 ```
 
 ## The problem
@@ -74,7 +77,9 @@ Functional (checked by the tests, Python and Java):
 - A coupon can be redeemed once per user; the second order with it returns 409 and leaves no order behind.
 - `POST /wallet/withdraw` accepts `amount > 0`; under any concurrency the total paid out never
   exceeds the balance, and never exceeds 5,000 cents per user per UTC day.
-- A failed payout returns 502 and restores both the balance and the daily allowance.
+- A payout the bank refuses returns 502 and restores both the balance and the daily allowance, once.
+- A payout without an answer (timeout, reset, crash) returns 202 with `"payout": "pending"`; the money stays
+  held and the bank is asked again with the same reference until it says paid or refused.
 - Orders move `created -> paid -> shipped` only; any other transition is 409 and changes nothing.
 
 Non-functional:
@@ -137,10 +142,38 @@ UPDATE wallets
 
 `rowcount` is 1 (reserved) or 0 (refused). The database serialises writers on the row, so ten
 requests produce exactly one success whether they come from one process or fifty. The payout runs
-**after** the reservation; if it throws, a compensating `UPDATE` gives the money and the allowance
-back (`test_failed_payout_puts_the_money_back_on_fixed`, `PayoutFailureTest`).
+**after** the reservation, which leads to the next question: what if it goes wrong?
 
-### 3. A coupon redemption is a row
+### 3. A timeout is not a refusal
+
+If the bank call throws, it is tempting to put the money back. That is only right when the bank said
+no. After a timeout the bank may have paid and only the answer got lost. A version of this shop that
+refunded on every exception paid 5,000 cents four times in a row out of a wallet that still showed
+10,000 at the end, and the refund gave the daily allowance back too, so the limit did not help. So
+there are three answers, not two:
+
+```python
+try:
+    await send_payout(ref, user, amount)     # the bank pays one ref at most once
+except PayoutRefused:                        # a definite no: refund, in one transaction with the status
+    ...  # UPDATE payouts SET status = 'refused' WHERE ref = ? AND status = 'pending' -> rowcount 1? refund
+except Exception as e:                       # a timeout, a reset, a 500: the money stays held
+    log.warning("payout %s of %d is still pending: %r", ref, amount, e)
+else:
+    ...  # UPDATE payouts SET status = 'paid' WHERE ref = ? AND status = 'pending'
+```
+
+`ref` is a UUID stored in the `payouts` row, and that row is written in the same transaction as the
+hold, before the bank hears anything. A process that dies between the two leaves a `pending` row, not
+a hole in the wallet. Every 30 seconds `settle_pending` (Java: `@Scheduled settlePending`) asks the
+bank again about each pending row with the **same** reference, so a payout that did go through is
+confirmed and not repeated. Several instances may do this at once: only the one whose `UPDATE` moves
+the row out of `pending` refunds. It leaves rows younger than 30 s alone (the first call may still be
+running) and rows older than 23 h too: banks forget references (Stripe removes idempotency keys after
+at least 24 hours), and after that the same reference would pay again. Those need a person who looks
+at the bank statement.
+
+### 4. A coupon redemption is a row
 
 ```sql
 CREATE TABLE redemptions (owner TEXT NOT NULL, coupon TEXT NOT NULL, order_id INTEGER NOT NULL,
@@ -151,7 +184,7 @@ The order insert and the redemption insert are one transaction (`BEGIN IMMEDIATE
 `@Transactional` in Java). The second redemption violates the key, the transaction rolls back,
 and the test checks that the orders table still has exactly one row.
 
-### 4. The workflow is a state machine
+### 5. The workflow is a state machine
 
 ```python
 def transition(order_id: int, src: str, dst: str) -> None:
@@ -184,11 +217,11 @@ for i in $(seq 10); do curl -s -XPOST localhost:8606/wallet/withdraw -H 'content
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a06_insecure_design_unit.py` | unit | each of the 5 attacks succeeds on vulnerable/ and is refused by fixed/; the 10-way race in-process (`asyncio.gather`); daily limit and its reset with an injected clock; payout failure compensation; constraints refuse a raw bad write |
+| `tests/unit/test_a06_insecure_design_unit.py` | unit | each of the 5 attacks succeeds on vulnerable/ and is refused by fixed/; the 10-way race in-process (`asyncio.gather`); daily limit and its reset with an injected clock; a refused payout is refunded once, a timed-out one is held and asked again with the same reference, also with three settlers at once, after a crash before the call, and across midnight; constraints refuse a raw bad write |
 | `tests/regression/test_a06_attack_matrix_regression.py` | regression | the outcome table above, status codes and balances, matches `golden/attack_matrix.json` |
 | `tests/integration/test_a06_race_over_http_integration.py` | integration | the race over real HTTP to uvicorn with 10 threads behind a barrier: 10 accepted / 40,000 paid vs 1 / 4,000; ship-unpaid 200 vs 409 |
 | `vulnerable/java/.../ShopExploitTest.java` | JUnit | the same attacks on Spring MVC, including the race over real HTTP on Tomcat threads |
-| `fixed/java/.../ShopDefenceTest.java`, `PayoutFailureTest.java` | JUnit | the same defences with H2: 422/409/429, one payout out of 10 concurrent, rollback, compensation |
+| `fixed/java/.../ShopDefenceTest.java`, `PayoutFailureTest.java` | JUnit | the same defences with H2: 422/409/429, one payout out of 10 concurrent, rollback; the same payout answers, with three settler threads behind a barrier |
 
 ## Failure modes
 
@@ -196,7 +229,10 @@ for i in $(seq 10); do curl -s -XPOST localhost:8606/wallet/withdraw -H 'content
 |---|---|---|
 | Lock in application memory, app scaled to 3 pods | an `asyncio.Lock` or `synchronized` would pass every test here and fail in production | keep the rule in the `WHERE` clause (this lesson) or `SELECT ... FOR UPDATE` |
 | Read-modify-write via ORM (`acct.balance -= x; save()`) | identical to the vulnerable handler: the ORM writes the stale value | `update(...).where(balance >= x)` or optimistic locking with a version column |
-| Compensation forgotten on a later failure | `test_failed_payout_puts_the_money_back_on_fixed` | reserve, act, compensate; or an outbox so the payout is retried, never lost |
+| Compensation forgotten on a later failure | `test_refused_payout_puts_the_money_back_on_fixed` | reserve, act, compensate when the answer is a definite no |
+| Refund after a timeout, though the bank paid | `test_payout_that_times_out_after_the_bank_paid_is_not_refunded_on_fixed` | keep the money held, ask again with the same reference |
+| Process dies between the hold and the bank call | `test_crash_between_hold_and_payout_is_settled_later_on_fixed` | write the `pending` payout in the same transaction as the hold |
+| Bank down for a day, references forgotten | `test_payout_older_than_the_banks_memory_is_left_to_a_person_on_fixed` | stop retrying before the key expires, alert on old `pending` rows |
 | Coupon checked in one request, recorded in another | the vulnerable flow (nothing recorded at all) | the redemption row in the same transaction as the order |
 | Booleans for workflow state | contradictory rows (`is_paid = false, is_shipped = true`) | one status column and compare-and-set transitions |
 | Limits per request but not per day | a stolen session drains 100% in one minute | a per-account velocity limit (`withdrawn` per `limit_day`) |

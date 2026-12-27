@@ -64,7 +64,10 @@ Functional (Python and Java tests):
   the OWASP Logging Vocabulary; CR/LF in any field stays escaped inside that field (one event = one
   line); attacker-controlled strings are cut to 128 characters; no password is ever logged.
 - `authz_fail` carries actor, resource and action; `user_deleted` carries actor and target.
-- `X-Request-ID` is accepted only if it is a UUID, otherwise a new one is generated; it is echoed.
+- `X-Request-ID` is accepted only if it is a UUID, otherwise a new one is generated; it is echoed on every
+  answer, also when the framework refuses the request (400, 404) or the handler crashes (500).
+- A crash emits `sys_crash` with resource, method and the exception's type; its message is not logged as a field,
+  because it can repeat what the caller sent.
 - 10 failures for one user within 60 s emit exactly one `authn_brute_force_suspected`; 15
   failures at 10 s intervals emit none; the next success is `authn_login_successafterfail`.
 - `/metrics` exposes `security_events_total{event}` with every event pre-initialised at 0.
@@ -103,6 +106,24 @@ log.atLevel(level).addKeyValue("event.action", event).addKeyValue("request_id", 
 
 The Java output is a line such as
 `{"@timestamp":"...","log":{"level":"WARN","logger":"security"},"service":{"name":"a09-fixed"},"message":"authn_login_fail","event":{"action":"authn_login_fail"},"request_id":"...","user":"mal\nx",...}`.
+
+**A crash is an event too.** A request that crashes never reaches the line that would have logged the decision, so in
+the first version it left no security event, and its 500 had no request id to search for. That was not only theory:
+JSON can carry half a surrogate pair (`"\ud800"`), which UTF-8 refuses, so in Python a login for a real user with that
+password ended in a 500, while an unknown user got a 401. Such guesses were invisible in the events and told which users
+exist. It is now a wrong password like any other, and whatever still crashes leaves its trace:
+
+```python
+try:
+    response = await call_next(request)
+except Exception as exc:                     # the type only: a message can repeat what the caller sent
+    sec.emit("sys_crash", request.state.request_id, resource=request.url.path, action=request.method,
+             error=type(exc).__name__, source_ip=source(request))
+    raise                                    # the server logs the traceback
+```
+
+Java does it in `RequestIdFilter`, which also sets the header before anything can fail. `sys_crash` is a name from the
+same OWASP vocabulary and has its own counter; the alert rules below do not cover it.
 
 ### 2. A detector in the service and an alert in Prometheus
 
@@ -154,16 +175,18 @@ make run-fixed     # http://127.0.0.1:8609/metrics
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a09_logging_unit.py` | unit | CRLF forges a line on vulnerable and stays in one field on fixed; truncation; passwords logged vs never; probing and deletion silent vs `authz_fail` and `user_deleted`; UUID-only request ids; detector once per burst, not for slow guessing; counters; promtool check and test of the rules |
+| `tests/unit/test_a09_logging_unit.py` | unit | CRLF forges a line on vulnerable and stays in one field on fixed; truncation; passwords logged vs never; probing and deletion silent vs `authz_fail` and `user_deleted`; UUID-only request ids, also on the 500 of a crash; `sys_crash`; detector once per burst, not for slow guessing; counters; promtool check and test of the rules |
 | `tests/regression/test_a09_event_stream_regression.py` | regression | the vulnerable log and the fixed event stream plus counters for one attack script match golden/ |
 | `tests/integration/test_a09_loki_prometheus_integration.py` | integration | Loki 3.7.11: forged line found in the vulnerable stream, `| json` counts 13 failures and 1 burst event in the fixed one; Prometheus 3.17.0 scrapes the service and `BruteForceSuspected` fires with `severity=page` |
 | `vulnerable/java/.../LoggingExploitTest.java` | JUnit | forged line and logged password in the Spring console; refused and successful deletions leave nothing |
+| `fixed/java/.../RequestIdTest.java` | JUnit | over real HTTP: the id on 400, 404, 422 and 500 answers, `sys_crash` for a crash, a login without a field is 422 |
 | `fixed/java/.../LoggingDefenceTest.java` | JUnit | ECS JSON events, CRLF kept in a field, truncation, no passwords, authz and deletion events, request ids, detector with an injected clock |
 
 ## Failure modes
 
 | What breaks in production | How it shows up | Fix |
 |---|---|---|
+| Events written only on the paths that were expected | a crashing request leaves no event and an answer without an id | emit in the middleware or filter, where every request passes, and rethrow |
 | String formatting into a text log | forged lines, broken multi-line parsing in the SIEM | structured logs; encode, do not "strip newlines" by hand |
 | Logging request bodies or auth headers | passwords and tokens in a system many people can read | log fields you chose; scrub at the collector as a second line |
 | Username or IP as a metric label | millions of series, Prometheus out of memory | counts in metrics, identities in log events |

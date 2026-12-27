@@ -20,12 +20,14 @@ columns:
     color: green
     boxes:
       - {id: ftypes, title: "Request types", lines: ["quantity 1..10, amount > 0", "else 422"]}
-      - {id: freserve, title: "One conditional UPDATE", lines: ["WHERE balance >= :amount", "AND day total <= 5000"]}
       - {id: fflow, title: "Compare-and-set", lines: ["created -> paid -> shipped", "else 409"]}
-  - name: Database
+      - {id: freserve, title: "One conditional UPDATE", lines: ["WHERE balance >= :amount", "AND day total <= 5000"]}
+      - {id: fpay, title: "Payout with one reference", lines: ["row says pending until", "the bank answers", "paid, or refused: refund once"]}
+  - name: Database and bank
     color: blue
     boxes:
       - {id: db, title: "SQLite / H2", lines: ["CHECK (balance >= 0)", "PRIMARY KEY (owner, coupon)", "CHECK (total > 0)", "same SQL on PostgreSQL"]}
+      - {id: bank, title: "Bank", lines: ["pays one reference at most once"]}
 arrows:
   - {from: neg, to: vtypes}
   - {from: coupon, to: vflow}
@@ -34,6 +36,8 @@ arrows:
   - {from: ftypes, to: db}
   - {from: freserve, to: db, label: "rowcount 0 or 1"}
   - {from: fflow, to: db}
+  - {from: freserve, to: fpay, label: "money held"}
+  - {from: fpay, to: bank, label: "same ref on retry"}
   - {from: neg, to: ftypes, label: '422'}
   - {from: burst, to: freserve, label: 1 of 10 paid}
   - {from: skip, to: fflow, label: '409'}

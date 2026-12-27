@@ -168,6 +168,7 @@
     "security_events_total{event=\"authn_login_success\"} 0.0",
     "security_events_total{event=\"authn_login_successafterfail\"} 1.0",
     "security_events_total{event=\"authz_fail\"} 2.0",
+    "security_events_total{event=\"sys_crash\"} 0.0",
     "security_events_total{event=\"user_deleted\"} 1.0"
   ]
 }

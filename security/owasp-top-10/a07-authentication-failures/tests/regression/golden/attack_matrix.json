@@ -1,5 +1,13 @@
 {
   "fixed": {
+    "code_guessing_with_the_password": {
+      "retry_after": "86400",
+      "right_code_after_30_guesses": 429,
+      "wrong_code_statuses": {
+        "401": 10,
+        "429": 20
+      }
+    },
     "login_set_cookie": "__Host-sid=<id>; HttpOnly; Path=/; SameSite=lax; Secure",
     "me_with_password_only": 401,
     "register": {
@@ -43,6 +51,13 @@
     }
   },
   "vulnerable": {
+    "code_guessing_with_the_password": {
+      "retry_after": null,
+      "right_code_after_30_guesses": 200,
+      "wrong_code_statuses": {
+        "401": 30
+      }
+    },
     "login_set_cookie": "sid=<id>; Path=/; SameSite=lax",
     "me_with_password_only": 200,
     "register": {

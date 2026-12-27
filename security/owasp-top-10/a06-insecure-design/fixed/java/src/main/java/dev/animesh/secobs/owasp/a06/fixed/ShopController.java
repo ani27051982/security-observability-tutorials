@@ -2,7 +2,6 @@
 // Author: Animesh Kumar Dubey
 package dev.animesh.secobs.owasp.a06.fixed;
 
-import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,15 +51,16 @@ public class ShopController {
         return shop.ship(id);
     }
 
+    /** 202 when the money is taken but the bank has not confirmed the payout yet. */
     @PostMapping("/wallet/withdraw")
-    public Map<String, Object> withdraw(@RequestBody WithdrawRequest r) throws InterruptedException {
-        return Map.of("user", r.user(), "balance", shop.withdraw(r.user(), r.amount()));
+    public ResponseEntity<Shop.Withdrawal> withdraw(@RequestBody WithdrawRequest r) throws InterruptedException {
+        Shop.Withdrawal w = shop.withdraw(r.user(), r.amount());
+        return ResponseEntity.status(w.payout().equals("paid") ? HttpStatus.OK : HttpStatus.ACCEPTED).body(w);
     }
 
     @GetMapping("/payouts/{user}")
     public Map<String, Object> payouts(@PathVariable String user) {
-        List<Long> amounts = shop.payouts(user);
-        return Map.of("user", user, "payouts", amounts);
+        return Map.of("user", user, "payouts", shop.payouts(user, "paid"), "pending", shop.payouts(user, "pending"));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

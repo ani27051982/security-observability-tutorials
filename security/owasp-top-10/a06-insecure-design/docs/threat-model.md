@@ -30,7 +30,8 @@ needed for any row below), a script that sends many requests at once.
 | 3 | Send 10 withdrawals at once | Tampering / Repudiation | 400.00 paid from a 100.00 wallet | one conditional `UPDATE ... WHERE balance >= :amount` | `test_ten_concurrent_withdrawals_*`, JUnit over real HTTP |
 | 4 | Empty a wallet in one go with a stolen session | Elevation | no ceiling | 5,000 cents per day in the same `WHERE` clause | `test_daily_limit_resets_the_next_day_on_fixed` |
 | 5 | Ship an order that was never paid | Tampering | goods leave, 0 paid | `UPDATE orders SET status = 'shipped' WHERE status = 'paid'` | `test_order_is_a_state_machine_on_fixed` |
-| 6 | Make the payout fail after the debit | Denial of service (of the owner's money) | n/a (vulnerable debits after) | reserve, pay, compensate on failure | `test_failed_payout_puts_the_money_back_on_fixed` |
+| 6 | Make the payout fail after the debit | Denial of service (of the owner's money) | n/a (vulnerable debits after) | reserve, pay, refund once when the bank refuses | `test_refused_payout_puts_the_money_back_on_fixed` |
+| 7 | Withdraw while the bank answers too late, get the refund **and** the payout, repeat | Tampering / Repudiation | not tested (the debit comes after the payout, so a lost answer leaves the wallet full) | a timeout is not a refusal: the payout stays `pending`, the money held, and the bank is asked again with the same reference | `test_payout_that_times_out_after_the_bank_paid_is_not_refunded_on_fixed`, `test_three_settlers_at_once_refund_or_pay_only_once_on_fixed` |
 
 ## Questions this review asks of every new endpoint
 
@@ -39,3 +40,4 @@ needed for any row below), a script that sends many requests at once.
 3. Which state must the object be in before this call, and is that a `WHERE` clause or an `if`?
 4. What is the most money (or stock, or messages) one account can move in a day?
 5. If the downstream call fails after we changed our data, what puts it back?
+6. If the downstream call times out, how do we find out what really happened before we put anything back?

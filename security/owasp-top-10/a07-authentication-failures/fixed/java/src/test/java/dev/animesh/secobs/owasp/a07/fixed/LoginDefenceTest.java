@@ -11,7 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -46,7 +48,11 @@ class LoginDefenceTest {
 
     /** Logs in and returns the session the server created (login replaces any session it was given). */
     private MockHttpSession loggedIn() throws Exception {
-        var result = login("alice", ALICE_PW, new MockHttpSession()).andExpect(status().isOk()).andReturn();
+        return loggedIn("alice", ALICE_PW);
+    }
+
+    private MockHttpSession loggedIn(String user, String password) throws Exception {
+        var result = login(user, password, new MockHttpSession()).andExpect(status().isOk()).andReturn();
         return (MockHttpSession) result.getRequest().getSession(false);
     }
 
@@ -56,6 +62,28 @@ class LoginDefenceTest {
 
     private String code(long offsetSeconds) {
         return Totp.at(auth.totpSecret("alice"), clock.now.getEpochSecond() + offsetSeconds);
+    }
+
+    /** n codes that no accepted time step (one either side of now) would match. */
+    private List<String> wrongCodes(int n) {
+        List<String> valid = List.of(code(-30), code(0), code(30));
+        List<String> codes = new ArrayList<>();
+        for (int i = 0; codes.size() < n; i++) {
+            String guess = String.format("%06d", i);
+            if (!valid.contains(guess)) codes.add(guess);
+        }
+        return codes;
+    }
+
+    /** What an attacker who has the password does: five guesses, log in again, five more. */
+    private List<Integer> guessWithNewLogins(int n) throws Exception {
+        List<Integer> statuses = new ArrayList<>();
+        MockHttpSession s = null;
+        for (String guess : wrongCodes(n)) {
+            if (statuses.size() % 5 == 0) s = loggedIn();
+            statuses.add(mfa(s, guess).andReturn().getResponse().getStatus());
+        }
+        return statuses;
     }
 
     private String url(String path) {
@@ -90,21 +118,38 @@ class LoginDefenceTest {
     }
 
     @Test
-    void unknownUserCostsOneHashToo() throws Exception {
-        long known = median("alice"), unknown = median("nobody");
-        assertThat((double) known / unknown).isBetween(0.5, 2.0);
+    void correctLoginsDoNotUseUpTheClientThrottle() throws Exception {
+        for (int i = 0; i < 25; i++) login("alice", ALICE_PW, null).andExpect(status().isOk());
     }
 
-    private long median(String user) throws Exception {
-        long[] t = new long[5];
-        for (int i = 0; i < t.length; i++) {
-            clock.now = clock.now.plus(Duration.ofMinutes(16));          // stay under the lockout
-            long start = System.nanoTime();
-            login(user, "not-the-password", null);
-            t[i] = System.nanoTime() - start;
+    @Test
+    void parallelGuessesDoNotSlipPastTheLockout() throws Exception {
+        Callable<Integer> guess = () -> login("alice", "wrong-password", null).andReturn().getResponse().getStatus();
+        List<Integer> codes = TestSupport.inParallel(Collections.nCopies(15, guess));
+        assertThat(codes).containsOnly(401, 429);
+        assertThat(Collections.frequency(codes, 401)).isEqualTo(5);     // the attempt is counted before the hash, not after
+    }
+
+    @Test
+    void unknownUserCostsOneHashToo() throws Exception {
+        long[] known = new long[7], unknown = new long[7];
+        for (int i = 0; i < 7; i++) {                                    // in turns: JIT warm-up and a busy machine hit both
+            known[i] = timed("alice");
+            unknown[i] = timed("nobody");
         }
+        assertThat((double) median(known) / median(unknown)).isBetween(0.5, 2.0);
+    }
+
+    private long timed(String user) throws Exception {
+        clock.now = clock.now.plus(Duration.ofMinutes(16));              // stay under the lockout
+        long start = System.nanoTime();
+        login(user, "not-the-password", null).andExpect(status().isUnauthorized());
+        return System.nanoTime() - start;
+    }
+
+    private static long median(long[] t) {
         java.util.Arrays.sort(t);
-        return t[2];
+        return t[t.length / 2];
     }
 
     @ParameterizedTest
@@ -160,6 +205,86 @@ class LoginDefenceTest {
             if (++sent == 5) r.andExpect(jsonPath("$.detail").value("too many wrong codes, log in again"));
         }
         assertThat(s.isInvalid()).isTrue();
+    }
+
+    @Test
+    void codeGuessesStopAfterTenHoweverOftenTheAttackerLogsIn() throws Exception {
+        MockHttpSession owner = loggedIn();
+        mfa(owner, code(0)).andExpect(status().isOk());
+        clock.now = clock.now.plusSeconds(60);
+        List<Integer> codes = guessWithNewLogins(30);
+        assertThat(codes.subList(0, 10)).containsOnly(401);
+        assertThat(codes.subList(10, 30)).containsOnly(429);
+        mfa(loggedIn(), code(0)).andExpect(status().isTooManyRequests())   // a hit does not count now
+                .andExpect(header().string("Retry-After", "86400")).andExpect(jsonPath("$.detail").value("too many wrong codes"));
+        mvc.perform(get("/me").session(owner)).andExpect(status().isOk());  // finished MFA before: not affected
+        String bobs = Totp.at(auth.totpSecret("bob"), clock.now.getEpochSecond());
+        mfa(loggedIn("bob", "Password1"), bobs).andExpect(status().isOk()); // counted per user
+    }
+
+    @Test
+    void wrongCodesAreForgottenAfterADayOrARightCode() throws Exception {
+        assertThat(guessWithNewLogins(9)).containsOnly(401);
+        mfa(loggedIn(), code(0)).andExpect(status().isOk());               // the 10th try, right
+        clock.now = clock.now.plusSeconds(60);
+        assertThat(guessWithNewLogins(10)).containsOnly(401);
+        clock.now = clock.now.plusSeconds(60);
+        mfa(loggedIn(), code(0)).andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "86340"));
+        clock.now = clock.now.plusSeconds(86340);
+        mfa(loggedIn(), code(0)).andExpect(status().isOk());
+    }
+
+    @Test
+    void parallelSessionsShareOneCountOfWrongCodes() throws Exception {
+        List<String> guesses = wrongCodes(4);
+        List<Callable<List<Integer>>> browsers = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            MockHttpSession s = loggedIn();
+            browsers.add(() -> {
+                List<Integer> codes = new ArrayList<>();
+                for (String guess : guesses) codes.add(mfa(s, guess).andReturn().getResponse().getStatus());
+                return codes;
+            });
+        }
+        clock.readMillis = 5;
+        List<Integer> codes = TestSupport.inParallel(browsers).stream().flatMap(List::stream).toList();
+        assertThat(codes).hasSize(24).containsOnly(401, 429);
+        assertThat(Collections.frequency(codes, 401)).isEqualTo(10);
+    }
+
+    @Test
+    void parallelGuessesInOneSessionStopAtFiveOverRealHttp() throws Exception {
+        String sid = TestSupport.cookie(TestSupport.send("POST", url("/login"),
+                "{\"username\":\"alice\",\"password\":\"" + ALICE_PW + "\"}", null));
+        List<Callable<String>> guesses = new ArrayList<>();
+        for (String guess : wrongCodes(9)) {
+            guesses.add(() -> {
+                var r = TestSupport.send("POST", url("/mfa"), "{\"code\":\"" + guess + "\"}", sid);
+                return r.statusCode() + " " + r.body();
+            });
+        }
+        clock.readMillis = 5;
+        List<String> answers = TestSupport.inParallel(guesses);
+        assertThat(answers).allMatch(a -> a.startsWith("401"));
+        assertThat(answers).filteredOn(a -> a.contains("wrong code\"")).hasSize(4);
+        assertThat(answers).filteredOn(a -> a.contains("too many wrong codes, log in again")).hasSize(1);
+        assertThat(answers).filteredOn(a -> a.contains("log in first")).hasSize(4);
+    }
+
+    /** A missing field is the caller's mistake: 422 as in Python, not a NullPointerException and a 500. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"/login|{}", "/login|{\"username\":\"alice\"}", "/login|{\"username\":null,\"password\":\"x\"}",
+            "/register|{\"username\":\"carol\"}", "/register|{\"password\":\"plum-tractor-anvil-77\"}", "/mfa|{}", "/mfa|{\"code\":null}"})
+    void missingFieldsAreRefused(String path, String body) throws Exception {
+        var request = post(path).contentType(MediaType.APPLICATION_JSON).content(body);
+        mvc.perform(path.equals("/mfa") ? request.session(loggedIn()) : request)
+                .andExpect(status().is(422)).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.endsWith("required")));
+    }
+
+    @Test
+    void longNamesAreRefusedBeforeTheyAreRemembered() throws Exception {
+        login("x".repeat(128), "wrong", null).andExpect(status().isUnauthorized());
+        login("x".repeat(129), "wrong", null).andExpect(status().is(422));
     }
 
     @Test

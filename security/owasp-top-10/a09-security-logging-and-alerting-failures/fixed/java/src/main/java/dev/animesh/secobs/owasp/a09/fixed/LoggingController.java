@@ -3,15 +3,13 @@
 package dev.animesh.secobs.owasp.a09.fixed;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Pattern;
 import org.slf4j.event.Level;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,7 +24,6 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class LoggingController {
     public record Credentials(String username, String password) {}
-    static final Pattern UUID_RE = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
 
     final Map<String, String> users = new ConcurrentHashMap<>(Map.of(
             "alice", "correct-horse-battery-staple-9", "admin", "dev-only-not-a-secret", "bob", "plum-tractor-anvil-77"));
@@ -36,22 +33,17 @@ public class LoggingController {
         this.events = events;
     }
 
-    /** X-Request-ID if it is a UUID, otherwise a new one; echoed in the response. */
-    static String requestId(HttpServletRequest req, HttpServletResponse res) {
-        String given = req.getHeader("X-Request-ID");
-        String id = given != null && UUID_RE.matcher(given.toLowerCase()).matches() ? given.toLowerCase() : UUID.randomUUID().toString();
-        res.setHeader("X-Request-ID", id);
-        return id;
-    }
-
     @GetMapping("/healthz")
     public Map<String, String> health() {
         return Map.of("status", "ok");
     }
 
     @PostMapping("/login")
-    public Map<String, String> login(@RequestBody Credentials c, HttpServletRequest req, HttpServletResponse res) {
-        String rid = requestId(req, res);
+    public Map<String, String> login(@RequestBody Credentials c, HttpServletRequest req) {
+        String rid = RequestIdFilter.requestId(req);
+        if (c.username() == null || c.password() == null) {                             // decides nothing, so no event
+            throw new ResponseStatusException(HttpStatusCode.valueOf(422), "username and password are required");
+        }
         String expected = users.getOrDefault(c.username(), "");
         boolean ok = MessageDigest.isEqual(c.password().getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8))
                 && users.containsKey(c.username());
@@ -64,9 +56,8 @@ public class LoggingController {
     }
 
     @DeleteMapping("/admin/users/{name}")
-    public Map<String, String> delete(@PathVariable String name, @RequestHeader("X-User") String actor,
-                                      HttpServletRequest req, HttpServletResponse res) {
-        String rid = requestId(req, res);
+    public Map<String, String> delete(@PathVariable String name, @RequestHeader("X-User") String actor, HttpServletRequest req) {
+        String rid = RequestIdFilter.requestId(req);
         if (!"admin".equals(actor)) {
             events.emit(Level.WARN, "authz_fail", rid, Map.of("user", actor, "resource", "/admin/users/" + name,
                     "action", "delete", "source_ip", req.getRemoteAddr()));

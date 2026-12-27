@@ -174,7 +174,7 @@ class ShopDefenceTest {
             for (Future<Integer> f : results) codes.add(f.get());
             assertThat(codes).containsOnly(200, 429).filteredOn(c -> c == 200).hasSize(1);
         }
-        assertThat(shop.payouts("bob")).containsExactly(4_000L);
+        assertThat(shop.payouts("bob", "paid")).containsExactly(4_000L);
         mvc.perform(get("/payouts/bob")).andExpect(jsonPath("$.payouts.length()").value(1));
         assertThat(shop.balance("bob")).isEqualTo(6_000);
     }

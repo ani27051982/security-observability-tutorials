@@ -1,5 +1,6 @@
 // The fixed login flow: generic errors, lockout and throttling, constant work for unknown users,
-// a new session id at every privilege change, a password policy, and an MFA step that is enforced.
+// a new session id at every privilege change, a password policy, and an MFA step that is enforced
+// and limited per user as well as per session.
 // Author: Animesh Kumar Dubey
 package dev.animesh.secobs.owasp.a07.fixed;
 
@@ -46,7 +47,8 @@ public class AuthController {
     }
 
     static final String GENERIC = "invalid username or password";
-    static final int MAX_MFA_ATTEMPTS = 5;
+    static final int MAX_USERNAME = 128;                                // names are kept in LoginThrottle even if they do not exist
+    static final int MAX_MFA_ATTEMPTS = 5;                              // per session; per user: LoginThrottle
     static final Set<String> COMMON = load();
 
     private final Map<String, User> users = new ConcurrentHashMap<>();
@@ -72,6 +74,16 @@ public class AuthController {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static ResponseStatusException unprocessable(String reason) {
+        return new ResponseStatusException(HttpStatusCode.valueOf(422), reason);
+    }
+
+    /** JSON leaves a missing field null. That is the caller's mistake (4xx), not a NullPointerException (500). */
+    private static void check(Credentials c) {
+        if (c.username() == null || c.password() == null) throw unprocessable("username and password are required");
+        if (c.username().length() > MAX_USERNAME) throw unprocessable("username must be at most 128 characters");
     }
 
     static String passwordProblem(String username, String password) {
@@ -103,8 +115,9 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, String> register(@RequestBody Credentials c) {
+        check(c);
         String problem = passwordProblem(c.username(), c.password());
-        if (problem != null) throw new ResponseStatusException(HttpStatusCode.valueOf(422), problem);
+        if (problem != null) throw unprocessable(problem);
         if (users.containsKey(c.username())) throw new ResponseStatusException(HttpStatus.CONFLICT, "username taken");
         add(c.username(), c.password());
         return Map.of("username", c.username());
@@ -112,18 +125,13 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@RequestBody Credentials c, HttpServletRequest request) {
-        var wait = throttle.retryAfter(c.username(), request.getRemoteAddr());
-        if (wait.isPresent()) {
-            return ResponseEntity.status(429).header(HttpHeaders.RETRY_AFTER, String.valueOf(wait.getAsLong()))
-                    .body(Map.of("detail", "too many attempts"));
-        }
+        check(c);
+        var wait = throttle.attempt(c.username(), request.getRemoteAddr());
+        if (wait.isPresent()) return tooMany("too many attempts", wait.getAsLong());
         User u = users.get(c.username());
         boolean ok = passwords.matches(c.password(), u != null ? u.salt : dummySalt, u != null ? u.hash : dummyHash) && u != null;
-        if (!ok) {
-            throttle.failed(c.username(), request.getRemoteAddr());
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, GENERIC);
-        }
-        throttle.succeeded(c.username());
+        if (!ok) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, GENERIC);
+        throttle.succeeded(c.username(), request.getRemoteAddr());      // the password count only: wrong codes stay counted
         HttpSession old = request.getSession(false);
         if (old != null) old.invalidate();                              // whatever session the browser brought is gone
         HttpSession session = request.getSession(true);
@@ -133,31 +141,49 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("user", c.username(), "mfa_required", true));
     }
 
-    @PostMapping("/mfa")
-    public Map<String, Object> mfa(@RequestBody MfaRequest body, HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null || !"mfa_pending".equals(session.getAttribute("stage"))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "log in first");
+    private static ResponseEntity<Map<String, Object>> tooMany(String detail, long seconds) {
+        return ResponseEntity.status(429).header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds)).body(Map.of("detail", detail));
+    }
+
+    /** The user whose password this session has passed, or null when there is no code to ask for. */
+    private static String pendingUser(HttpSession session) {
+        try {
+            return session != null && "mfa_pending".equals(session.getAttribute("stage")) ? (String) session.getAttribute("user") : null;
+        } catch (IllegalStateException e) {                             // another request has just ended this session
+            return null;
         }
-        User u = users.get((String) session.getAttribute("user"));
-        long now = clock.instant().getEpochSecond() / 30;
+    }
+
+    @PostMapping("/mfa")
+    public ResponseEntity<Map<String, Object>> mfa(@RequestBody MfaRequest body, HttpServletRequest request) {
+        if (body.code() == null) throw unprocessable("code is required");
+        HttpSession session = request.getSession(false);
+        String name = pendingUser(session);
+        if (name == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "log in first");
+        User u = users.get(name);
         byte[] given = body.code().getBytes(StandardCharsets.UTF_8);
-        synchronized (u) {
+        synchronized (u) {                                              // check, compare and count in one step per user
+            if (pendingUser(session) == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "log in first");
+            var wait = throttle.codeRetryAfter(name);
+            if (wait.isPresent()) return tooMany("too many wrong codes", wait.getAsLong());   // even for a right guess
+            long now = clock.instant().getEpochSecond() / 30;
             for (long step = now - 1; step <= now + 1; step++) {
                 byte[] expected = Totp.code(u.totpSecret, step, 6).getBytes(StandardCharsets.UTF_8);
                 if (step > u.lastTotpStep && MessageDigest.isEqual(given, expected)) {   // constant time
                     u.lastTotpStep = step;                                               // no replay
+                    throttle.rightCode(name);
                     session.setAttribute("stage", "authenticated");
                     request.changeSessionId();                                           // new id, same attributes
-                    return Map.of("mfa", true);
+                    return ResponseEntity.ok(Map.of("mfa", true));
                 }
             }
-        }
-        int attempts = (Integer) session.getAttribute("mfaAttempts") + 1;
-        session.setAttribute("mfaAttempts", attempts);
-        if (attempts >= MAX_MFA_ATTEMPTS) {
-            session.invalidate();
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "too many wrong codes, log in again");
+            throttle.wrongCode(name);
+            int attempts = (Integer) session.getAttribute("mfaAttempts") + 1;
+            session.setAttribute("mfaAttempts", attempts);
+            if (attempts >= MAX_MFA_ATTEMPTS) {
+                session.invalidate();
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "too many wrong codes, log in again");
+            }
         }
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "wrong code");
     }

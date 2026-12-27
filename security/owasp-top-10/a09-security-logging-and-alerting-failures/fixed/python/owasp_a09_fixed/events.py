@@ -3,7 +3,7 @@
 Author: Animesh Kumar Dubey
 
 Event names follow the OWASP Logging Vocabulary Cheat Sheet (``authn_login_fail``,
-``authn_login_success``, ``authn_login_successafterfail``, ``authz_fail``, ``user_deleted``) plus
+``authn_login_success``, ``authn_login_successafterfail``, ``authz_fail``, ``user_deleted``, ``sys_crash``) plus
 one detector event, ``authn_brute_force_suspected``. Every field an attacker controls goes through
 ``json.dumps`` (so ``\\r`` and ``\\n`` become the two characters ``\\n``), is cut to 128 characters,
 and nothing secret (passwords, tokens) is ever a field.
@@ -23,8 +23,8 @@ from typing import Callable
 from prometheus_client import CollectorRegistry, Counter
 
 EVENTS = ("authn_login_fail", "authn_login_success", "authn_login_successafterfail", "authz_fail",
-          "user_deleted", "authn_brute_force_suspected")
-LEVELS = {"authn_login_fail": "WARN", "authz_fail": "WARN", "authn_brute_force_suspected": "CRITICAL"}
+          "user_deleted", "sys_crash", "authn_brute_force_suspected")
+LEVELS = {"authn_login_fail": "WARN", "authz_fail": "WARN", "sys_crash": "ERROR", "authn_brute_force_suspected": "CRITICAL"}
 MAX_FIELD = 128
 BRUTE_FORCE_THRESHOLD, BRUTE_FORCE_WINDOW = 10, 60.0
 

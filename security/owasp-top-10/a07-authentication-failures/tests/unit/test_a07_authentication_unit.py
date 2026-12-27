@@ -5,8 +5,11 @@ Author: Animesh Kumar Dubey
 
 import ast
 import inspect
+import random
 import statistics
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
@@ -93,6 +96,94 @@ def test_successful_login_resets_the_failure_count_on_fixed(fixed):
     assert login(fixed, "alice", USERS["alice"]).status_code == 200
     for _ in range(4):
         assert login(fixed, "alice", "nope").status_code == 401
+
+
+def test_correct_logins_do_not_use_up_the_client_throttle_on_fixed(fixed):
+    assert {login(fixed, "alice", USERS["alice"]).status_code for _ in range(25)} == {200}
+
+
+def in_parallel(jobs):
+    """Runs the jobs in one thread each, released together, and returns their results."""
+    gate = threading.Barrier(len(jobs))
+    with ThreadPoolExecutor(len(jobs)) as pool:
+        return list(pool.map(lambda job: (gate.wait(), job())[1], jobs))
+
+
+def test_parallel_guesses_do_not_slip_past_the_lockout_on_fixed(fixed):
+    # The hash takes long enough for most of them to pass a check that only counts finished failures.
+    codes = in_parallel([lambda: login(fixed, "alice", "wrong-password").status_code] * 15)
+    assert sorted(codes) == [401] * 5 + [429] * 10
+
+
+def test_made_up_names_do_not_fill_the_memory_on_fixed(fixed, clock):
+    counters = fixed.app.state.failures
+    answers = [login(fixed, f"no-such-user-{i}", "x").status_code for i in range(60)]
+    assert answers == [401] * 20 + [429] * 40
+    assert len(counters["user"]) == 20 and len(counters["client"]) == 1  # a refused attempt leaves nothing behind
+    clock.now += 15 * 60  # every window is over: the next attempt, whoever makes it, clears what has expired
+    other = TestClient(fixed.app, base_url="https://testserver", client=("192.0.2.7", 50000))
+    assert login(other, "alice", USERS["alice"]).status_code == 200
+    assert {name: len(c) for name, c in counters.items()} == {"user": 0, "client": 0, "mfa": 0}
+
+
+def test_a_client_whose_last_attempt_was_taken_back_expires_too_on_fixed(fixed, clock):
+    """A right password takes the client's latest attempt back, so its latest failure can be older than its neighbour's."""
+    ours, other, third = (TestClient(fixed.app, base_url="https://testserver", client=(f"192.0.2.{i}", 1)) for i in (1, 2, 3))
+    login(ours, "eve", "x")
+    clock.now += 50
+    login(other, "mallory", "x")
+    clock.now += 50
+    login(ours, "alice", USERS["alice"])
+    for _ in range(5):
+        login(third, "bob", "x")
+    clock.now += 505  # our failure is out of the client window, the other client's, 50 s younger, is not
+    assert login(ours, "bob", "x").status_code == 429  # refused for the name: nothing is counted for the client
+    assert "192.0.2.1" not in fixed.app.state.failures["client"]
+    clock.now += 50
+    assert login(third, "carol", "x").status_code == 401
+
+
+def test_long_names_are_refused_before_they_are_remembered_on_fixed(fixed):
+    assert login(fixed, "x" * 128, "wrong").status_code == 401
+    assert login(fixed, "x" * 129, "wrong").status_code == 422
+    assert [len(name) for name in fixed.app.state.failures["user"]] == [128]
+
+
+def test_forgetting_expired_failures_changes_no_answer_on_fixed(clock, monkeypatch):
+    """1,500 random logins, compared with counters that never forget anything."""
+    monkeypatch.setattr(fixed_app, "hash_password", lambda password, salt, p: password.encode())
+    app = fixed_app.create_app(users=USERS, clock=clock)
+    clients = {ip: TestClient(app, base_url="https://testserver", client=(ip, 50000)) for ip in ("192.0.2.1", "192.0.2.2")}
+    history, rng, seen = [], random.Random(7), {200: 0, 401: 0, 429: 0}
+
+    def recent(field, value, window):
+        return sum(1 for h in history if h[field] == value and h["at"] > clock.now - window)
+
+    for _ in range(1500):
+        clock.now += rng.choice([0, 1, 5, 30, 60, 240])
+        ip, user, right = rng.choice(list(clients)), rng.choice(["alice", "bob", "eve", "mallory"]), rng.random() < 0.05
+        locked = recent("user", user, 15 * 60) >= 5 or recent("ip", ip, 10 * 60) >= 20
+        ok = right and user in USERS
+        status = login(clients[ip], user, USERS[user] if ok else "wrong").status_code
+        assert status == (429 if locked else 200 if ok else 401)
+        seen[status] += 1
+        if status == 401:
+            history.append({"user": user, "ip": ip, "at": clock.now})
+        elif status == 200:
+            for h in history:
+                h["user"] = None if h["user"] == user else h["user"]  # the name starts again, the client does not
+    assert min(seen.values()) > 10, seen
+
+
+def test_text_that_is_not_valid_unicode_is_a_wrong_password_or_code_on_fixed(clock):
+    """JSON can carry half a surrogate pair, which plain UTF-8 refuses: that used to be a 500."""
+    c = TestClient(fixed_app.create_app(users=USERS, clock=clock, scrypt_p=1), base_url="https://testserver",
+                   raise_server_exceptions=False)
+    json_type = {"content-type": "application/json"}
+    r = c.post("/login", content=r'{"username": "alice", "password": "\ud800"}', headers=json_type)
+    assert r.status_code == 401 and r.json()["detail"] == "invalid username or password"
+    login(c, "alice", USERS["alice"])
+    assert c.post("/mfa", content=r'{"code": "\ud800"}', headers=json_type).json()["detail"] == "wrong code"
 
 
 # --- 2. timing oracle for usernames -------------------------------------------------------
@@ -226,6 +317,89 @@ def test_five_wrong_codes_end_the_session_on_fixed(fixed, clock):
     assert [r.status_code for r in codes] == [401] * 5
     assert codes[-1].json()["detail"] == "too many wrong codes, log in again"
     assert fixed.post("/mfa", json={"code": right}).json()["detail"] == "log in first"
+
+
+def wrong_codes(client, user, clock, n):
+    """n codes that no accepted time step (one either side of now) would match."""
+    secret = client.app.state.accounts[user].totp_secret
+    valid = {vuln_app.totp(secret, clock.now + drift) for drift in (-30, 0, 30)}
+    return [c for c in (f"{i:06d}" for i in range(n + 3)) if c not in valid][:n]
+
+
+def guess_with_new_logins(client, guesses):
+    """What an attacker who has the password does: five guesses, log in again, five more."""
+    answers = []
+    for i, code in enumerate(guesses):
+        if i % 5 == 0:
+            assert login(client, "alice", USERS["alice"]).status_code == 200
+        answers.append(client.post("/mfa", json={"code": code}))
+    return answers
+
+
+def test_code_guesses_stop_after_ten_however_often_the_attacker_logs_in_on_fixed(fixed, clock):
+    owner = TestClient(fixed.app, base_url="https://testserver")
+    login(owner, "alice", USERS["alice"])
+    assert owner.post("/mfa", json={"code": code_for(fixed, "alice", clock)}).status_code == 200
+    clock.now += 60
+    answers = guess_with_new_logins(fixed, wrong_codes(fixed, "alice", clock, 30))
+    assert [r.status_code for r in answers] == [401] * 10 + [429] * 20
+    assert answers[10].headers["Retry-After"] == "86400" and answers[10].json()["detail"] == "too many wrong codes"
+    assert fixed.post("/mfa", json={"code": code_for(fixed, "alice", clock)}).status_code == 429  # a hit does not count now
+    assert owner.get("/me").status_code == 200  # a session that finished MFA before is not affected
+    assert login(fixed, "bob", USERS["bob"]).status_code == 200
+    assert fixed.post("/mfa", json={"code": code_for(fixed, "bob", clock)}).status_code == 200  # counted per user
+
+
+def test_wrong_codes_are_forgotten_after_a_day_or_a_right_code_on_fixed(fixed, clock):
+    assert {r.status_code for r in guess_with_new_logins(fixed, wrong_codes(fixed, "alice", clock, 9))} == {401}
+    assert fixed.post("/mfa", json={"code": code_for(fixed, "alice", clock)}).status_code == 200  # the 10th try, right
+    clock.now += 60
+    guess_with_new_logins(fixed, wrong_codes(fixed, "alice", clock, 10))
+    login(fixed, "alice", USERS["alice"])
+    clock.now += 60
+    waiting = fixed.post("/mfa", json={"code": code_for(fixed, "alice", clock)})
+    assert waiting.status_code == 429 and waiting.headers["Retry-After"] == str(86400 - 60)
+    clock.now += 86400 - 60
+    login(fixed, "alice", USERS["alice"])
+    assert fixed.post("/mfa", json={"code": code_for(fixed, "alice", clock)}).status_code == 200
+
+
+@pytest.fixture
+def slow_totp(monkeypatch):
+    """Stretches the moment between the check and the count, so a race shows on every run."""
+    real = fixed_app.totp
+    monkeypatch.setattr(fixed_app, "totp", lambda *a: (time.sleep(0.005), real(*a))[1])
+
+
+def test_parallel_sessions_share_one_count_of_wrong_codes_on_fixed(fixed, clock, slow_totp):
+    browsers = [TestClient(fixed.app, base_url="https://testserver") for _ in range(6)]
+    for b in browsers:
+        assert login(b, "alice", USERS["alice"]).status_code == 200
+    guesses = wrong_codes(fixed, "alice", clock, 4)
+    results = in_parallel([lambda b=b: [b.post("/mfa", json={"code": c}).status_code for c in guesses] for b in browsers])
+    codes = [code for result in results for code in result]
+    assert sorted(codes) == [401] * 10 + [429] * 14
+
+
+def test_parallel_guesses_in_one_session_stop_at_five_and_one_code_works_once_on_fixed(fixed, clock, slow_totp):
+    def same_session_guess(sid, code):
+        c = TestClient(fixed.app, base_url="https://testserver", cookies={"__Host-sid": sid})
+        return c.post("/mfa", json={"code": code}).json().get("detail", "accepted")
+
+    sid = login(fixed, "alice", USERS["alice"]).cookies["__Host-sid"]
+    details = in_parallel([lambda c=c: same_session_guess(sid, c) for c in wrong_codes(fixed, "alice", clock, 9)])
+    assert sorted(details) == ["log in first"] * 4 + ["too many wrong codes, log in again"] + ["wrong code"] * 4
+
+    right = code_for(fixed, "alice", clock)
+    others = [TestClient(fixed.app, base_url="https://testserver") for _ in range(4)]
+    sids = [login(c, "alice", USERS["alice"]).cookies["__Host-sid"] for c in others]
+    details = in_parallel([lambda s=s: same_session_guess(s, right) for s in sids])
+    assert sorted(details) == ["accepted"] + ["wrong code"] * 3  # one use per code, also at the same instant
+
+
+def test_a_code_that_is_not_ascii_is_a_wrong_code_on_fixed(fixed):
+    login(fixed, "alice", USERS["alice"])
+    assert fixed.post("/mfa", json={"code": "\u0661\u0662\u0663\u0664\u0665\u0666"}).json()["detail"] == "wrong code"
 
 
 def test_idle_session_expires_and_logout_ends_it_on_fixed(fixed, clock):

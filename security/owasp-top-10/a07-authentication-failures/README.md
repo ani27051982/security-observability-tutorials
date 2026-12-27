@@ -48,14 +48,14 @@ billion pairs costs almost nothing. Measured against this lesson's two services:
 | Plant a session id, wait for the victim to log in | attacker's `/me` returns alice (cookie **and** `;jsessionid=` URL in Java) | planted id deleted, attacker gets 401 |
 | Register with `123456` | 201 | 422 `password must be 12 to 128 characters` |
 | Log in with the password, skip TOTP | `/me` returns alice, `"mfa": false` | 401 until a code is verified |
-| Guess TOTP codes | unlimited | 5 wrong codes end the session; a used code cannot be replayed |
+| Guess TOTP codes with a stolen password: 6 logins, 5 wrong codes each | 30 x 401, then the right code gets in | 10 x 401, then 429 `Retry-After: 86400`, also for the right code; a used code cannot be replayed |
 
 The table is recorded in [tests/regression/golden/attack_matrix.json](tests/regression/golden/attack_matrix.json);
 the timing row is from the integration test with the production hashing cost.
 
 ## When to use it and when not to
 
-**Use all five controls** on any password login a person uses. They cost little: two counters,
+**Use all five controls** on any password login a person uses. They cost little: three counters,
 one dummy hash per failed unknown-user login, one cookie attribute set, one state field.
 
 **Not enough on its own** when the attacker controls many addresses (residential proxy networks
@@ -72,6 +72,10 @@ Functional (checked by the tests, Python and Java):
 - Every failed login answers 401 `invalid username or password`, whether or not the user exists.
 - 5 failures for one submitted username lock it for 15 minutes (429, `Retry-After: 900`), for real
   and unknown usernames alike; 20 failures from one client in 10 minutes throttle that client.
+  An attempt counts before its hash, so 15 parallel guesses still get 5 answers.
+- The counters forget a name when its latest failure leaves the window, and a refused attempt adds nothing, so
+  made-up names cannot fill the memory. Usernames longer than 128 characters answer 422 before they are counted.
+- A login, registration or code without a required field answers 422, never 500.
 - An unknown username costs one full password hash (median within 0.5x-2x of a known one).
 - Login creates a new session id and deletes the one the browser brought; MFA rotates it again.
   The cookie is `__Host-sid; Secure; HttpOnly; SameSite=Lax; Path=/` with no `Domain`; Java accepts
@@ -79,6 +83,8 @@ Functional (checked by the tests, Python and Java):
 - New passwords are 12-128 characters, not on the common-password list, and do not contain the username.
 - `/me` requires `stage == authenticated`; TOTP (RFC 6238, test vectors from its appendix B)
   accepts one step of drift, rejects a step already used, and allows 5 wrong codes per session.
+- 10 wrong codes for one user within 24 hours, over all logins and sessions together, answer 429 with
+  `Retry-After` until the oldest is 24 hours old. A right code clears the count; a right password does not.
 
 Non-functional:
 
@@ -92,21 +98,43 @@ Non-functional:
 
 ```python
 # fixed/python/owasp_a07_fixed/app.py
-wait = throttled(body.username, client)               # per submitted username and per client address
+wait = attempt(body.username, client)                 # per submitted username and per client address
 if wait is not None:
     raise HTTPException(429, "too many attempts", headers={"Retry-After": str(wait)})
 user = accounts.get(body.username)
 salt, expected = (user.salt, user.pw_hash) if user else (dummy_salt, dummy_hash)
 ok = hmac.compare_digest(hash_password(body.password, salt, scrypt_p), expected) and user is not None
 if not ok:
-    user_failures[body.username].append(clock()); client_failures[client].append(clock())
-    raise HTTPException(401, GENERIC)
+    raise HTTPException(401, GENERIC)                 # attempt() has already counted it
+succeeded(body.username, client)                      # a right password takes the attempt back
 ```
 
 Counting the *submitted* username (not the account) is what keeps the lockout from becoming an
 enumeration oracle of its own: `nobody` locks after 5 tries exactly like `alice`. The vulnerable
 version returns `404` before hashing, which leaks existence twice: in the message and in 140 ms of
 missing work. Java does the same in `LoginThrottle` (synchronized deques per key, `Clock` injected).
+
+`attempt()` checks and counts in one step under a lock. Checking first and counting after the hash
+looks the same but is not: the hash takes about 150 ms, and guesses that arrive in that time all see
+the old count, so more than 5 of 15 parallel guesses were checked. The price of counting first is
+small: a login that is still being hashed counts as a failure until it succeeds, so a sixth
+simultaneous login for one name is refused even if every password is right.
+
+Counting names that do not exist has a price as well: the attacker chooses the keys. The first version kept every
+name for ever, in Python even those of a client that was already refused, so 60 made-up names left 60 entries and a
+script could fill the memory. Now each name moves to the end when it fails, which keeps the names in the order of
+their latest failure, and every check drops expired ones from the front:
+
+```python
+start = clock() - window
+while failures and next(iter(failures.values()))[-1] <= start:
+    failures.popitem(last=False)      # its latest failure has expired, so it can no longer refuse anybody
+```
+
+Nothing is scanned, and only names that can no longer lock anything are dropped. The tests compare the answers with
+counters that never forget (1,500 random logins in Python, 20,000 in Java). What remains is at most 40 names of
+128 characters per client address: 20 attempts per 10 minutes, each remembered for 15. A fixed maximum of names would
+be simpler, but it opens a hole: a flood of made-up names would push out the count of the account under attack.
 
 ### 2. Session fixation: never promote a session the browser brought
 
@@ -135,16 +163,42 @@ the default); the lesson writes it out so you can see what is being protected.
 
 ```python
 # after the password: stage = "mfa_pending"; /me answers 401
-for step in (-1, 0, 1):
-    counter = int(now // 30) + step
-    if counter > user.last_totp_step and hmac.compare_digest(body.code, totp(user.totp_secret, counter * 30)):
-        user.last_totp_step = counter            # a used code cannot be replayed
-        ...new_session(response, {"user": user.username, "stage": "authenticated"})
+with counting:                                   # one lock: check, compare and count are one step
+    wait = wait_for(mfa_failures, user.username, MAX_MFA_FAILURES_PER_USER, MFA_WINDOW_SECONDS)
+    if wait is not None:                         # before the comparison: a right guess must not work now either
+        raise HTTPException(429, "too many wrong codes", headers={"Retry-After": str(wait)})
+    for step in (-1, 0, 1):
+        counter = int(now // 30) + step
+        if counter > user.last_totp_step and hmac.compare_digest(
+                body.code.encode(...), totp(user.totp_secret, counter * 30).encode()):
+            user.last_totp_step = counter        # a used code cannot be replayed
+            mfa_failures.pop(user.username, None)
+            ...new_session(response, {"user": user.username, "stage": "authenticated"})
+    count(mfa_failures, user.username)           # per user: survives new logins and parallel sessions
+    s["mfa_attempts"] += 1                       # per session: the 5th wrong code ends it
 ```
 
-Six digits are 10^6 codes; with 3 valid at any time and 5 tries per password login, a blind guess
-succeeds with probability 1.5 x 10^-5 per login, and each login costs the attacker a correct
-password. The vulnerable `/mfa` compares with `==` (Java `String.equals`); the fixed versions use
+**A limit per session is not a limit.** Six digits are 10^6 codes and 3 are valid at any time, so one
+blind guess succeeds with probability 3 x 10^-6, and the 5 guesses of one session with 1.5 x 10^-5.
+That looks safe, but the attacker this step exists for already has the password, and every new login
+opens a session with 5 fresh guesses. An even chance takes about 231,000 guesses or 46,000 logins; at
+about 150 ms per login that is two hours on one connection. The count that matters belongs to the user:
+
+- With 10 wrong codes per 24 hours the chance is at most 3 x 10^-5 per day (1 in 33,000). It is not
+  zero: an attacker who keeps going for a year makes 3,650 guesses and gets in with a chance of about 1.1%.
+- A right code clears the count, so each time the owner logs in the attacker has 10 new guesses. A right
+  password must not clear it, because that is what the attacker has.
+- The limit can be turned against the owner. Anyone with the password can use up the 10 guesses and keep
+  the owner from finishing a new login for as long as they repeat it, even with the right code. A
+  shorter window would not end that, and it would give more guesses: 10 per 15 minutes is 960 per
+  day, a 65% chance within a year. Sessions that finished MFA keep working, and nobody without the
+  password can cause the lock.
+- So treat this 429 as an alarm, not only as a limit: 10 wrong codes after a right password mean that the
+  password is known or a phone's clock is wrong. Tell the owner, and let them change the password
+  after an identity check, which should also clear the count: that ends the attack and the lock. The
+  lesson has no such recovery endpoint.
+
+The vulnerable `/mfa` compares with `==` (Java `String.equals`); the fixed versions use
 `hmac.compare_digest` and `MessageDigest.isEqual`. Over a network that difference is nanoseconds
 and not measurable in a test, so the lesson checks it in the source (an AST test in Python) and
 proves the timing leak that *is* measurable: the missing hash for unknown users.
@@ -160,7 +214,7 @@ more predictable (`Summer2025!` is on the list). `bob` predates the policy and s
 
 ```bash
 make test             # Python unit, regression and integration
-make unit             # in-process: stuffing, lockout, timing (p=1), fixation, policy, MFA (~6 s)
+make unit             # in-process: stuffing, lockout, timing (p=1), fixation, policy, MFA (~12 s)
 make integration      # both services under uvicorn with production scrypt; timing over a socket
 make java             # JUnit: MockMvc plus fixation over real HTTP against Tomcat
 make run-vulnerable   # http://127.0.0.1:8607
@@ -170,19 +224,23 @@ make run-vulnerable   # http://127.0.0.1:8607
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a07_authentication_unit.py` | unit | RFC 6238 vectors; stuffing works and enumerates on vulnerable, stops at attempt 21 on fixed; lockout identical for real and unknown users and expires after 15 min; timing ratio >4x vs 0.5x-2x; fixation; cookie attributes; password policy; MFA enforced, drift, replay, 5-attempt limit; idle timeout; `==` vs `compare_digest` in the AST |
-| `tests/regression/test_a07_attack_matrix_regression.py` | regression | status sequences, error messages, normalised `Set-Cookie` and policy results match `golden/attack_matrix.json` |
+| `tests/unit/test_a07_authentication_unit.py` | unit | RFC 6238 vectors; stuffing works and enumerates on vulnerable, stops at attempt 21 on fixed; lockout identical for real and unknown users and expires after 15 min; timing ratio >4x vs 0.5x-2x; fixation; cookie attributes; password policy; MFA enforced, drift, replay, 5 wrong codes per session and 10 per user over new logins and parallel sessions, cleared by a right code or after 24 hours; parallel password guesses stay under the lockout; made-up names are forgotten, and forgetting changes no answer; half a surrogate pair is a wrong password, not a 500; idle timeout; `==` vs `compare_digest` in the AST |
+| `tests/regression/test_a07_attack_matrix_regression.py` | regression | status sequences, error messages, normalised `Set-Cookie`, policy results and code guessing over 6 logins match `golden/attack_matrix.json` |
 | `tests/integration/test_a07_login_over_http_integration.py` | integration | the timing oracle over a socket with production cost (~150 ms vs ~1 ms), fixation with raw `Cookie` headers |
 | `vulnerable/java/.../LoginExploitTest.java` | JUnit | the same attacks on Spring MVC, fixation by cookie and by `;jsessionid=` URL over real HTTP |
-| `fixed/java/.../LoginDefenceTest.java` | JUnit | throttle, lockout, timing, policy, MFA state machine, `changeSessionId`, cookie attributes, URL ids ignored |
+| `fixed/java/.../LoginThrottleTest.java` | JUnit | the counters forget what has expired, and 20,000 random attempts get the same answers as without forgetting |
+| `fixed/java/.../LoginDefenceTest.java` | JUnit | throttle, lockout, both also under parallel guesses, timing, policy, MFA state machine, wrong codes per session and per user, `changeSessionId`, cookie attributes, URL ids ignored, missing fields and long names are 422 |
 
 ## Failure modes
 
 | What breaks in production | How it shows up | Fix |
 |---|---|---|
 | Counters in process memory, 4 replicas behind a load balancer | each replica allows 20 per client: 80 | keep counters in Redis (sliding window, see rate-limiting) or at the gateway |
+| Counters keyed by what the attacker types | made-up names stay in memory until the process dies | drop expired names on every check, bound the length of a name, count nothing for refused attempts |
 | Client address taken from `X-Forwarded-For` without a trusted proxy list | attacker sends a new XFF per request, throttle never fires | trust XFF only from your own proxies (the lesson uses the socket address) |
 | Lockout used as a weapon | an attacker locks every account with 5 bad tries each | short lockouts with `Retry-After`, allow login from known devices, rely on MFA rather than long locks |
+| Wrong codes counted in the session | an attacker with the password logs in again after every 5 guesses; each session looks normal | count per user, clear only on a right code, alert on the 429 |
+| Check the counter, do slow work, then count | parallel guesses all pass the check | count before the work, or an atomic increment (Redis `INCR`) whose result decides |
 | Different code paths for unknown users | 140 ms timing difference, measurable from the internet | dummy hash, same response; also on password reset and registration ("email taken") |
 | Session id kept at login, or URL session ids allowed | fixation tests return 200 | rotate at every privilege change; cookie-only tracking |
 | MFA flag set but not enforced on one endpoint | `/me` with `"mfa": false` | model the session as states and check the state centrally (filter, dependency) |
@@ -197,6 +255,10 @@ make run-vulnerable   # http://127.0.0.1:8607
   them, and they cost the server nothing. Alert on the rate of 429s and lockouts ([A09](../a09-security-logging-and-alerting-failures/)).
 - Breached-password checks against a k-anonymity API send only the first 5 hex characters of the
   SHA-1 of the password; the lesson uses a local list to stay offline.
+- NIST SP 800-63B-4 ([section 3.2.2](https://pages.nist.gov/800-63-4/sp800-63b.html)) caps
+  *consecutive* failures at 100 per authenticator and then requires it to be disabled and bound again.
+  A sliding window alone never reaches that point: it allows 10 wrong codes a day for ever. Add
+  the hard cap once you have an account recovery process.
 - SMS codes are phishable and SIM-swappable; TOTP is phishable too. Passkeys (WebAuthn) are
   origin-bound and are what NIST SP 800-63B-4 calls phishing-resistant.
 - Spring Security and frameworks like it provide most of this (session rotation, cookie-only

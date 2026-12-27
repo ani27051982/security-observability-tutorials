@@ -6,7 +6,8 @@ Every security decision leaves exactly one structured event: failed and successf
 refused admin calls (``authz_fail`` with actor and resource) and admin changes (``user_deleted``
 with actor and target). ``/metrics`` exposes ``security_events_total{event}`` for the alert rules
 in ``alerts/security-alerts.yml``. A request id from ``X-Request-ID`` (if it is a UUID) or a new
-one ties the event to the access log and to traces, and is echoed in the response.
+one ties the event to the access log and to traces, and is echoed in the response. A request that
+crashes before it decided anything leaves ``sys_crash`` and a 500 with the same id.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import uuid
 from typing import Callable
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 
@@ -30,7 +32,8 @@ UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 
 def _hash(password: str) -> bytes:
-    return hashlib.scrypt(password.encode(), salt=SALT, n=2**14, r=8, p=1)
+    # JSON can carry half a surrogate pair ("\\ud800"), which plain UTF-8 refuses: a wrong password, not a crash
+    return hashlib.scrypt(password.encode("utf-8", "surrogatepass"), salt=SALT, n=2**14, r=8, p=1)
 
 
 class Credentials(BaseModel):
@@ -49,9 +52,19 @@ def create_app(log_file: str | None = None, clock: Callable[[], float] = time.ti
     async def request_id(request: Request, call_next):
         given = request.headers.get("x-request-id", "").lower()
         request.state.request_id = given if UUID_RE.match(given) else str(uuid.uuid4())  # never trust free text
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:  # the type only: a message can repeat what the caller sent
+            sec.emit("sys_crash", request.state.request_id, resource=request.url.path, action=request.method,
+                     error=type(exc).__name__, source_ip=source(request))
+            raise  # the server logs the traceback
         response.headers["X-Request-ID"] = request.state.request_id
         return response
+
+    @app.exception_handler(Exception)
+    async def crashed(request: Request, _exc: Exception) -> JSONResponse:
+        """The answer to a crash is written outside the middleware, so it needs the header here."""
+        return JSONResponse({"detail": "internal error"}, 500, {"X-Request-ID": request.state.request_id})
 
     def source(request: Request) -> str:
         return request.client.host if request.client else "unknown"

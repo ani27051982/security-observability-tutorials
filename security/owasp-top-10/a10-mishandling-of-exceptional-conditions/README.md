@@ -186,7 +186,7 @@ make run-vulnerable   # http://127.0.0.1:8610 (A10_AUTH_URL points at the intros
 | What breaks in production | How it shows up | Fix |
 |---|---|---|
 | `catch (Exception e)` around a security check | auth outage = open door | catch narrowly, deny by default, alert on the 503 rate |
-| `dict.get("active", True)`, `Boolean.parseBoolean(null)` defaults | a schema change upstream grants access | compare with the exact expected value |
+| Defaults that allow: `reply.get("active", True)`, Java `reply.getOrDefault("active", true)`, or a negative flag such as `Boolean.parseBoolean(revoked)`, which is `false` for `null` | a schema change upstream drops or renames the field and everyone gets access | allow only on the exact expected value (`Boolean.TRUE.equals(active)`); a missing field denies |
 | No timeout or a long one on a dependency | threads pile up, then the service dies with it | tight timeouts, a circuit breaker, `Retry-After` |
 | Debug error pages in production | stack traces and secrets in responses | generic body + incident id; check it with a test like this one |
 | Cleanup only on the happy path | slow leak, then a total outage triggered by bad input | `with`, `try`-with-resources, `finally` |

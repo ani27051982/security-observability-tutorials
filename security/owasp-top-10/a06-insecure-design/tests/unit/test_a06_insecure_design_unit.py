@@ -5,6 +5,7 @@ Author: Animesh Kumar Dubey
 
 import asyncio
 import datetime as dt
+import time
 
 import httpx
 import pytest
@@ -145,19 +146,144 @@ def test_daily_limit_resets_the_next_day_on_fixed():
     assert balance(c) == 2_000
 
 
-def test_failed_payout_puts_the_money_back_on_fixed():
-    async def bank_down(user, amount):
-        raise ConnectionError("bank unavailable")
+# --- 5. the payout's answer ----------------------------------------------------------------
+class Bank:
+    """Pays each reference at most once, like a real one; ``answers`` script what the shop gets to hear."""
 
-    c = TestClient(fixed_app.create_app(payout=bank_down))
-    r = c.post("/wallet/withdraw", json={"user": "alice", "amount": 1_000})
-    assert r.status_code == 502
-    assert balance(c) == 10_000
-    assert c.post("/wallet/withdraw", json={"user": "alice", "amount": 5_000}).status_code == 502  # limit not used up
-    assert c.get("/payouts/alice").json()["payouts"] == []
+    def __init__(self, *answers):
+        self.answers, self.asked, self.paid = list(answers), [], {}
+
+    async def __call__(self, ref, user, amount):
+        self.asked.append(ref)
+        answer = self.answers.pop(0) if self.answers else "paid"
+        await asyncio.sleep(0.01)  # two callers with the same reference really overlap
+        if answer == "refused":
+            raise fixed_app.PayoutRefused("account closed")
+        if answer == "lost":
+            raise ConnectionError("the request never arrived")
+        self.paid.setdefault(ref, amount)
+        if answer == "timeout":
+            raise TimeoutError("paid, but the answer never came back")
 
 
-# --- 5. workflow steps -------------------------------------------------------------------
+class Shop:
+    """The fixed shop with a scripted bank and a clock that moves only when told."""
+
+    def __init__(self, *answers, start=dt.datetime(2026, 3, 1, 12, tzinfo=dt.timezone.utc), **kw):
+        self.now, self.bank = start, Bank(*answers)
+        self.app = fixed_app.create_app(payout=self.bank, clock=lambda: self.now, **kw)
+        self.client = TestClient(self.app)
+
+    def withdraw(self, amount):
+        return self.client.post("/wallet/withdraw", json={"user": "alice", "amount": amount})
+
+    def later(self, **delta):
+        self.now += dt.timedelta(**delta)
+
+    def settle(self, settlers=1):
+        async def run():
+            await asyncio.gather(*[self.app.state.settle_pending() for _ in range(settlers)])
+        asyncio.run(run())
+
+    def books(self):
+        p = self.client.get("/payouts/alice").json()
+        return {"wallet": balance(self.client), "paid": p["payouts"], "pending": p["pending"]}
+
+
+def test_refused_payout_puts_the_money_back_on_fixed():
+    shop = Shop("refused", "refused")
+    r = shop.withdraw(1_000)
+    assert r.status_code == 502 and r.json()["detail"] == "payout refused, nothing was taken"
+    assert shop.withdraw(5_000).status_code == 502  # the daily limit was not used up either
+    assert shop.books() == {"wallet": 10_000, "paid": [], "pending": []}
+
+
+def test_payout_that_times_out_after_the_bank_paid_is_not_refunded_on_fixed():
+    shop = Shop("timeout")
+    r = shop.withdraw(5_000)
+    assert r.status_code == 202 and r.json() == {"user": "alice", "balance": 5_000, "payout": "pending"}
+    assert shop.withdraw(5_000).status_code == 429  # held money still counts against the limit
+    assert sum(shop.bank.paid.values()) + balance(shop.client) == 10_000  # nothing was paid out twice
+    shop.settle()
+    assert len(shop.bank.asked) == 1  # too early: the first call might still be running
+    shop.later(seconds=30)
+    shop.settle()
+    assert shop.books() == {"wallet": 5_000, "paid": [5_000], "pending": []}
+    assert len(shop.bank.asked) == 2 and len(set(shop.bank.asked)) == 1  # asked again with the same reference
+    assert list(shop.bank.paid.values()) == [5_000]
+
+
+@pytest.mark.parametrize("answer,books", [
+    ("refused", {"wallet": 10_000, "paid": [], "pending": []}),
+    ("paid", {"wallet": 5_000, "paid": [5_000], "pending": []}),
+    ("lost", {"wallet": 5_000, "paid": [], "pending": [5_000]}),
+])
+def test_three_settlers_at_once_refund_or_pay_only_once_on_fixed(answer, books):
+    shop = Shop("lost", answer, answer, answer)
+    assert shop.withdraw(5_000).status_code == 202
+    shop.later(minutes=1)
+    shop.settle(settlers=3)
+    assert len(shop.bank.asked) == 4  # every settler asked before any of them had an answer
+    assert shop.books() == books
+    assert len(shop.bank.paid) == len(books["paid"])
+
+
+def test_crash_between_hold_and_payout_is_settled_later_on_fixed():
+    shop = Shop()
+
+    async def die_before_the_call():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=shop.app), base_url="http://shop") as client:
+            request = asyncio.create_task(client.post("/wallet/withdraw", json={"user": "alice", "amount": 4_000}))
+            while not shop.bank.asked:
+                await asyncio.sleep(0)
+            request.cancel()  # the bank stub has not paid yet
+            with pytest.raises(asyncio.CancelledError):
+                await request
+
+    asyncio.run(die_before_the_call())
+    assert shop.bank.paid == {} and shop.books() == {"wallet": 6_000, "paid": [], "pending": [4_000]}
+    shop.later(minutes=1)
+    shop.settle()
+    assert shop.books() == {"wallet": 6_000, "paid": [4_000], "pending": []}
+
+
+def test_refund_after_midnight_does_not_raise_the_new_days_limit_on_fixed():
+    shop = Shop("lost", "paid", "refused", start=dt.datetime(2026, 3, 1, 23, 59, tzinfo=dt.timezone.utc))
+    assert shop.withdraw(5_000).status_code == 202
+    shop.later(minutes=2)
+    assert shop.withdraw(5_000).status_code == 200  # the next day has its own 5,000
+    shop.settle()
+    assert shop.books() == {"wallet": 5_000, "paid": [5_000], "pending": []}  # yesterday's payout came back
+    assert shop.withdraw(1).status_code == 429  # and today's limit is still used up
+
+
+def test_payout_older_than_the_banks_memory_is_left_to_a_person_on_fixed():
+    shop = Shop("timeout")
+    shop.withdraw(5_000)
+    shop.later(hours=24)
+    shop.settle()
+    assert len(shop.bank.asked) == 1 and shop.books()["pending"] == [5_000]
+
+
+def test_running_app_settles_in_the_background_and_survives_a_bad_round_on_fixed(caplog):
+    shop = Shop("timeout", settle_every=0.01)
+    assert shop.withdraw(5_000).status_code == 202
+    good, shop.now = shop.now + dt.timedelta(minutes=1), None  # None: the clock breaks the first rounds
+
+    def until(done):
+        deadline = time.monotonic() + 5
+        while not done() and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+    with shop.client:  # starts the app's background task, as uvicorn does
+        until(lambda: "settling payouts failed" in caplog.text)
+        shop.now = good
+        until(lambda: not shop.books()["pending"])
+    assert "settling payouts failed" in caplog.text
+    assert shop.books() == {"wallet": 5_000, "paid": [5_000], "pending": []}
+
+
+# --- 6. workflow steps -------------------------------------------------------------------
 def test_unpaid_order_ships_on_vulnerable(vuln):
     o = order(vuln).json()
     assert vuln.post(f"/orders/{o['id']}/ship").json()["status"] == "shipped"

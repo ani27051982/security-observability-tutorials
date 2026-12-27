@@ -120,6 +120,31 @@ def test_request_id_is_echoed_only_when_it_is_a_uuid_on_fixed(fixed):
     assert fixed.get("/healthz").status_code == 200
 
 
+def test_a_crash_has_a_request_id_and_an_event_on_fixed(clock):
+    app = fixed_app.create_app(clock=clock)
+    c = TestClient(app, raise_server_exceptions=False)  # as over the network: the exception stays in the server
+    app.state.users["alice"] = "not bytes"  # a broken record: comparing the hash raises TypeError
+    rid = "6f1c2b9e-1d3a-4c5e-9f00-0123456789ab"
+    r = login(c, "alice", "secret-in-a-crash", **{"X-Request-ID": rid})
+    assert r.status_code == 500 and r.headers["X-Request-ID"] == rid
+    (crash,) = events(c)  # the login decided nothing, so this is the only trace of the attempt
+    assert (crash["event"], crash["level"], crash["request_id"]) == ("sys_crash", "ERROR", rid)
+    assert (crash["resource"], crash["action"], crash["error"]) == ("/login", "POST", "TypeError")
+    assert "secret-in-a-crash" not in app.state.security.buffer.getvalue()
+    assert 'security_events_total{event="sys_crash"} 1.0' in c.get("/metrics").text
+    with pytest.raises(TypeError):  # still raised: the server logs the traceback
+        login(TestClient(app), "alice")
+
+
+def test_a_password_that_is_not_valid_unicode_is_a_failed_login_on_fixed(clock):
+    """JSON can carry half a surrogate pair; hashing it crashed, so such guesses left no event and named real users."""
+    c = TestClient(fixed_app.create_app(clock=clock), raise_server_exceptions=False)
+    for user in ("alice", "nobody"):
+        body = '{"username": "%s", "password": "\\ud800"}' % user
+        assert c.post("/login", content=body, headers={"content-type": "application/json"}).status_code == 401
+    assert [(e["event"], e["user"]) for e in events(c)] == [("authn_login_fail", "alice"), ("authn_login_fail", "nobody")]
+
+
 # --- 4. detection and metrics ---------------------------------------------------------------
 def test_brute_force_raises_one_critical_event_on_fixed(fixed, clock):
     for _ in range(12):

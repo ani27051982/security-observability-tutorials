@@ -114,7 +114,7 @@ class LoggingDefenceTest {
                 .content("{\"username\":\"alice\",\"password\":\"x\"}")).andExpect(header().string("X-Request-ID", rid));
         mvc.perform(post("/login").header("X-Request-ID", "free text").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"alice\",\"password\":\"x\"}")).andExpect(header().string("X-Request-ID",
-                        org.hamcrest.Matchers.matchesPattern(LoggingController.UUID_RE)));
+                        org.hamcrest.Matchers.matchesPattern(RequestIdFilter.UUID_RE)));
         assertThat(events(out, null).getFirst().get("request_id")).isEqualTo(rid);
         mvc.perform(get("/healthz")).andExpect(jsonPath("$.status").value("ok"));
     }

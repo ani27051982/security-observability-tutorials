@@ -19,7 +19,7 @@ columns:
   - name: Session states
     color: blue
     boxes:
-      - {id: pending, title: "mfa_pending", lines: ["/me answers 401", "5 wrong codes end it"]}
+      - {id: pending, title: "mfa_pending", lines: ["/me answers 401", "5 wrong codes end it", "10 per user / 24 h: 429"]}
       - {id: done, title: "authenticated", lines: ["TOTP verified once per step", "15 min idle timeout"]}
   - name: Cookie
     color: teal
