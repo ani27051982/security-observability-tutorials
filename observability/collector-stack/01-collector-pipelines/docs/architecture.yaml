@@ -50,5 +50,14 @@ arrows:
 - from: batch
   to: archive
   label: copy
+- from: mem
+  to: filter
+  label: accepted spans
+- from: filter
+  to: attrs
+  label: spans kept
+- from: attrs
+  to: batch
+  label: cleaned spans
 notes:
 - 'validate: types and references. lint: order, egress scrubbing, literal secrets, TLS, pprof, unused.'

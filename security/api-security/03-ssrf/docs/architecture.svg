@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="560" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="602" viewBox="0 0 1120 602" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="602" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">SSRF: a URL preview that reaches the metadata service</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">allow-list the host, resolve once, refuse non-public addresses, connect to the checked IP</text>
 <rect x="40.0" y="99.0" width="300.0" height="401.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -34,18 +34,30 @@
 <text x="823.0" y="338.1" font-size="13" fill="#4a5565">cdn.lab.test -&gt; 127.0.0.2</text>
 <polyline points="315.0,200.5 375.0,200.5 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
-<rect x="317.0" y="176.5" width="59.3" height="20" fill="white"/>
-<text x="321.0" y="189.7" font-size="12" fill="#4a5565">POST url</text>
 <polyline points="685.0,181.5 745.0,181.5 745.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
-<rect x="687.0" y="157.5" width="39.3" height="20" fill="white"/>
-<text x="691.0" y="170.7" font-size="12" fill="#4a5565">leaks</text>
 <polyline points="685.0,284.5 745.0,284.5 745.0,200.5 805.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,200.5 795.0,205.5 795.0,195.5" fill="#3d4756"/>
-<rect x="687.0" y="260.5" width="65.2" height="20" fill="white"/>
-<text x="691.0" y="273.7" font-size="12" fill="#4a5565">bypassed</text>
 <polyline points="685.0,406.5 745.0,406.5 745.0,322.5 805.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,322.5 795.0,327.5 795.0,317.5" fill="#3d4756"/>
-<rect x="687.0" y="382.5" width="59.1" height="20" fill="white"/>
-<text x="691.0" y="395.7" font-size="12" fill="#4a5565">only this</text>
+<rect x="317.0" y="203.5" width="59.3" height="20" fill="white"/>
+<text x="321.0" y="216.7" font-size="12" fill="#4a5565">POST url</text>
+<rect x="687.0" y="157.5" width="39.3" height="20" fill="white"/>
+<text x="691.0" y="170.7" font-size="12" fill="#4a5565">leaks</text>
+<rect x="687.0" y="287.5" width="65.2" height="20" fill="white"/>
+<text x="691.0" y="300.7" font-size="12" fill="#4a5565">bypassed</text>
+<rect x="687.0" y="409.5" width="59.1" height="20" fill="white"/>
+<text x="691.0" y="422.7" font-size="12" fill="#4a5565">only this</text>
+<text x="40.0" y="550.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="538.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="550.1" font-size="13" fill="#1d2430">Attacker</text>
+<rect x="264.4" y="538.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="298.4" y="550.1" font-size="13" fill="#1d2430">Preview endpoint</text>
+<rect x="436.7" y="538.0" width="26.0" height="16.0" rx="4" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="470.7" y="550.1" font-size="13" fill="#1d2430">Network</text>
+<polyline points="150.0,570.0 190.0,570.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,570.0 180.0,575.0 180.0,565.0" fill="#3d4756"/>
+<text x="200.0" y="574.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="562.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="574.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

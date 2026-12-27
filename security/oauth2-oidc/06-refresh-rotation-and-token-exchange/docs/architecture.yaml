@@ -56,3 +56,5 @@ arrows:
   label: new token
 notes:
 - Keycloak's standard exchange (V2) sets azp to the requester and adds no act claim; the mini STS adds act.
+key:
+  red: the attacker

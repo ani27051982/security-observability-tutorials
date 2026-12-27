@@ -20,7 +20,7 @@ flowchart LR
   S -- ok --> C{iss, aud, exp/nbf ±30 s,<br/>typ = access token}
   C -- no --> R401
   C -- yes --> SC{scope for this endpoint?}
-  SC -- no --> R403[403 insufficient_scope<br/>scope="orders.write"]
+  SC -- no --> R403["403 insufficient_scope<br/>scope=orders.write"]
   SC -- yes --> OK[200 / 201]
 ```
 

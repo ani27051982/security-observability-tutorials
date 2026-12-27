@@ -52,5 +52,12 @@ arrows:
 - from: sdk
   to: col
   label: OTLP/HTTP
+- from: server
+  to: reserve
+  label: child spans
+- from: server
+  to: db
+- from: server
+  to: pay
 notes:
 - Resource and scope cost about 300 bytes once per batch; each span about 141 bytes (golden otlp_sizes.json).

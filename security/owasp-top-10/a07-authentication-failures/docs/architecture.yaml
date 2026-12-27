@@ -32,6 +32,9 @@ arrows:
   - {from: rotate, to: pending}
   - {from: pending, to: done, label: "TOTP"}
   - {from: done, to: cookie}
+  - {from: throttle, to: hash, label: not throttled}
+  - {from: hash, to: rotate, label: password right}
+  - {from: skip, to: pending, label: GET /me}
 notes:
   - "Measured by the tests: stuffing stops at attempt 21 of 25; the planted id answers 401 after the victim logs in."
   - "A password without the TOTP step only reaches mfa_pending: /me answers 401."

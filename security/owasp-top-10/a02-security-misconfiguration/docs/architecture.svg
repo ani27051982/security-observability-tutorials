@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="674" viewBox="0 0 1120 674" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="674" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="716" viewBox="0 0 1120 716" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="716" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A02:2025 Security Misconfiguration: same code, different settings</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">six checks and an OWASP ZAP baseline scan against both apps; ZAP sees the headers, the checks see the rest</text>
 <rect x="40.0" y="99.0" width="300.0" height="469.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -55,16 +55,36 @@
 <text x="823.0" y="452.1" font-size="13" fill="#4a5565">CORS: 403 for evil.example</text>
 <polyline points="435.0,229.0 375.0,229.0 375.0,238.5 315.0,238.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="315.0,238.5 325.0,233.5 325.0,243.5" fill="#3d4756"/>
-<rect x="317.0" y="205.0" width="38.7" height="20" fill="white"/>
-<text x="321.0" y="218.2" font-size="12" fill="#4a5565">HTTP</text>
 <polyline points="685.0,229.0 745.0,229.0 745.0,238.5 805.0,238.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,238.5 795.0,243.5 795.0,233.5" fill="#3d4756"/>
-<rect x="687.0" y="205.0" width="38.7" height="20" fill="white"/>
-<text x="691.0" y="218.2" font-size="12" fill="#4a5565">HTTP</text>
 <polyline points="190.0,334.0 190.0,360.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="190.0,360.0 185.0,350.0 195.0,350.0" fill="#3d4756"/>
 <polyline points="930.0,334.0 930.0,360.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="930.0,360.0 925.0,350.0 935.0,350.0" fill="#3d4756"/>
+<polyline points="435.0,408.0 375.0,408.0 375.0,238.5 315.0,238.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="315.0,238.5 325.0,233.5 325.0,243.5" fill="#3d4756"/>
+<polyline points="685.0,408.0 745.0,408.0 745.0,238.5 805.0,238.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,238.5 795.0,243.5 795.0,233.5" fill="#3d4756"/>
+<rect x="317.0" y="205.0" width="38.7" height="20" fill="white"/>
+<text x="321.0" y="218.2" font-size="12" fill="#4a5565">HTTP</text>
+<rect x="687.0" y="205.0" width="38.7" height="20" fill="white"/>
+<text x="691.0" y="218.2" font-size="12" fill="#4a5565">HTTP</text>
+<rect x="335.1" y="411.0" width="89.9" height="20" fill="white"/>
+<text x="339.1" y="424.2" font-size="12" fill="#4a5565">baseline scan</text>
+<rect x="687.0" y="411.0" width="89.9" height="20" fill="white"/>
+<text x="691.0" y="424.2" font-size="12" fill="#4a5565">baseline scan</text>
 <text x="40.0" y="606.0" font-size="15" fill="#4a5565">- Python and Java answer the same way; the Java checks run against embedded Tomcat on a random port, ZAP against the uvicorn</text>
 <text x="40.0" y="629.0" font-size="15" fill="#4a5565">servers.</text>
+<text x="40.0" y="664.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="652.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="184.0" y="664.1" font-size="13" fill="#1d2430">Vulnerable settings</text>
+<rect x="335.2" y="652.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="369.2" y="664.1" font-size="13" fill="#1d2430">Probes</text>
+<rect x="438.8" y="652.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="472.8" y="664.1" font-size="13" fill="#1d2430">Hardened settings</text>
+<polyline points="150.0,684.0 190.0,684.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,684.0 180.0,689.0 180.0,679.0" fill="#3d4756"/>
+<text x="200.0" y="688.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="676.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="688.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

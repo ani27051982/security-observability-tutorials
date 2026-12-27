@@ -27,5 +27,6 @@ arrows:
   - {from: cdxpy, to: cmp}
   - {from: mvn, to: cmp}
   - {from: syft, to: diff}
+  - {from: direct, to: syft}
 notes:
   - Syft guesses groupIds for jars without pom.properties; Maven lists starters that ship no code.

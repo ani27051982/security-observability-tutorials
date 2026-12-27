@@ -73,5 +73,15 @@ arrows:
   to: fplug
 - from: fplug
   to: fout
+- from: internal
+  to: vres
+- from: internal
+  to: fres
+  label: 'locked acme-*'
+- from: upload
+  to: fplug
+  label: same uploads
+- from: vres
+  to: vout
 notes:
 - The integration test repeats the dependency confusion with the real pip against two local PEP 503 indexes.

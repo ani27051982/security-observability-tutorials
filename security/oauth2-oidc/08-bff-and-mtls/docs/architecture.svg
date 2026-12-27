@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="493" viewBox="0 0 1120 493" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="493" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="535" viewBox="0 0 1120 535" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="535" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Backend-for-frontend: tokens never reach the browser; mTLS between</text>
 <text x="40.0" y="78.3" font-size="24" font-weight="bold" fill="#1d2430">services</text>
 <text x="40.0" y="108.0" font-size="15" fill="#4a5565">the SPA holds one cookie; the BFF holds the tokens and calls the orders service with a client certificate</text>
@@ -29,15 +29,35 @@
 <text x="823.0" y="351.1" font-size="13" fill="#4a5565">SPIFFE allowlist, cnf</text>
 <polyline points="315.0,223.0 435.0,223.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,223.0 425.0,228.0 425.0,218.0" fill="#3d4756"/>
-<rect x="317.0" y="199.0" width="47.0" height="20" fill="white"/>
-<text x="321.0" y="212.2" font-size="12" fill="#4a5565">cookie</text>
 <polyline points="685.0,223.0 745.0,223.0 745.0,213.5 805.0,213.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,213.5 795.0,218.5 795.0,208.5" fill="#3d4756"/>
-<rect x="687.0" y="199.0" width="86.8" height="20" fill="white"/>
-<text x="691.0" y="212.2" font-size="12" fill="#4a5565">code, refresh</text>
 <polyline points="685.0,223.0 745.0,223.0 745.0,326.0 805.0,326.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,326.0 795.0,331.0 795.0,321.0" fill="#3d4756"/>
-<rect x="687.0" y="199.0" width="81.8" height="20" fill="white"/>
-<text x="691.0" y="212.2" font-size="12" fill="#4a5565">mTLS + JWT</text>
+<polyline points="315.0,223.0 375.0,223.0 375.0,335.5 435.0,335.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,335.5 425.0,340.5 425.0,330.5" fill="#3d4756"/>
+<polyline points="560.0,297.0 560.0,271.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,271.0 565.0,281.0 555.0,281.0" fill="#3d4756"/>
+<rect x="317.0" y="199.0" width="47.0" height="20" fill="white"/>
+<text x="321.0" y="212.2" font-size="12" fill="#4a5565">cookie</text>
+<rect x="708.2" y="189.5" width="86.8" height="20" fill="white"/>
+<text x="712.2" y="202.7" font-size="12" fill="#4a5565">code, refresh</text>
+<rect x="713.2" y="329.0" width="81.8" height="20" fill="white"/>
+<text x="717.2" y="342.2" font-size="12" fill="#4a5565">mTLS + JWT</text>
+<rect x="317.0" y="226.0" width="46.0" height="20" fill="white"/>
+<text x="321.0" y="239.2" font-size="12" fill="#4a5565">logout</text>
+<rect x="567.0" y="274.0" width="85.1" height="20" fill="white"/>
+<text x="571.0" y="287.2" font-size="12" fill="#4a5565">ends session</text>
 <text x="40.0" y="447.9" font-size="15" fill="#4a5565">- Certificates come from a CA made at test time (cryptography, keytool); a token bound to another cert gets 401.</text>
+<text x="40.0" y="483.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="471.0" width="26.0" height="16.0" rx="4" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="184.0" y="483.1" font-size="13" fill="#1d2430">Browser</text>
+<rect x="262.7" y="471.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="296.7" y="483.1" font-size="13" fill="#1d2430">BFF (FastAPI, Spring)</text>
+<rect x="457.7" y="471.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="491.7" y="483.1" font-size="13" fill="#1d2430">Services</text>
+<polyline points="150.0,503.0 190.0,503.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,503.0 180.0,508.0 180.0,498.0" fill="#3d4756"/>
+<text x="200.0" y="507.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="495.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="507.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

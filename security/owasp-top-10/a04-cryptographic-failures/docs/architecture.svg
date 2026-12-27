@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="684" viewBox="0 0 1120 684" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="684" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="726" viewBox="0 0 1120 726" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="726" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A04:2025 Cryptographic Failures: right algorithms, wrong choices</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">the attacker never breaks AES; it uses ECB's structure, a key from the source and a predictable generator</text>
 <rect x="40.0" y="99.0" width="300.0" height="502.0" rx="16" fill="#fffbf3" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -58,15 +58,27 @@
 <polygon points="315.0,506.0 325.0,501.0 325.0,511.0" fill="#3d4756"/>
 <polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
-<rect x="687.0" y="167.0" width="42.4" height="20" fill="white"/>
-<text x="691.0" y="180.2" font-size="12" fill="#4a5565">no hit</text>
 <polyline points="685.0,313.0 805.0,313.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,313.0 795.0,318.0 795.0,308.0" fill="#3d4756"/>
-<rect x="687.0" y="289.0" width="30.9" height="20" fill="white"/>
-<text x="691.0" y="302.2" font-size="12" fill="#4a5565">401</text>
 <polyline points="685.0,444.5 745.0,444.5 745.0,446.0 805.0,446.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,446.0 795.0,451.0 795.0,441.0" fill="#3d4756"/>
+<rect x="687.0" y="167.0" width="42.4" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">no hit</text>
+<rect x="687.0" y="289.0" width="30.9" height="20" fill="white"/>
+<text x="691.0" y="302.2" font-size="12" fill="#4a5565">401</text>
 <rect x="687.0" y="420.5" width="30.9" height="20" fill="white"/>
 <text x="691.0" y="433.7" font-size="12" fill="#4a5565">400</text>
 <text x="40.0" y="639.0" font-size="15" fill="#4a5565">- The same attack script runs in-process, against uvicorn and against the Spring Boot jars.</text>
+<text x="40.0" y="674.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="662.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="184.0" y="674.1" font-size="13" fill="#1d2430">Vulnerable choices</text>
+<rect x="332.2" y="662.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="366.2" y="674.1" font-size="13" fill="#1d2430">Attacker</text>
+<rect x="446.6" y="662.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="480.6" y="674.1" font-size="13" fill="#1d2430">Fixed choices</text>
+<polyline points="150.0,694.0 190.0,694.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,694.0 180.0,699.0 180.0,689.0" fill="#3d4756"/>
+<text x="200.0" y="698.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="686.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="698.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

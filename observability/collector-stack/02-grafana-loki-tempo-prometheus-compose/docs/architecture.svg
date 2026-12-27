@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="522" viewBox="0 0 1490 522" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1490" height="522" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="564" viewBox="0 0 1490 564" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1490" height="564" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">One Collector, three stores, one Grafana: the stack in Docker Compose</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">every port on 127.0.0.1; datasources provisioned with links between them</text>
 <rect x="40.0" y="99.0" width="300.0" height="363.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -31,22 +31,36 @@
 <text x="1193.0" y="197.1" font-size="13" fill="#4a5565">no anonymous access</text>
 <polyline points="315.0,191.0 375.0,191.0 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
-<rect x="317.0" y="167.0" width="73.5" height="20" fill="white"/>
-<text x="321.0" y="180.2" font-size="12" fill="#4a5565">OTLP/HTTP</text>
 <polyline points="685.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
-<rect x="687.0" y="157.5" width="67.3" height="20" fill="white"/>
-<text x="691.0" y="170.7" font-size="12" fill="#4a5565">per signal</text>
 <polyline points="685.0,181.5 745.0,181.5 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
 <polyline points="685.0,181.5 745.0,181.5 745.0,387.5 805.0,387.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,387.5 795.0,392.5 795.0,382.5" fill="#3d4756"/>
 <polyline points="1055.0,181.5 1175.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="1175.0,181.5 1165.0,186.5 1165.0,176.5" fill="#3d4756"/>
-<rect x="1057.0" y="157.5" width="81.2" height="20" fill="white"/>
-<text x="1061.0" y="170.7" font-size="12" fill="#4a5565">datasources</text>
 <polyline points="1055.0,284.5 1115.0,284.5 1115.0,181.5 1175.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="1175.0,181.5 1165.0,186.5 1165.0,176.5" fill="#3d4756"/>
 <polyline points="1055.0,387.5 1115.0,387.5 1115.0,181.5 1175.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="1175.0,181.5 1165.0,186.5 1165.0,176.5" fill="#3d4756"/>
+<rect x="317.0" y="194.0" width="73.5" height="20" fill="white"/>
+<text x="321.0" y="207.2" font-size="12" fill="#4a5565">OTLP/HTTP</text>
+<rect x="687.0" y="157.5" width="67.3" height="20" fill="white"/>
+<text x="691.0" y="170.7" font-size="12" fill="#4a5565">per signal</text>
+<rect x="1057.0" y="157.5" width="81.2" height="20" fill="white"/>
+<text x="1061.0" y="170.7" font-size="12" fill="#4a5565">datasources</text>
+<text x="40.0" y="512.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="500.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="184.0" y="512.1" font-size="13" fill="#1d2430">App</text>
+<rect x="235.4" y="500.0" width="26.0" height="16.0" rx="4" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="269.4" y="512.1" font-size="13" fill="#1d2430">Collector</text>
+<rect x="353.2" y="500.0" width="26.0" height="16.0" rx="4" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="387.2" y="512.1" font-size="13" fill="#1d2430">Stores</text>
+<rect x="454.3" y="500.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="488.3" y="512.1" font-size="13" fill="#1d2430">UI</text>
+<polyline points="150.0,532.0 190.0,532.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,532.0 180.0,537.0 180.0,527.0" fill="#3d4756"/>
+<text x="200.0" y="536.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="524.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="536.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

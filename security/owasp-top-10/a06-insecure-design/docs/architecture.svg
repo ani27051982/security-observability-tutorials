@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="689" viewBox="0 0 1490 689" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1490" height="689" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="731" viewBox="0 0 1490 731" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1490" height="731" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A06 Insecure Design, the same shop twice</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">five abuse cases; the fix puts each business rule where it cannot be skipped</text>
 <rect x="40.0" y="99.0" width="300.0" height="507.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -58,8 +58,8 @@
 <text x="1193.0" y="254.1" font-size="13" fill="#4a5565">same SQL on PostgreSQL</text>
 <polyline points="315.0,191.0 375.0,191.0 375.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
-<polyline points="315.0,303.5 375.0,303.5 375.0,449.0 435.0,449.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
-<polygon points="435.0,449.0 425.0,454.0 425.0,444.0" fill="#3d4756"/>
+<polyline points="315.0,319.5 343.0,319.5 343.0,433.0 435.0,433.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,433.0 425.0,438.0 425.0,428.0" fill="#3d4756"/>
 <polyline points="315.0,417.5 375.0,417.5 375.0,305.0 435.0,305.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,305.0 425.0,310.0 425.0,300.0" fill="#3d4756"/>
 <polyline points="315.0,531.5 375.0,531.5 375.0,449.0 435.0,449.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
@@ -68,9 +68,35 @@
 <polygon points="1175.0,210.0 1165.0,215.0 1165.0,205.0" fill="#3d4756"/>
 <polyline points="1055.0,324.0 1115.0,324.0 1115.0,210.0 1175.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="1175.0,210.0 1165.0,215.0 1165.0,205.0" fill="#3d4756"/>
-<rect x="1057.0" y="300.0" width="102.7" height="20" fill="white"/>
-<text x="1061.0" y="313.2" font-size="12" fill="#4a5565">rowcount 0 or 1</text>
 <polyline points="1055.0,457.0 1115.0,457.0 1115.0,210.0 1175.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="1175.0,210.0 1165.0,215.0 1165.0,205.0" fill="#3d4756"/>
+<polyline points="315.0,223.0 375.0,223.0 375.0,233.0 745.0,233.0 745.0,223.0 805.0,223.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,223.0 795.0,228.0 795.0,218.0" fill="#3d4756"/>
+<polyline points="315.0,385.5 375.0,385.5 375.0,377.0 745.0,377.0 745.0,356.0 805.0,356.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,356.0 795.0,361.0 795.0,351.0" fill="#3d4756"/>
+<polyline points="315.0,515.5 375.0,515.5 745.0,515.5 745.0,489.0 805.0,489.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,489.0 795.0,494.0 795.0,484.0" fill="#3d4756"/>
+<rect x="1122.0" y="279.8" width="102.7" height="20" fill="white"/>
+<text x="1126.0" y="293.0" font-size="12" fill="#4a5565">rowcount 0 or 1</text>
+<rect x="317.0" y="199.0" width="30.9" height="20" fill="white"/>
+<text x="321.0" y="212.2" font-size="12" fill="#4a5565">422</text>
+<rect x="715.1" y="332.0" width="79.9" height="20" fill="white"/>
+<text x="719.1" y="345.2" font-size="12" fill="#4a5565">1 of 10 paid</text>
+<rect x="317.0" y="491.5" width="30.9" height="20" fill="white"/>
+<text x="321.0" y="504.7" font-size="12" fill="#4a5565">409</text>
 <text x="40.0" y="644.0" font-size="15" fill="#4a5565">- Measured by tests/regression: the burst pays out 40000 cents on vulnerable/ and 4000 on fixed/.</text>
+<text x="40.0" y="679.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="667.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="679.1" font-size="13" fill="#1d2430">Attacker (one script)</text>
+<rect x="343.2" y="667.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="377.2" y="679.1" font-size="13" fill="#1d2430">Vulnerable shop</text>
+<rect x="507.8" y="667.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="541.8" y="679.1" font-size="13" fill="#1d2430">Fixed shop</text>
+<rect x="636.8" y="667.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="670.8" y="679.1" font-size="13" fill="#1d2430">Database</text>
+<polyline points="150.0,699.0 190.0,699.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,699.0 180.0,704.0 180.0,694.0" fill="#3d4756"/>
+<text x="200.0" y="703.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="691.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="703.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

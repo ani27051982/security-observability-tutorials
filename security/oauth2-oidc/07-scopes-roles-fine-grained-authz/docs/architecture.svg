@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="480" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="522" viewBox="0 0 1120 522" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="522" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Scopes, roles and a Rego policy: three layers of authorization</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">scope = what the app may do, role = who the user is, OPA = this user on this order</text>
 <rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -29,15 +29,29 @@
 <text x="823.0" y="319.1" font-size="13" fill="#4a5565">deny (fail closed)</text>
 <polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
-<rect x="317.0" y="167.0" width="48.0" height="20" fill="white"/>
-<text x="321.0" y="180.2" font-size="12" fill="#4a5565">Bearer</text>
 <polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
-<rect x="687.0" y="167.0" width="38.9" height="20" fill="white"/>
-<text x="691.0" y="180.2" font-size="12" fill="#4a5565">input</text>
 <polyline points="685.0,313.0 745.0,313.0 745.0,303.5 805.0,303.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,303.5 795.0,308.5 795.0,298.5" fill="#3d4756"/>
+<rect x="317.0" y="167.0" width="48.0" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">Bearer</text>
+<rect x="687.0" y="167.0" width="38.9" height="20" fill="white"/>
+<text x="691.0" y="180.2" font-size="12" fill="#4a5565">input</text>
 <rect x="687.0" y="289.0" width="54.8" height="20" fill="white"/>
 <text x="691.0" y="302.2" font-size="12" fill="#4a5565">timeout</text>
 <text x="40.0" y="434.9" font-size="15" fill="#4a5565">- opa test runs 8 Rego tests; the 32-case decision matrix is a golden file; Keycloak + OPA run it end to end.</text>
+<text x="40.0" y="470.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="458.0" width="26.0" height="16.0" rx="4" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="184.0" y="470.1" font-size="13" fill="#1d2430">Users (Keycloak)</text>
+<rect x="318.5" y="458.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="352.5" y="470.1" font-size="13" fill="#1d2430">Orders API (FastAPI, Spring)</text>
+<rect x="558.0" y="458.0" width="26.0" height="16.0" rx="4" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="592.0" y="470.1" font-size="13" fill="#1d2430">OPA 1.23.3</text>
+<rect x="689.6" y="458.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="723.6" y="470.1" font-size="13" fill="#1d2430">OPA cannot be reached, so access is denied</text>
+<polyline points="150.0,490.0 190.0,490.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,490.0 180.0,495.0 180.0,485.0" fill="#3d4756"/>
+<text x="200.0" y="494.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="482.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="494.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

@@ -18,6 +18,7 @@ flowchart LR
   end
   S["SecretStore openbao"] -->|"TokenRequest + login"| R
   E["ExternalSecret orders-db<br/>refresh 10s"] -->|read| K
+  E -->|secretStoreRef| S
   E -->|"write, owner"| X["Secret orders-db"]
   X -->|kubelet, ~1 min| F["/etc/orders files (0440)"]
   X -. "only at pod start" .-> V["env DB_PASSWORD"]

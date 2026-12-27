@@ -35,5 +35,7 @@ arrows:
   - {from: checks, to: fcfg, label: HTTP}
   - {from: vcfg, to: vres}
   - {from: fcfg, to: fres}
+  - {from: zap, to: vcfg, label: baseline scan}
+  - {from: zap, to: fcfg, label: baseline scan}
 notes:
   - "Python and Java answer the same way; the Java checks run against embedded Tomcat on a random port, ZAP against the uvicorn servers."

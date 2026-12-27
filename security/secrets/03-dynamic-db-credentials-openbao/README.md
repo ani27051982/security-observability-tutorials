@@ -16,12 +16,12 @@ sequenceDiagram
   participant B as OpenBao
   participant P as Postgres
   A->>B: read database/creds/orders-app
-  B->>P: CREATE ROLE "v-..." VALID UNTIL now+4s; GRANT SELECT, INSERT
+  B->>P: CREATE ROLE "v-..." VALID UNTIL now+4s, then GRANT SELECT, INSERT
   B-->>A: user, password, lease (4s)
   A->>B: renew lease (at 2/3 TTL), again and again
   B-->>A: granted less than asked (max_ttl 12s reached)
   A->>B: read new creds (at 80% of the last TTL), switch, revoke old lease
-  B->>P: pg_terminate_backend; DROP ROLE old user
+  B->>P: pg_terminate_backend, then DROP ROLE old user
 ```
 
 ## The problem

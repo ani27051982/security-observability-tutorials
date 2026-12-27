@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="518" viewBox="0 0 1120 518" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="518" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="560" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">JWT validation pitfalls</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">four forgeries from public material pass a naive validator; the strict one rejects all</text>
 <rect x="40.0" y="99.0" width="300.0" height="336.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -31,15 +31,27 @@
 <text x="823.0" y="254.1" font-size="13" fill="#4a5565">leeway 30 s, lifetime cap</text>
 <polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
-<rect x="194.0" y="242.0" width="37.5" height="20" fill="white"/>
-<text x="198.0" y="255.2" font-size="12" fill="#4a5565">build</text>
 <polyline points="315.0,332.0 375.0,332.0 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
-<rect x="317.0" y="308.0" width="102.7" height="20" fill="white"/>
-<text x="321.0" y="321.2" font-size="12" fill="#4a5565">200, role admin</text>
-<polyline points="315.0,332.0 350.0,332.0 350.0,210.0 805.0,210.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
-<polygon points="805.0,210.0 795.0,215.0 795.0,205.0" fill="#3d4756"/>
-<rect x="317.0" y="308.0" width="30.9" height="20" fill="white"/>
-<text x="321.0" y="321.2" font-size="12" fill="#4a5565">401</text>
+<polyline points="315.0,300.0 375.0,300.0 745.0,300.0 745.0,242.0 805.0,242.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,242.0 795.0,247.0 795.0,237.0" fill="#3d4756"/>
+<rect x="197.0" y="242.0" width="37.5" height="20" fill="white"/>
+<text x="201.0" y="255.2" font-size="12" fill="#4a5565">build</text>
+<rect x="317.0" y="335.0" width="102.7" height="20" fill="white"/>
+<text x="321.0" y="348.2" font-size="12" fill="#4a5565">200, role admin</text>
+<rect x="317.0" y="276.0" width="30.9" height="20" fill="white"/>
+<text x="321.0" y="289.2" font-size="12" fill="#4a5565">401</text>
 <text x="40.0" y="472.9" font-size="15" fill="#4a5565">- The same matrix runs against the FastAPI and the Spring Boot apps over HTTP.</text>
+<text x="40.0" y="508.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="496.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="508.1" font-size="13" fill="#1d2430">Attacker</text>
+<rect x="264.4" y="496.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="298.4" y="508.1" font-size="13" fill="#1d2430">Naive validator</text>
+<rect x="423.0" y="496.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="457.0" y="508.1" font-size="13" fill="#1d2430">Strict validator</text>
+<polyline points="150.0,528.0 190.0,528.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,528.0 180.0,533.0 180.0,523.0" fill="#3d4756"/>
+<text x="200.0" y="532.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="520.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="532.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="686" viewBox="0 0 1120 686" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="686" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="728" viewBox="0 0 1120 728" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="728" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">One checkout, one trace: spans, kinds, resource, semantic conventions</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">hand-instrumented, exported over OTLP/HTTP to a Collector that writes OTLP/JSON</text>
 <rect x="40.0" y="99.0" width="300.0" height="504.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -33,15 +33,35 @@
 <text x="823.0" y="300.1" font-size="13" fill="#4a5565">otlp receiver -&gt; batch -&gt; file</text>
 <polyline points="315.0,181.5 375.0,181.5 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
-<rect x="317.0" y="157.5" width="53.6" height="20" fill="white"/>
-<text x="321.0" y="170.7" font-size="12" fill="#4a5565">request</text>
 <polyline points="685.0,528.5 745.0,528.5 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
-<rect x="687.0" y="504.5" width="84.5" height="20" fill="white"/>
-<text x="691.0" y="517.7" font-size="12" fill="#4a5565">ended spans</text>
 <polyline points="930.0,220.0 930.0,246.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="930.0,246.0 925.0,236.0 935.0,236.0" fill="#3d4756"/>
-<rect x="934.0" y="223.0" width="73.5" height="20" fill="white"/>
-<text x="938.0" y="236.2" font-size="12" fill="#4a5565">OTLP/HTTP</text>
+<polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
+<polyline points="685.0,223.0 700.0,223.0 700.0,384.0 685.0,384.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="685.0,384.0 695.0,379.0 695.0,389.0" fill="#3d4756"/>
+<polyline points="685.0,223.0 700.0,223.0 700.0,512.5 685.0,512.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="685.0,512.5 695.0,507.5 695.0,517.5" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="53.6" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">request</text>
+<rect x="687.0" y="531.5" width="84.5" height="20" fill="white"/>
+<text x="691.0" y="544.7" font-size="12" fill="#4a5565">ended spans</text>
+<rect x="937.0" y="223.0" width="73.5" height="20" fill="white"/>
+<text x="941.0" y="236.2" font-size="12" fill="#4a5565">OTLP/HTTP</text>
+<rect x="567.0" y="242.0" width="75.4" height="20" fill="white"/>
+<text x="571.0" y="255.2" font-size="12" fill="#4a5565">child spans</text>
 <text x="40.0" y="641.0" font-size="15" fill="#4a5565">- Resource and scope cost about 300 bytes once per batch; each span about 141 bytes (golden otlp_sizes.json).</text>
+<text x="40.0" y="676.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="664.0" width="26.0" height="16.0" rx="4" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="184.0" y="676.1" font-size="13" fill="#1d2430">Client</text>
+<rect x="247.6" y="664.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="281.6" y="676.1" font-size="13" fill="#1d2430">shop (Resource: service.name=shop)</text>
+<rect x="550.8" y="664.0" width="26.0" height="16.0" rx="4" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="584.8" y="676.1" font-size="13" fill="#1d2430">Pipeline</text>
+<polyline points="150.0,696.0 190.0,696.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,696.0 180.0,701.0 180.0,691.0" fill="#3d4756"/>
+<text x="200.0" y="700.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="688.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="700.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

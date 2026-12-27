@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="480" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="522" viewBox="0 0 1120 522" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="522" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">JWE: sign, then encrypt</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">encryption hides the claims; only the inner signature says who wrote them</text>
 <rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -30,19 +30,31 @@
 <text x="823.0" y="216.1" font-size="13" fill="#4a5565">public encryption key</text>
 <polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
-<rect x="194.0" y="242.0" width="54.0" height="20" fill="white"/>
-<text x="198.0" y="255.2" font-size="12" fill="#4a5565">encrypt</text>
 <polyline points="315.0,313.0 375.0,313.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
-<rect x="317.0" y="289.0" width="48.0" height="20" fill="white"/>
-<text x="321.0" y="302.2" font-size="12" fill="#4a5565">Bearer</text>
 <polyline points="560.0,239.0 560.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="560.0,265.0 555.0,255.0 565.0,255.0" fill="#3d4756"/>
-<rect x="564.0" y="242.0" width="61.0" height="20" fill="white"/>
-<text x="568.0" y="255.2" font-size="12" fill="#4a5565">plaintext</text>
 <polyline points="805.0,191.0 685.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="685.0,191.0 695.0,186.0 695.0,196.0" fill="#3d4756"/>
+<rect x="197.0" y="242.0" width="54.0" height="20" fill="white"/>
+<text x="201.0" y="255.2" font-size="12" fill="#4a5565">encrypt</text>
+<rect x="317.0" y="289.0" width="48.0" height="20" fill="white"/>
+<text x="321.0" y="302.2" font-size="12" fill="#4a5565">Bearer</text>
+<rect x="567.0" y="242.0" width="61.0" height="20" fill="white"/>
+<text x="571.0" y="255.2" font-size="12" fill="#4a5565">plaintext</text>
 <rect x="687.0" y="167.0" width="91.1" height="20" fill="white"/>
 <text x="691.0" y="180.2" font-size="12" fill="#4a5565">naive accepts</text>
 <text x="40.0" y="434.9" font-size="15" fill="#4a5565">- The integration test encrypts with joserfc to the Java app's key and to the Python app's key.</text>
+<text x="40.0" y="470.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="458.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="184.0" y="470.1" font-size="13" fill="#1d2430">Issuer</text>
+<rect x="248.9" y="458.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="282.9" y="470.1" font-size="13" fill="#1d2430">Recipient</text>
+<rect x="369.3" y="458.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="403.3" y="470.1" font-size="13" fill="#1d2430">Attacker</text>
+<polyline points="150.0,490.0 190.0,490.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,490.0 180.0,495.0 180.0,485.0" fill="#3d4756"/>
+<text x="200.0" y="494.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="482.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="494.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

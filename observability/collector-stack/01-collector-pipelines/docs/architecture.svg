@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="648" viewBox="0 0 1120 648" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="648" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="690" viewBox="0 0 1120 690" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="690" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A gateway Collector: what validate proves and what it cannot</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">receivers -&gt; processors (in order) -&gt; exporters; a stand-in vendor shows what leaves</text>
 <rect x="40.0" y="99.0" width="300.0" height="466.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -31,15 +31,39 @@
 <text x="823.0" y="300.1" font-size="13" fill="#4a5565">local copy</text>
 <polyline points="315.0,181.5 435.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,181.5 425.0,186.5 425.0,176.5" fill="#3d4756"/>
-<rect x="317.0" y="157.5" width="43.1" height="20" fill="white"/>
-<text x="321.0" y="170.7" font-size="12" fill="#4a5565">spans</text>
 <polyline points="685.0,490.5 745.0,490.5 745.0,181.5 805.0,181.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,181.5 795.0,186.5 795.0,176.5" fill="#3d4756"/>
-<rect x="687.0" y="466.5" width="47.6" height="20" fill="white"/>
-<text x="691.0" y="479.7" font-size="12" fill="#4a5565">egress</text>
 <polyline points="685.0,490.5 745.0,490.5 745.0,284.5 805.0,284.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,284.5 795.0,289.5 795.0,279.5" fill="#3d4756"/>
-<rect x="687.0" y="466.5" width="36.7" height="20" fill="white"/>
-<text x="691.0" y="479.7" font-size="12" fill="#4a5565">copy</text>
+<polyline points="560.0,220.0 560.0,246.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,246.0 555.0,236.0 565.0,236.0" fill="#3d4756"/>
+<polyline points="560.0,323.0 560.0,349.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,349.0 555.0,339.0 565.0,339.0" fill="#3d4756"/>
+<polyline points="560.0,426.0 560.0,452.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,452.0 555.0,442.0 565.0,442.0" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="43.1" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">spans</text>
+<rect x="687.0" y="466.5" width="47.6" height="20" fill="white"/>
+<text x="691.0" y="479.7" font-size="12" fill="#4a5565">egress</text>
+<rect x="687.0" y="493.5" width="36.7" height="20" fill="white"/>
+<text x="691.0" y="506.7" font-size="12" fill="#4a5565">copy</text>
+<rect x="567.0" y="223.0" width="102.2" height="20" fill="white"/>
+<text x="571.0" y="236.2" font-size="12" fill="#4a5565">accepted spans</text>
+<rect x="567.0" y="326.0" width="73.2" height="20" fill="white"/>
+<text x="571.0" y="339.2" font-size="12" fill="#4a5565">spans kept</text>
+<rect x="567.0" y="429.0" width="94.2" height="20" fill="white"/>
+<text x="571.0" y="442.2" font-size="12" fill="#4a5565">cleaned spans</text>
 <text x="40.0" y="603.0" font-size="15" fill="#4a5565">- validate: types and references. lint: order, egress scrubbing, literal secrets, TLS, pprof, unused.</text>
+<text x="40.0" y="638.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="626.0" width="26.0" height="16.0" rx="4" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="184.0" y="638.1" font-size="13" fill="#1d2430">In</text>
+<rect x="222.1" y="626.0" width="26.0" height="16.0" rx="4" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="256.1" y="638.1" font-size="13" fill="#1d2430">Processors, in this order</text>
+<rect x="438.1" y="626.0" width="26.0" height="16.0" rx="4" fill="#f0eafd" stroke="#6b46c1" stroke-width="2.0"/>
+<text x="472.1" y="638.1" font-size="13" fill="#1d2430">Out</text>
+<polyline points="150.0,658.0 190.0,658.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,658.0 180.0,663.0 180.0,653.0" fill="#3d4756"/>
+<text x="200.0" y="662.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="650.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="662.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

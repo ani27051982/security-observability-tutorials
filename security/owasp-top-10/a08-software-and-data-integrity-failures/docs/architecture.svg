@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="790" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="832" viewBox="0 0 1120 832" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="832" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A08 Software and Data Integrity Failures</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">verify who made the bytes before acting on them</text>
 <rect x="40.0" y="99.0" width="300.0" height="608.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -75,4 +75,16 @@
 <polyline points="685.0,623.0 745.0,623.0 745.0,509.5 805.0,509.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,509.5 795.0,514.5 795.0,504.5" fill="#3d4756"/>
 <text x="40.0" y="745.0" font-size="15" fill="#4a5565">- On vulnerable/ the pickle cookie runs code in the uvicorn process (integration test checks the process id).</text>
+<text x="40.0" y="780.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="768.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="780.1" font-size="13" fill="#1d2430">Untrusted input</text>
+<rect x="312.1" y="768.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="346.1" y="780.1" font-size="13" fill="#1d2430">Verification (fixed)</text>
+<rect x="491.1" y="768.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="525.1" y="780.1" font-size="13" fill="#1d2430">Effect</text>
+<polyline points="150.0,800.0 190.0,800.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,800.0 180.0,805.0 180.0,795.0" fill="#3d4756"/>
+<text x="200.0" y="804.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="792.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="804.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

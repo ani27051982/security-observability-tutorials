@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="643" viewBox="0 0 1120 643" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="643" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="685" viewBox="0 0 1120 685" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="685" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Signing images and attesting SLSA provenance with cosign</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">key pair made at test time, local registry:3, no Sigstore services, verify before deploy</text>
 <rect x="40.0" y="99.0" width="300.0" height="461.0" rx="16" fill="#f6faff" stroke="#2f6fb0" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -51,7 +51,19 @@
 <polygon points="805.0,324.0 795.0,329.0 795.0,319.0" fill="#3d4756"/>
 <polyline points="930.0,383.0 930.0,409.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="930.0,409.0 925.0,399.0 935.0,399.0" fill="#3d4756"/>
-<rect x="934.0" y="386.0" width="32.5" height="20" fill="white"/>
-<text x="938.0" y="399.2" font-size="12" fill="#4a5565">fails</text>
+<rect x="937.0" y="386.0" width="32.5" height="20" fill="white"/>
+<text x="941.0" y="399.2" font-size="12" fill="#4a5565">fails</text>
 <text x="40.0" y="598.0" font-size="15" fill="#4a5565">- The tests push a second image under the same tag; verifying the tag fails, verifying the signed digest still passes.</text>
+<text x="40.0" y="633.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="621.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="184.0" y="633.1" font-size="13" fill="#1d2430">CI</text>
+<rect x="222.9" y="621.0" width="26.0" height="16.0" rx="4" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="256.9" y="633.1" font-size="13" fill="#1d2430">registry:3</text>
+<rect x="344.4" y="621.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="378.4" y="633.1" font-size="13" fill="#1d2430">Before deploy</text>
+<polyline points="150.0,653.0 190.0,653.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,653.0 180.0,658.0 180.0,648.0" fill="#3d4756"/>
+<text x="200.0" y="657.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="645.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="657.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

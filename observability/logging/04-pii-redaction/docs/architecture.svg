@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="624" viewBox="0 0 1120 624" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="624" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="666" viewBox="0 0 1120 666" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="666" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Redact in the process, after formatting, before writing</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">7 generated secrets, 8 ways to log them: all 7 leak without redaction, none with it</text>
 <rect x="40.0" y="99.0" width="300.0" height="442.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -36,15 +36,27 @@
 <text x="823.0" y="216.1" font-size="13" fill="#4a5565">order 1234567890123456 kept</text>
 <polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
-<polyline points="315.0,324.0 375.0,324.0 375.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
-<polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
+<polyline points="315.0,292.0 375.0,292.0 375.0,223.0 435.0,223.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,223.0 425.0,228.0 425.0,218.0" fill="#3d4756"/>
 <polyline points="315.0,457.0 375.0,457.0 375.0,322.5 435.0,322.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,322.5 425.0,327.5 425.0,317.5" fill="#3d4756"/>
 <polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
 <polyline points="685.0,322.5 745.0,322.5 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
-<rect x="687.0" y="298.5" width="63.1" height="20" fill="white"/>
-<text x="691.0" y="311.7" font-size="12" fill="#4a5565">JSON line</text>
+<rect x="687.0" y="325.5" width="63.1" height="20" fill="white"/>
+<text x="691.0" y="338.7" font-size="12" fill="#4a5565">JSON line</text>
 <text x="40.0" y="579.0" font-size="15" fill="#4a5565">- Python: a structlog processor after format_exc_info. Java: a Spring Boot structured-logging value processor.</text>
+<text x="40.0" y="614.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="602.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="614.1" font-size="13" fill="#1d2430">Leak paths</text>
+<rect x="281.0" y="602.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="315.0" y="614.1" font-size="13" fill="#1d2430">Last processor</text>
+<rect x="435.4" y="602.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="469.4" y="614.1" font-size="13" fill="#1d2430">Out</text>
+<polyline points="150.0,634.0 190.0,634.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,634.0 180.0,639.0 180.0,629.0" fill="#3d4756"/>
+<text x="200.0" y="638.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="626.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="638.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

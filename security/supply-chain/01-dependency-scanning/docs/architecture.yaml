@@ -28,5 +28,6 @@ arrows:
   - {from: osv, to: norm}
   - {from: pa, to: norm}
   - {from: norm, to: gate}
+  - {from: norm, to: gold, label: compared in tests}
 notes:
   - OWASP Dependency-Check is left out on purpose; the README explains why.

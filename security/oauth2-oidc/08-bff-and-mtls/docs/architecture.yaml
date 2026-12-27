@@ -45,5 +45,11 @@ arrows:
 - from: bff
   to: orders
   label: mTLS + JWT
+- from: spa
+  to: csrf
+  label: logout
+- from: csrf
+  to: bff
+  label: ends session
 notes:
 - Certificates come from a CA made at test time (cryptography, keytool); a token bound to another cert gets 401.

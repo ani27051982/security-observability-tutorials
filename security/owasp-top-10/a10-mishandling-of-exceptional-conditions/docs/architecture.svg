@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="708" viewBox="0 0 1120 708" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="708" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="750" viewBox="0 0 1120 750" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="750" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A10 Mishandling of Exceptional Conditions</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">the error path decides: pass or deny, leak or log, release or hold, commit or roll back</text>
 <rect x="40.0" y="99.0" width="300.0" height="526.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -68,4 +68,16 @@
 <polyline points="685.0,512.5 745.0,512.5 745.0,547.5 805.0,547.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,547.5 795.0,552.5 795.0,542.5" fill="#3d4756"/>
 <text x="40.0" y="663.0" font-size="15" fill="#4a5565">- Measured by the tests: the integration test stops the real introspection process; vulnerable/ answers 200, fixed/ 503.</text>
+<text x="40.0" y="698.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="686.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="698.1" font-size="13" fill="#1d2430">What goes wrong</text>
+<rect x="323.5" y="686.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="357.5" y="698.1" font-size="13" fill="#1d2430">Vulnerable</text>
+<rect x="452.8" y="686.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="486.8" y="698.1" font-size="13" fill="#1d2430">Fixed</text>
+<polyline points="150.0,718.0 190.0,718.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,718.0 180.0,723.0 180.0,713.0" fill="#3d4756"/>
+<text x="200.0" y="722.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="710.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="722.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

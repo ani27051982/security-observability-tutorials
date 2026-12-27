@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="709" viewBox="0 0 1490 709" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1490" height="709" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="751" viewBox="0 0 1490 751" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1490" height="751" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">A07 Authentication Failures, one login flow, five controls</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">every control sits before the session gets authority</text>
 <rect x="40.0" y="99.0" width="300.0" height="504.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -50,8 +50,8 @@
 <text x="1193.0" y="197.1" font-size="13" fill="#4a5565">Secure, HttpOnly</text>
 <text x="1193.0" y="216.1" font-size="13" fill="#4a5565">SameSite=Lax, Path=/</text>
 <text x="1193.0" y="235.1" font-size="13" fill="#4a5565">no Domain</text>
-<polyline points="315.0,191.0 375.0,191.0 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
-<polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
+<polyline points="315.0,175.0 375.0,175.0 375.0,168.5 435.0,168.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,168.5 425.0,173.5 425.0,163.5" fill="#3d4756"/>
 <polyline points="315.0,313.0 375.0,313.0 375.0,332.0 435.0,332.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,332.0 425.0,337.0 425.0,327.0" fill="#3d4756"/>
 <polyline points="315.0,425.5 375.0,425.5 375.0,454.0 435.0,454.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
@@ -60,10 +60,36 @@
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
 <polyline points="930.0,239.0 930.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="930.0,265.0 925.0,255.0 935.0,255.0" fill="#3d4756"/>
-<rect x="934.0" y="242.0" width="39.3" height="20" fill="white"/>
-<text x="938.0" y="255.2" font-size="12" fill="#4a5565">TOTP</text>
 <polyline points="1055.0,313.0 1115.0,313.0 1115.0,200.5 1175.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="1175.0,200.5 1165.0,205.5 1165.0,195.5" fill="#3d4756"/>
+<polyline points="560.0,258.0 560.0,284.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,284.0 555.0,274.0 565.0,274.0" fill="#3d4756"/>
+<polyline points="560.0,380.0 560.0,406.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="560.0,406.0 555.0,396.0 565.0,396.0" fill="#3d4756"/>
+<polyline points="315.0,512.5 375.0,512.5 745.0,512.5 745.0,223.0 805.0,223.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="805.0,223.0 795.0,228.0 795.0,218.0" fill="#3d4756"/>
+<rect x="937.0" y="242.0" width="39.3" height="20" fill="white"/>
+<text x="941.0" y="255.2" font-size="12" fill="#4a5565">TOTP</text>
+<rect x="567.0" y="261.0" width="83.5" height="20" fill="white"/>
+<text x="571.0" y="274.2" font-size="12" fill="#4a5565">not throttled</text>
+<rect x="567.0" y="383.0" width="97.0" height="20" fill="white"/>
+<text x="571.0" y="396.2" font-size="12" fill="#4a5565">password right</text>
+<rect x="317.0" y="488.5" width="59.1" height="20" fill="white"/>
+<text x="321.0" y="501.7" font-size="12" fill="#4a5565">GET /me</text>
 <text x="40.0" y="641.0" font-size="15" fill="#4a5565">- Measured by the tests: stuffing stops at attempt 21 of 25; the planted id answers 401 after the victim logs in.</text>
 <text x="40.0" y="664.0" font-size="15" fill="#4a5565">- A password without the TOTP step only reaches mfa_pending: /me answers 401.</text>
+<text x="40.0" y="699.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="687.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="699.1" font-size="13" fill="#1d2430">Attacker</text>
+<rect x="264.4" y="687.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="298.4" y="699.1" font-size="13" fill="#1d2430">Login (fixed)</text>
+<rect x="405.4" y="687.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="439.4" y="699.1" font-size="13" fill="#1d2430">Session states</text>
+<rect x="558.8" y="687.0" width="26.0" height="16.0" rx="4" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="592.8" y="699.1" font-size="13" fill="#1d2430">Cookie</text>
+<polyline points="150.0,719.0 190.0,719.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,719.0 180.0,724.0 180.0,714.0" fill="#3d4756"/>
+<text x="200.0" y="723.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="711.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="723.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

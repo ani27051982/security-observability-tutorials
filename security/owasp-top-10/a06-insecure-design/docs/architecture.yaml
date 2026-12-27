@@ -34,5 +34,8 @@ arrows:
   - {from: ftypes, to: db}
   - {from: freserve, to: db, label: "rowcount 0 or 1"}
   - {from: fflow, to: db}
+  - {from: neg, to: ftypes, label: '422'}
+  - {from: burst, to: freserve, label: 1 of 10 paid}
+  - {from: skip, to: fflow, label: '409'}
 notes:
   - "Measured by tests/regression: the burst pays out 40000 cents on vulnerable/ and 4000 on fixed/."

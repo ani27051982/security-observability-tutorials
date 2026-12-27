@@ -49,3 +49,5 @@ arrows:
   label: timeout
 notes:
 - opa test runs 8 Rego tests; the 32-case decision matrix is a golden file; Keycloak + OPA run it end to end.
+key:
+  red: OPA cannot be reached, so access is denied

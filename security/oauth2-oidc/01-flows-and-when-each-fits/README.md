@@ -16,7 +16,7 @@ flowchart LR
   Q1 -- yes --> Q2{Browser on this device?}
   Q2 -- no --> DC[device authorization grant<br/>RFC 8628]
   Q2 -- yes --> AC[authorization code + PKCE<br/>public or confidential]
-  L[implicit / password] -. removed in OAuth 2.1 .-> AC
+  L[implicit / password] -.->|"removed in OAuth 2.1"| AC
 ```
 
 ## The problem

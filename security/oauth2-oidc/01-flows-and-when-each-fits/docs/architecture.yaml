@@ -92,3 +92,5 @@ arrows:
   label: leaks
 notes:
 - tests/integration runs every arrow against Keycloak; tests/unit and the golden file hold the decision table.
+key:
+  red: refused by Keycloak

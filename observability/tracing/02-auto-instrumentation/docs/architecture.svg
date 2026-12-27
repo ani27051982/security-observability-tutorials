@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="577" viewBox="0 0 1120 577" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="577" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="619" viewBox="0 0 1120 619" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="619" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Auto-instrumentation: the agent adds the spans, the Collector removes the</text>
 <text x="40.0" y="78.3" font-size="24" font-weight="bold" fill="#1d2430">secrets</text>
 <text x="40.0" y="108.0" font-size="15" fill="#4a5565">opentelemetry-instrument (Python) and opentelemetry-javaagent 2.34.0 (Java), no tracing code in the app</text>
@@ -34,23 +34,41 @@
 <text x="823.0" y="351.1" font-size="13" fill="#4a5565">what a backend would store</text>
 <polyline points="190.0,252.0 190.0,278.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="190.0,278.0 185.0,268.0 195.0,268.0" fill="#3d4756"/>
-<rect x="194.0" y="255.0" width="34.9" height="20" fill="white"/>
-<text x="198.0" y="268.2" font-size="12" fill="#4a5565">calls</text>
 <polyline points="190.0,355.0 190.0,381.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="190.0,381.0 185.0,371.0 195.0,371.0" fill="#3d4756"/>
-<rect x="194.0" y="358.0" width="78.3" height="20" fill="white"/>
-<text x="198.0" y="371.2" font-size="12" fill="#4a5565">traceparent</text>
 <polyline points="315.0,419.5 375.0,419.5 375.0,327.5 435.0,327.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,327.5 425.0,332.5 425.0,322.5" fill="#3d4756"/>
-<rect x="317.0" y="395.5" width="38.7" height="20" fill="white"/>
-<text x="321.0" y="408.7" font-size="12" fill="#4a5565">OTLP</text>
 <polyline points="685.0,327.5 745.0,327.5 745.0,223.0 805.0,223.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,223.0 795.0,228.0 795.0,218.0" fill="#3d4756"/>
-<rect x="687.0" y="303.5" width="73.5" height="20" fill="white"/>
-<text x="691.0" y="316.7" font-size="12" fill="#4a5565">OTLP/HTTP</text>
 <polyline points="930.0,271.0 930.0,297.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="930.0,297.0 925.0,287.0 935.0,287.0" fill="#3d4756"/>
-<rect x="934.0" y="274.0" width="79.2" height="20" fill="white"/>
-<text x="938.0" y="287.2" font-size="12" fill="#4a5565">clean spans</text>
+<polyline points="315.0,213.5 435.0,213.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,213.5 425.0,218.5 425.0,208.5" fill="#3d4756"/>
+<polyline points="315.0,419.5 375.0,419.5 375.0,213.5 435.0,213.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="435.0,213.5 425.0,218.5 425.0,208.5" fill="#3d4756"/>
+<rect x="197.0" y="255.0" width="34.9" height="20" fill="white"/>
+<text x="201.0" y="268.2" font-size="12" fill="#4a5565">calls</text>
+<rect x="197.0" y="358.0" width="78.3" height="20" fill="white"/>
+<text x="201.0" y="371.2" font-size="12" fill="#4a5565">traceparent</text>
+<rect x="317.0" y="395.5" width="38.7" height="20" fill="white"/>
+<text x="321.0" y="408.7" font-size="12" fill="#4a5565">OTLP</text>
+<rect x="687.0" y="330.5" width="73.5" height="20" fill="white"/>
+<text x="691.0" y="343.7" font-size="12" fill="#4a5565">OTLP/HTTP</text>
+<rect x="937.0" y="274.0" width="79.2" height="20" fill="white"/>
+<text x="941.0" y="287.2" font-size="12" fill="#4a5565">clean spans</text>
+<rect x="317.0" y="189.5" width="104.2" height="20" fill="white"/>
+<text x="321.0" y="202.7" font-size="12" fill="#4a5565">http send spans</text>
 <text x="40.0" y="532.0" font-size="15" fill="#4a5565">- Tuned: OTEL_SEMCONV_STABILITY_OPT_IN=http, OTEL_PYTHON_ASGI_EXCLUDE_SPANS=receive,send, SANITIZE_FIELDS.</text>
+<text x="40.0" y="567.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="555.0" width="26.0" height="16.0" rx="4" fill="#e8f1fb" stroke="#2f6fb0" stroke-width="2.0"/>
+<text x="184.0" y="567.1" font-size="13" fill="#1d2430">Process under the agent</text>
+<rect x="368.6" y="555.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="402.6" y="567.1" font-size="13" fill="#1d2430">What the agent captures</text>
+<rect x="590.5" y="555.0" width="26.0" height="16.0" rx="4" fill="#e3f5f5" stroke="#127a7a" stroke-width="2.0"/>
+<text x="624.5" y="567.1" font-size="13" fill="#1d2430">Collector</text>
+<polyline points="150.0,587.0 190.0,587.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,587.0 180.0,592.0 180.0,582.0" fill="#3d4756"/>
+<text x="200.0" y="591.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="579.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="591.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

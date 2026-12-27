@@ -20,5 +20,6 @@ arrows:
   - {from: cookie, to: store, label: lookup}
   - {from: bearer, to: verify, label: signature}
   - {from: bearer, to: limits, label: grows with claims}
+  - {from: verify, to: store, label: OIDC login}
 notes:
   - The decision table in decision.py is the README's table; tests check every row.

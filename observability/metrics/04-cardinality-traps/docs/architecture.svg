@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="457" viewBox="0 0 1120 457" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="1120" height="457" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="499" viewBox="0 0 1120 499" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="1120" height="499" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Every label combination is a series</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">5,000 requests from 2,000 users: 40,000 series (about 156 MiB in Prometheus) naive, 168 fixed</text>
 <rect x="40.0" y="99.0" width="300.0" height="298.0" rx="16" fill="#fff7f7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -30,14 +30,26 @@
 <text x="823.0" y="216.1" font-size="13" fill="#4a5565">up = 1 under the same limit</text>
 <polyline points="190.0,239.0 190.0,265.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="190.0,265.0 185.0,255.0 195.0,255.0" fill="#3d4756"/>
-<rect x="194.0" y="242.0" width="55.8" height="20" fill="white"/>
-<text x="198.0" y="255.2" font-size="12" fill="#4a5565">scraped</text>
 <polyline points="315.0,191.0 435.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,191.0 425.0,196.0 425.0,186.0" fill="#3d4756"/>
-<rect x="317.0" y="167.0" width="22.7" height="20" fill="white"/>
-<text x="321.0" y="180.2" font-size="12" fill="#4a5565">fix</text>
 <polyline points="685.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
 <polyline points="685.0,313.0 745.0,313.0 745.0,191.0 805.0,191.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="805.0,191.0 795.0,196.0 795.0,186.0" fill="#3d4756"/>
+<rect x="197.0" y="242.0" width="55.8" height="20" fill="white"/>
+<text x="201.0" y="255.2" font-size="12" fill="#4a5565">scraped</text>
+<rect x="317.0" y="167.0" width="22.7" height="20" fill="white"/>
+<text x="321.0" y="180.2" font-size="12" fill="#4a5565">fix</text>
+<text x="40.0" y="447.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="435.0" width="26.0" height="16.0" rx="4" fill="#fdeaea" stroke="#c0392b" stroke-width="2.0"/>
+<text x="184.0" y="447.1" font-size="13" fill="#1d2430">Naive labels</text>
+<rect x="289.3" y="435.0" width="26.0" height="16.0" rx="4" fill="#e7f6ee" stroke="#2e8b57" stroke-width="2.0"/>
+<text x="323.3" y="447.1" font-size="13" fill="#1d2430">Fixes</text>
+<rect x="381.5" y="435.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="415.5" y="447.1" font-size="13" fill="#1d2430">Result</text>
+<polyline points="150.0,467.0 190.0,467.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,467.0 180.0,472.0 180.0,462.0" fill="#3d4756"/>
+<text x="200.0" y="471.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="459.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="471.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="514" viewBox="0 0 900 514" font-family="DejaVu Sans, Verdana, sans-serif">
-<rect width="900" height="514" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="556" viewBox="0 0 900 556" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="900" height="556" fill="white"/>
 <text x="40.0" y="46.3" font-size="24" font-weight="bold" fill="#1d2430">Security headers and CORS</text>
 <text x="40.0" y="76.0" font-size="15" fill="#4a5565">a reflected origin plus credentials lets any page read the victim's account</text>
 <rect x="40.0" y="99.0" width="300.0" height="355.0" rx="16" fill="#fafbfc" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
@@ -25,14 +25,24 @@
 <text x="453.0" y="395.1" font-size="13" fill="#4a5565">no-store</text>
 <polyline points="315.0,181.5 375.0,181.5 375.0,200.5 435.0,200.5" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,200.5 425.0,205.5 425.0,195.5" fill="#3d4756"/>
-<rect x="317.0" y="157.5" width="95.7" height="20" fill="white"/>
-<text x="321.0" y="170.7" font-size="12" fill="#4a5565">reads the data</text>
 <polyline points="315.0,181.5 375.0,181.5 375.0,351.0 435.0,351.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,351.0 425.0,356.0 425.0,346.0" fill="#3d4756"/>
-<rect x="317.0" y="157.5" width="97.9" height="20" fill="white"/>
-<text x="321.0" y="170.7" font-size="12" fill="#4a5565">browser blocks</text>
 <polyline points="315.0,284.5 375.0,284.5 375.0,351.0 435.0,351.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
 <polygon points="435.0,351.0 425.0,356.0 425.0,346.0" fill="#3d4756"/>
+<rect x="317.0" y="157.5" width="95.7" height="20" fill="white"/>
+<text x="321.0" y="170.7" font-size="12" fill="#4a5565">reads the data</text>
+<rect x="382.0" y="256.2" width="97.9" height="20" fill="white"/>
+<text x="386.0" y="269.4" font-size="12" fill="#4a5565">browser blocks</text>
 <rect x="317.0" y="260.5" width="54.2" height="20" fill="white"/>
 <text x="321.0" y="273.7" font-size="12" fill="#4a5565">allowed</text>
+<text x="40.0" y="504.1" font-size="13" font-weight="bold" fill="#1d2430">Color key</text>
+<rect x="150.0" y="492.0" width="26.0" height="16.0" rx="4" fill="#f3f5f8" stroke="#5f6b7a" stroke-width="2.0"/>
+<text x="184.0" y="504.1" font-size="13" fill="#1d2430">Browser</text>
+<rect x="262.7" y="492.0" width="26.0" height="16.0" rx="4" fill="#fdf3e1" stroke="#b7791f" stroke-width="2.0"/>
+<text x="296.7" y="504.1" font-size="13" fill="#1d2430">API</text>
+<polyline points="150.0,524.0 190.0,524.0" fill="none" stroke="#3d4756" stroke-width="2.2" stroke-linejoin="round"/>
+<polygon points="190.0,524.0 180.0,529.0 180.0,519.0" fill="#3d4756"/>
+<text x="200.0" y="528.1" font-size="13" fill="#1d2430">a call, data or the next step, in the arrow's direction</text>
+<rect x="563.8" y="516.0" width="26.0" height="16.0" rx="4" fill="white" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="597.8" y="528.1" font-size="13" fill="#1d2430">one group of boxes</text>
 </svg>
