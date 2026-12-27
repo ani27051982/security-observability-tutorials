@@ -259,6 +259,23 @@ def test_fixed_accepts_a_long_unique_passphrase(fixed):
     assert login(fixed, "carol", "plum-tractor-anvil-77").status_code == 200
 
 
+def test_two_registrations_at_once_keep_the_first_password_on_fixed(fixed, monkeypatch):
+    """Hashing takes about 150 ms, long enough for a second registration to pass the "username taken" check."""
+    both_hashing, real_hash = threading.Barrier(2, timeout=10), fixed_app.hash_password
+
+    def slow_hash(*args):
+        both_hashing.wait()
+        return real_hash(*args)
+
+    passwords = ["plum-tractor-anvil-77", "someone-else-entirely-5"]
+    with monkeypatch.context() as m:
+        m.setattr(fixed_app, "hash_password", slow_hash)
+        codes = in_parallel([lambda pw=pw: fixed.post("/register", json={"username": "carol", "password": pw}).status_code
+                             for pw in passwords])
+    assert sorted(codes) == [201, 409]
+    assert login(fixed, "carol", passwords[codes.index(201)]).status_code == 200
+
+
 # --- 5. MFA that is required, rate limited and not replayable -----------------------------
 def code_for(client, user, clock):
     return vuln_app.totp(client.app.state.accounts[user].totp_secret, clock.now)
@@ -413,6 +430,19 @@ def test_idle_session_expires_and_logout_ends_it_on_fixed(fixed, clock):
     assert fixed.post("/logout").status_code == 204
     assert fixed.post("/mfa", json={"code": "123456"}).status_code == 401
     assert fixed.get("/login").json() == {"form": "username, password"} and fixed.get("/healthz").status_code == 200
+
+
+def test_sessions_nobody_comes_back_to_do_not_stay_in_memory_on_fixed(fixed, clock):
+    for i in range(20):  # e.g. a script with one valid account, or browsers that were simply closed
+        assert login(TestClient(fixed.app, base_url="https://testserver"), "alice", USERS["alice"]).status_code == 200
+        clock.now += 1
+    first = login(fixed, "bob", USERS["bob"]).cookies["__Host-sid"]
+    clock.now += 14 * 60
+    fixed.post("/mfa", json={"code": "not-a-code"})  # bob is still there: his session moves to the end of the line
+    assert len(fixed.app.state.sessions) == 21
+    clock.now += 2 * 60
+    second = login(TestClient(fixed.app, base_url="https://testserver"), "bob", USERS["bob"]).cookies["__Host-sid"]
+    assert list(fixed.app.state.sessions) == [first, second]
 
 
 # --- the comparison itself: checked in the source, the difference is nanoseconds -------------

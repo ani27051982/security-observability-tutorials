@@ -9,11 +9,11 @@ Author: Animesh Kumar Dubey
 
 | Lesson | What it proves |
 |---|---|
-| [01 BOLA / IDOR](01-bola-idor/) | one customer token reads 15 foreign invoices on /vulnerable and none on /fixed; foreign and missing ids give the same 404; leaked UUIDs do not help; Postgres row-level security blocks the query that forgot the owner |
-| [02 mass assignment](02-mass-assignment/) | one body makes an admin with a verified e-mail and 1,000,000 in credit on /vulnerable, and a 422 naming each field on /fixed; Spring's default of ignoring unknown fields |
-| [03 SSRF](03-ssrf/) | metadata credentials leak through /vulnerable; a string blocklist is bypassed by decimal, hex, short and IPv6-mapped spellings and by redirects; the allow-list with pinned, re-checked addresses stops all of them, including DNS rebinding |
-| [04 security headers and CORS](04-security-headers-and-cors/) | a suffix origin check, `null` and reflected credentials let three attacker origins read the account; the exact policy with `Vary: Origin` and seven API headers does not |
-| [05 rate limiting and abuse](05-rate-limiting-and-abuse/) | rotated X-Forwarded-For defeats a limiter keyed on it (0 of 200 refused vs 195); per-IP plus per-account buckets cut a 10-minute stuffing run from 105 to 8 checked guesses; per-process limits double with two replicas, a Redis Lua bucket does not; exact Retry-After |
+| [01 BOLA / IDOR](01-bola-idor/) | one customer token reads 15 foreign invoices on /vulnerable and none on /fixed; foreign and missing ids give the same 404; leaked UUIDs do not help; Postgres row-level security blocks the query that forgot the owner; parallel requests on one database connection keep their own rows |
+| [02 mass assignment](02-mass-assignment/) | one body makes an admin with a verified e-mail and 1,000,000 in credit on /vulnerable, and a 422 naming each field on /fixed; Jackson's default of ignoring unknown fields; a `null` cannot erase a required field |
+| [03 SSRF](03-ssrf/) | metadata credentials leak through /vulnerable; a string blocklist is bypassed by decimal, hex, short and IPv6-mapped spellings and by redirects; the allow-list with pinned, re-checked addresses stops all of them, including DNS rebinding; one time limit covers the whole fetch |
+| [04 security headers and CORS](04-security-headers-and-cors/) | a suffix origin check, `null` and reflected credentials let three attacker origins read the account; the exact policy with `Vary: Origin` and seven API headers does not, also when a handler crashes |
+| [05 rate limiting and abuse](05-rate-limiting-and-abuse/) | rotated X-Forwarded-For defeats a limiter keyed on it (0 of 200 refused vs 195), also as a second header line or inside one IPv6 /64; per-IP plus per-account buckets cut a sampled 10-minute stuffing run from 105 to 8 checked guesses; per-process limits double with two replicas, a Redis Lua bucket does not; exact Retry-After |
 
 CI: [`.github/workflows/api-security.yml`](../../.github/workflows/api-security.yml) runs the Python unit
 and regression tests, the Java builds, and the integration tests (the Python and Java apps as processes,

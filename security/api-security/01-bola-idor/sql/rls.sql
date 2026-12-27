@@ -8,6 +8,8 @@ CREATE ROLE app_user NOLOGIN;
 GRANT SELECT, UPDATE ON invoices TO app_user;
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 -- The owner comes from a per-transaction setting the application sets from the verified token.
+-- NULLIF: once SET LOCAL has run on a connection, the setting is '' (not NULL) in later transactions,
+-- and ''::bigint is an error; NULL makes a query without a user return no rows.
 CREATE POLICY invoices_owner ON invoices
-  USING (owner_id = current_setting('app.user_id', true)::bigint)
-  WITH CHECK (owner_id = current_setting('app.user_id', true)::bigint);
+  USING (owner_id = NULLIF(current_setting('app.user_id', true), '')::bigint)
+  WITH CHECK (owner_id = NULLIF(current_setting('app.user_id', true), '')::bigint);

@@ -28,8 +28,9 @@ flowchart LR
 
 ## The problem
 
-Breaches are found late: industry reports put the median time from compromise to detection in
-weeks, and many are found by a third party rather than the victim. The usual reasons are in this
+Breaches are found late: in Mandiant's investigations of 2025 the median attacker was inside for 14 days,
+and only 52% of the victims found the first evidence themselves
+([M-Trends 2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)). The usual reasons are in this
 lesson's vulnerable service, measured by replaying one attack script (an injection attempt, 11
 failed logins for alice, a correct login, two refused admin calls, one deletion):
 
@@ -37,7 +38,7 @@ failed logins for alice, a correct login, two refused admin calls, one deletion)
 |---|---|---|
 | Was there a successful admin login? | a line `INFO login succeeded for admin` that the **attacker wrote** via `\n` in a username | no `authn_login_success*` for admin; the injected text is one escaped `user` field |
 | What passwords were tried? | **12 lines with `password=...`** (one character off the real one) | no password field exists |
-| Who probed the admin API? | **0 lines** for 3 refused calls | 3 x `authz_fail` with user, resource, action, source_ip |
+| Who probed the admin API? | **0 lines** for 2 refused calls | 2 x `authz_fail` with user, resource, action, source_ip |
 | Who deleted bob? | **0 lines** | `user_deleted` with user=admin, target=bob |
 | Is this a brute force? | 11 identical lines, no counter | `authn_brute_force_suspected` (CRITICAL) at failure 10, `authn_login_successafterfail` with `previous_failures: 11` |
 | Will anyone be paged? | no | `BruteForceSuspected` fires in Prometheus (integration test) |
@@ -68,9 +69,10 @@ Functional (Python and Java tests):
   answer, also when the framework refuses the request (400, 404) or the handler crashes (500).
 - A crash emits `sys_crash` with resource, method and the exception's type; its message is not logged as a field,
   because it can repeat what the caller sent.
-- 10 failures for one user within 60 s emit exactly one `authn_brute_force_suspected`; 15
+- 10 failures for one account within 60 s emit exactly one `authn_brute_force_suspected`, also when they arrive
+  at the same moment; a name without an account is an event but has no counter; 15
   failures at 10 s intervals emit none; the next success is `authn_login_successafterfail`.
-- `/metrics` exposes `security_events_total{event}` with every event pre-initialised at 0.
+- `/metrics` (Python) exposes `security_events_total{event}` with every event pre-initialised at 0.
 - `alerts/security-alerts.yml`: `BruteForceSuspected`, `LoginFailureSpike` (>50 in 5 m for 2 m),
   `AuthorizationProbing` (>10 in 10 m), `SecurityTelemetryMissing` (no scrape for 5 m); all four
   have promtool unit tests.
@@ -131,12 +133,21 @@ The service knows the user of each failure; Prometheus should not (cardinality).
 detects the per-user burst and emits one event, and Prometheus counts events by type:
 
 ```python
-window.append(self.clock())
-while window and window[0] <= self.clock() - BRUTE_FORCE_WINDOW:
-    window.popleft()
-if len(window) == BRUTE_FORCE_THRESHOLD:            # exactly once per burst
-    self.emit("authn_brute_force_suspected", ..., failures=len(window), window_seconds=60)
+with self.counting:                                 # append and compare in one step
+    window.append(self.clock())
+    while window and window[0] <= self.clock() - BRUTE_FORCE_WINDOW:
+        window.popleft()
+    reached = len(window) == BRUTE_FORCE_THRESHOLD  # exactly once per burst
+if reached:
+    self.emit("authn_brute_force_suspected", ..., failures=10, window_seconds=60)
 ```
+
+The lock is what makes "exactly once" true. Without it, failures 10 and 11 can both be appended before either thread
+looks at the length; both then read 11, neither equals 10, and the burst never raises an alert. An attacker who sends
+guesses in parallel would get that for free.
+
+Only accounts that exist have a window. The attacker chooses the names, so a counter per name would let a script fill
+the memory; every made-up name is still an `authn_login_fail` event, and `LoginFailureSpike` counts those.
 
 ```yaml
 - alert: BruteForceSuspected
@@ -168,19 +179,19 @@ make unit          # in-process, plus promtool on the rules when promtool is on 
 make integration   # push both logs to Loki and query; Prometheus scrapes the service and fires the alert
 make rules         # promtool check rules and promtool test rules
 make java          # JUnit: forged line in the console vs ECS JSON events, detector, request ids
-make run-fixed     # http://127.0.0.1:8609/metrics
+make run-fixed     # http://127.0.0.1:8609/metrics; the events go to the console, or to the file in A09_LOG_FILE
 ```
 
 ## What the tests prove
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a09_logging_unit.py` | unit | CRLF forges a line on vulnerable and stays in one field on fixed; truncation; passwords logged vs never; probing and deletion silent vs `authz_fail` and `user_deleted`; UUID-only request ids, also on the 500 of a crash; `sys_crash`; detector once per burst, not for slow guessing; counters; promtool check and test of the rules |
+| `tests/unit/test_a09_logging_unit.py` | unit | CRLF forges a line on vulnerable and stays in one field on fixed; truncation; passwords logged vs never; probing and deletion silent vs `authz_fail` and `user_deleted`; UUID-only request ids, also on the 500 of a crash; `sys_crash`; detector once per burst, also for parallel guesses, not for slow guessing; made-up names get no counter; counters; promtool check and test of the rules |
 | `tests/regression/test_a09_event_stream_regression.py` | regression | the vulnerable log and the fixed event stream plus counters for one attack script match golden/ |
 | `tests/integration/test_a09_loki_prometheus_integration.py` | integration | Loki 3.7.11: forged line found in the vulnerable stream, `| json` counts 13 failures and 1 burst event in the fixed one; Prometheus 3.17.0 scrapes the service and `BruteForceSuspected` fires with `severity=page` |
 | `vulnerable/java/.../LoggingExploitTest.java` | JUnit | forged line and logged password in the Spring console; refused and successful deletions leave nothing |
 | `fixed/java/.../RequestIdTest.java` | JUnit | over real HTTP: the id on 400, 404, 422 and 500 answers, `sys_crash` for a crash, a login without a field is 422 |
-| `fixed/java/.../LoggingDefenceTest.java` | JUnit | ECS JSON events, CRLF kept in a field, truncation, no passwords, authz and deletion events, request ids, detector with an injected clock |
+| `fixed/java/.../LoggingDefenceTest.java` | JUnit | ECS JSON events, CRLF kept in a field, truncation, no passwords, authz and deletion events, request ids, detector with an injected clock, no counter for made-up names |
 
 ## Failure modes
 
@@ -188,6 +199,7 @@ make run-fixed     # http://127.0.0.1:8609/metrics
 |---|---|---|
 | Events written only on the paths that were expected | a crashing request leaves no event and an answer without an id | emit in the middleware or filter, where every request passes, and rethrow |
 | String formatting into a text log | forged lines, broken multi-line parsing in the SIEM | structured logs; encode, do not "strip newlines" by hand |
+| Detector state per name the caller sends | memory grows with every made-up name | count per existing account, count the rest in total |
 | Logging request bodies or auth headers | passwords and tokens in a system many people can read | log fields you chose; scrub at the collector as a second line |
 | Username or IP as a metric label | millions of series, Prometheus out of memory | counts in metrics, identities in log events |
 | Counter series created on first use | the first attack after a deploy does not alert | initialise label values at 0 |

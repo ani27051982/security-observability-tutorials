@@ -5,7 +5,7 @@ Author: Animesh Kumar Dubey
 > Python 3.13 (FastAPI 0.168, sqlite3, psycopg 3.3, Jinja2 3.1, ldap3 2.9), Java 21 (Spring Boot 4.2.1, JdbcTemplate, H2, SpEL, UnboundID LDAP SDK), PostgreSQL `postgres:18.7-alpine`, Testcontainers 2.0.5, pytest 9, JUnit 5.
 > `make setup` once (this lesson's three extra Python packages, pinned in [`requirements.txt`](requirements.txt)), then `make test` from inside this folder; `make java` for both Spring Boot modules.
 
-Part of [OWASP Top 10](../). Builds on [A01 Broken Access Control](../a01-broken-access-control/) (there the client chose the object; here the client writes part of the query) and [A04 Cryptographic Failures](../a04-cryptographic-failures/) (the leaked `password_hash` column below is why hashing matters). Related in engineering-tutorials: [database security, roles and row-level security](https://github.com/ani27051982/engineering-tutorials/tree/main/databases/sql/security) (least privilege limits what an injected query can reach) and [Spring Boot 4](https://github.com/ani27051982/engineering-tutorials/tree/main/spring/spring-boot/spring-boot-4).
+Part of [OWASP Top 10](../). Builds on [A01 Broken Access Control](../a01-broken-access-control/) (there the client chose the object; here the client writes part of the query) and [A04 Cryptographic Failures](../a04-cryptographic-failures/) (the leaked `password_hash` column below is why hashing matters; it is plain SHA-256 here only to keep the SQL short, and a real table needs Argon2id or bcrypt). Related in engineering-tutorials: [database security, roles and row-level security](https://github.com/ani27051982/engineering-tutorials/tree/main/databases/sql/security) (least privilege limits what an injected query can reach) and [Spring Boot 4](https://github.com/ani27051982/engineering-tutorials/tree/main/spring/spring-boot/spring-boot-4).
 
 ![A05 architecture: payloads on the left (SQL UNION, admin'--, a pg_sleep probe; a shell separator; a template probe with both Jinja2 and SpEL syntax; a * password for LDAP) reach the vulnerable app, which builds strings: the users table is dumped, the login is bypassed, PostgreSQL sleeps 2 s, INJECTED-42 comes back from the shell, the template evaluates 49 and then runs a shell command, and (userPassword=*) matches anyone. The fixed app passes data beside code: placeholders, an argv with a host name grammar, a constant template with the name as a variable, and an escaped lookup followed by a bind.](docs/architecture.png)
 
@@ -64,7 +64,7 @@ The vulnerable apps also hand the database error back to the client (`query fail
 - Five attacks (UNION, login bypass, command, template, LDAP) succeed against both vulnerable apps and fail against both fixed apps, on SQLite/H2 in-process and on PostgreSQL 18.
 - The time-based probe takes at least 2 s on the vulnerable apps and less than 1.5 s on the fixed apps (PostgreSQL, Python over HTTP and Java with Testcontainers).
 - Template injection reaches the operating system on both vulnerable apps (`SSTI-42`) and returns the payload as text on both fixed apps, HTML-escaped (`Hello &lt;b&gt;Ann&lt;/b&gt;!`).
-- The fixed LDAP login escapes the user name, refuses an empty password (an anonymous bind on a real directory), and lets the directory check the password with a bind.
+- The fixed LDAP login escapes the user name, refuses an empty password (an unauthenticated bind, below), and lets the directory check the password with a bind.
 - Honest requests still work: categories, logins with the real password, `localhost` lookups, LDAP logins.
 
 **Non-functional**
@@ -104,6 +104,8 @@ new ProcessBuilder("getent", "hosts", host)                         // fixed, af
 
 The grammar also stops argument injection (`-oProxyCommand=...`), which an argv alone does not: a value starting with `-` is still an option to the program.
 
+Both services stop a lookup that takes longer than 10 seconds. In Java that takes more than `waitFor(10, SECONDS)`: the method returns `false` and leaves the program running, and the read that follows would wait for it without a limit. The fixed service reads on a second thread, stops waiting at the limit and kills the process.
+
 **3. Templates.** The vulnerable code makes the user's text the template; the fixed code keeps the template constant and passes the name as a variable:
 
 ```python
@@ -125,15 +127,23 @@ GREETING.getValue(ctx);                                                         
 **4. LDAP.** Two fixes in one: escape the lookup, and stop checking passwords with a filter at all:
 
 ```python
-ldap.search(BASE_DN, f"(uid={escape_filter_chars(body.username)})")              # '*' becomes '\2a'
-if len(ldap.entries) != 1 or not body.password: raise HTTPException(401, ...)
-Connection(server, user=ldap.entries[0].entry_dn, password=body.password).bind()  # the directory decides
+with ldap_lock:
+    ldap.search(BASE_DN, f"(uid={escape_filter_chars(body.username)})")          # '*' becomes '\2a'
+    found = [(e.entry_dn, str(e.uid)) for e in ldap.entries]
+if len(found) != 1 or not body.password: raise HTTPException(401, ...)
+Connection(server, user=found[0][0], password=body.password).bind()               # the directory decides
 ```
 
 ```java
 conn.search(BASE_DN, SearchScope.SUB, Filter.createEqualityFilter("uid", username), "uid");
 user.bind(found.getSearchEntries().get(0).getDN(), password);                     // LDAPException -> 401
 ```
+
+An empty password needs its own check. RFC 4513 (section 5.1.2) calls a bind with a name and no password an *unauthenticated bind*: a directory that allows it answers "success" without checking anything, and an application that only looks at "success" logs the caller in.
+
+The Python service searches with one shared connection, and ldap3 keeps the last result on the connection object. Read after a second request's search, `ldap.entries[0]` is the other request's user: alice could sign in with her own password and be answered as admin. The result is therefore copied under a lock before anything else uses the connection. The Java service opens a connection per login.
+
+The same holds for the SQL connection. `sqlite3` reuses the prepared statement for the same SQL text, so two parallel logins on one connection mixed their parameters and rows, and a wrong password could come back with the row of `admin`. `Database.query` runs the statement and reads all rows under one lock. The Java service takes a connection from a pool per query.
 
 ## Run it
 
@@ -157,11 +167,11 @@ curl -s localhost:8503/api/greeting -H 'Content-Type: application/json' -d '{"na
 
 | Test file | Level | What it proves |
 |---|---|---|
-| [`tests/unit/test_a05_exploits_unit.py`](tests/unit/test_a05_exploits_unit.py) | unit | 5 attacks x 2 apps on SQLite; the UNION leaks `admin` and `alice`; Jinja2 injection runs a shell command; database and filter errors leak on the vulnerable app; honest requests work on the fixed app; empty LDAP passwords are refused; 9 host name grammar cases; the rejected host is logged |
+| [`tests/unit/test_a05_exploits_unit.py`](tests/unit/test_a05_exploits_unit.py) | unit | 5 attacks x 2 apps on SQLite; the UNION leaks `admin` and `alice`; Jinja2 injection runs a shell command; database and filter errors leak on the vulnerable app; honest requests work on the fixed app; empty LDAP passwords are refused; two LDAP logins at once keep their own user, 4,000 parallel SQL queries their own rows; 9 host name grammar cases; the rejected host is logged |
 | [`tests/regression/test_a05_regression.py`](tests/regression/test_a05_regression.py) | regression | the attack matrix (statuses, leaked users, rendered greetings) |
 | [`tests/integration/test_a05_postgres.py`](tests/integration/test_a05_postgres.py) | integration | both uvicorn apps on PostgreSQL 18: same outcomes as the matrix; `pg_sleep(2)` takes at least 2 s only on the vulnerable app |
 | [`vulnerable/java/.../A05VulnExploitTest.java`](vulnerable/java/src/test/java/dev/animesh/secobs/owasp/a05/vuln/A05VulnExploitTest.java) | JUnit (H2) | UNION, bypass, error leak, command injection, SpEL `49` and `SSTI-42`, LDAP `*` |
-| [`fixed/java/.../A05FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a05/fixed/A05FixedExploitTest.java) | JUnit (H2) | the same payloads are data; honest requests work; `security_event` on a rejected host |
+| [`fixed/java/.../A05FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a05/fixed/A05FixedExploitTest.java) | JUnit (H2) | the same payloads are data; honest requests work; `security_event` on a rejected host; a program that hangs is stopped at the time limit |
 | `A05VulnPostgresTest.java`, `A05FixedPostgresTest.java` | JUnit (Testcontainers) | UNION, bypass and the 2 s sleep on PostgreSQL 18, and their absence on the fixed app |
 
 ## Failure modes
@@ -173,7 +183,7 @@ curl -s localhost:8503/api/greeting -H 'Content-Type: application/json' -d '{"na
 | The database account can read everything | the UNION reads `users` from a product search | least privilege per service, row-level security, no `SELECT` on credential tables for the API role |
 | A shell for convenience | `sh -c` turns `;` into a second command | argv, no shell; validate values that become arguments; `--` before positional arguments where the tool supports it |
 | User text compiled as a template or expression | Jinja2 and SpEL both reach the OS | constant templates, variables for data, sandboxed or restricted evaluation contexts |
-| Password checks in a directory query | `(userPassword=*)` | bind as the user; refuse empty passwords (anonymous bind) |
+| Password checks in a directory query | `(userPassword=*)` | bind as the user; refuse empty passwords (unauthenticated bind); never read a result from a connection another request can use |
 | Errors that echo the interpreter's message | `query failed: ...` on the vulnerable apps | generic errors with a correlation id ([A02](../a02-security-misconfiguration/)) |
 
 ## Real-world notes

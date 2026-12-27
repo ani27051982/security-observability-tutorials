@@ -87,6 +87,18 @@ class BolaTest {
     }
 
     @Test
+    void aBodyWithoutAValueIsRejectedAndChangesNothing() throws Exception {
+        for (String path : new String[] {"/vulnerable/invoices/1001", "/fixed/invoices/1001"}) {
+            for (String body : new String[] {"{}", "{\"status\":null}"}) {
+                mvc.perform(patch(path).header("Authorization", alice).contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andExpect(status().isUnprocessableContent());
+            }
+        }
+        mvc.perform(get("/fixed/invoices").header("Authorization", alice)).andExpect(jsonPath("$[0].status").value("open"));
+        mvc.perform(post("/login").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
     void enumerationWithOneAccount() throws Exception {
         int vulnerableForeign = 0;
         int fixedForeign = 0;

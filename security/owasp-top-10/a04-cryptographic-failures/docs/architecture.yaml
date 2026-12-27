@@ -32,7 +32,7 @@ columns:
     boxes:
       - id: fhash
         title: Argon2id / bcrypt-12
-        lines: ["random salt per hash", "about 57 ms per guess"]
+        lines: ["random salt per hash", "Argon2id: about 57 ms per guess"]
       - id: ftoken
         title: AES-256-GCM
         lines: ["random nonce, AAD profile-v1", "key from configuration, required"]

@@ -6,6 +6,7 @@
 package dev.animesh.secobs.owasp.a02.fixed;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -16,8 +17,11 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +29,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.w3c.dom.NodeList;
-import org.xml.sax.SAXParseException;
+import org.xml.sax.SAXException;
 
 @RestController
 public class OrdersController {
@@ -87,8 +91,8 @@ public class OrdersController {
         NodeList items;
         try {
             items = hardenedFactory().newDocumentBuilder().parse(new ByteArrayInputStream(xml)).getElementsByTagName("item");
-        } catch (SAXParseException e) {
-            String why = e.getMessage().contains("DOCTYPE") ? "DOCTYPE is not allowed" : "not well-formed";
+        } catch (SAXException | IOException e) { // IOException: bytes that are not valid UTF-8
+            String why = String.valueOf(e.getMessage()).contains("DOCTYPE") ? "DOCTYPE is not allowed" : "not well-formed";
             return ResponseEntity.badRequest().body(Map.of("detail", "rejected XML: " + why));
         }
         List<String> out = new ArrayList<>();
@@ -96,6 +100,13 @@ public class OrdersController {
             out.add(items.item(i).getTextContent().strip());
         }
         return ResponseEntity.ok(Map.of("items", out));
+    }
+
+    /** An id that is not a number or a body that is not JSON is the client's mistake: 4xx, and no error in the log. */
+    @ExceptionHandler({TypeMismatchException.class, HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class})
+    public ResponseEntity<Map<String, String>> malformed(Exception e) {
+        int status = e instanceof HttpMediaTypeNotSupportedException ? 415 : 400;
+        return ResponseEntity.status(status).body(Map.of("error", "bad request"));
     }
 
     @ExceptionHandler(Exception.class)

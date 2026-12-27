@@ -22,6 +22,7 @@ final class LabServers implements AutoCloseable {
         cdn.createContext("/loop", ex -> send(ex, 302, "", "/loop"));
         cdn.createContext("/big", ex -> send(ex, 200, "x".repeat(200_000), null));
         cdn.createContext("/redirect", ex -> send(ex, 302, "", metaUrl()));
+        cdn.createContext("/drip", LabServers::drip);
         cdn.start();
     }
 
@@ -43,6 +44,20 @@ final class LabServers implements AutoCloseable {
             ex.getResponseBody().write(b);
         }
         ex.close();
+    }
+
+    /** One byte every 200 ms for 8 s: each read is fast, the whole reply is not. */
+    private static void drip(com.sun.net.httpserver.HttpExchange ex) throws IOException {
+        ex.sendResponseHeaders(200, 40);
+        try (ex) {
+            for (int i = 0; i < 40; i++) {
+                ex.getResponseBody().write('x');
+                ex.getResponseBody().flush();
+                Thread.sleep(200);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override

@@ -22,6 +22,8 @@ import secrets
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -75,11 +77,19 @@ def create_app(users: dict[str, dict] | None = None, docs_dir: Path | str | None
     invoices = {k: dict(v) for k, v in INVOICES.items()}
     basic = HTTPBasic()
 
-    def current_user(request: Request, creds: HTTPBasicCredentials = Depends(basic)) -> str:
+    async def credentials(request: Request) -> HTTPBasicCredentials:
+        try:
+            return await basic(request)
+        except HTTPException:  # no Authorization header, or one that is not Basic
+            security_event("authentication_failed", None, request, reason="no_credentials")
+            raise
+
+    def current_user(request: Request, creds: HTTPBasicCredentials = Depends(credentials)) -> str:
         user = users.get(creds.username)
         if not user or not secrets.compare_digest(user["password"], creds.password):
-            security_event("authentication_failed", creds.username, request)
+            security_event("authentication_failed", creds.username, request, reason="bad_credentials")
             raise HTTPException(401, "bad credentials", headers={"WWW-Authenticate": "Basic"})
+        request.state.user = creds.username  # for the 422 handler, which runs outside the route
         return creds.username
 
     def admin_user(request: Request, me: str = Depends(current_user)) -> str:
@@ -132,6 +142,14 @@ def create_app(users: dict[str, dict] | None = None, docs_dir: Path | str | None
         return {"deleted": name, "by": me}
 
     app = FastAPI(title="A01 fixed")
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_body(request: Request, exc: RequestValidationError):
+        refused = sorted(str(e["loc"][-1]) for e in exc.errors() if e["type"] == "extra_forbidden")
+        if refused:
+            security_event("mass_assignment", getattr(request.state, "user", None), request,
+                           reason="forbidden_field", fields=",".join(refused))
+        return await request_validation_exception_handler(request, exc)
 
     @app.get("/healthz")
     def healthz() -> dict:

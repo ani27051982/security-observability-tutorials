@@ -110,7 +110,7 @@ public class ApiController {
         refused.removeAll(EDITABLE);
         if (!refused.isEmpty()) { // all or nothing: a refused field means nothing is written
             SecurityEvents.record("mass_assignment", me.getName(), req.getMethod(), req.getRequestURI(),
-                    Map.of("fields", String.join(",", refused)));
+                    Map.of("reason", "forbidden_field", "fields", String.join(",", refused)));
             return ResponseEntity.status(422).body(Map.of("detail", "not allowed: " + String.join(",", refused)));
         }
         Store.User user = store.users.get(me.getName());

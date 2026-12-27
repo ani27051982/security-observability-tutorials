@@ -32,11 +32,11 @@ class SignUp(BaseModel):
     """FIXED input for sign-up: only what a new user may choose. Anything else is a 422."""
     model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
-    display_name: str = Field(min_length=1, max_length=80)
+    display_name: str = Field(min_length=1, max_length=80, pattern=r"\S")
 
 
 class ProfileUpdate(BaseModel):
-    """FIXED input for profile edits."""
+    """FIXED input for profile edits. Both may be left out, but ``str`` (not ``str | None``) refuses a null."""
     model_config = ConfigDict(extra="forbid")
-    display_name: str | None = Field(default=None, min_length=1, max_length=80)
-    email: str | None = Field(default=None, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
+    display_name: str = Field(default=None, min_length=1, max_length=80, pattern=r"\S")
+    email: str = Field(default=None, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")

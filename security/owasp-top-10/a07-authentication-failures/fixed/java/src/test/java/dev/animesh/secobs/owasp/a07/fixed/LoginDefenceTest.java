@@ -14,6 +14,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -27,6 +31,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.server.ResponseStatusException;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "auth.pbkdf2-iterations=20000")
 @AutoConfigureMockMvc
@@ -159,6 +164,33 @@ class LoginDefenceTest {
         mvc.perform(post("/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"carol\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().is(422)).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(reason)));
+    }
+
+    @Test
+    void twoRegistrationsAtOnceKeepTheFirstPassword() throws Exception {
+        for (int round = 0; round < 10; round++) {
+            String user = "carol" + round;
+            CyclicBarrier together = new CyclicBarrier(2);
+            List<Callable<String>> jobs = new ArrayList<>();
+            for (String password : List.of("plum-tractor-anvil-77", "someone-else-entirely-5")) {
+                jobs.add(() -> {
+                    together.await();
+                    try {
+                        auth.register(new AuthController.Credentials(user, password));
+                        return password;
+                    } catch (ResponseStatusException e) {
+                        assertThat(e.getStatusCode().value()).isEqualTo(409);
+                        return null;
+                    }
+                });
+            }
+            List<String> accepted = new ArrayList<>();
+            try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+                for (Future<String> f : pool.invokeAll(jobs)) if (f.get() != null) accepted.add(f.get());
+            }
+            assertThat(accepted).as("round %d", round).hasSize(1);
+            login(user, accepted.getFirst(), null).andExpect(status().isOk());
+        }
     }
 
     @Test

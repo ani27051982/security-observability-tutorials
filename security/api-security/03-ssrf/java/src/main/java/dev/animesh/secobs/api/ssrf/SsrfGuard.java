@@ -48,8 +48,11 @@ public final class SsrfGuard {
 
     public record Policy(Set<String> allowedHosts, Set<Integer> allowedPorts, List<Cidr> labPublic, int maxRedirects, int maxBytes) {}
 
+    // From the IANA special-purpose registries. ::/8 holds IPv4-compatible addresses and both NAT64 prefixes,
+    // 2002::/16 is 6to4, 2001::/23 includes Teredo: all of them can carry an internal IPv4 address.
     static final List<Cidr> NOT_GLOBAL = List.of("0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15",
-            "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "fc00::/7", "64:ff9b::/96", "2001:db8::/32").stream()
+            "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "::/8", "100::/64", "2001::/23", "2001:db8::/32", "2002::/16",
+            "3fff::/20", "5f00::/16", "fc00::/7").stream()
             .map(Cidr::parse).toList();
 
     private SsrfGuard() {}
@@ -82,7 +85,7 @@ public final class SsrfGuard {
         URI uri;
         try {
             uri = URI.create(url);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | NullPointerException e) {
             throw new Blocked("malformed URL");
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);

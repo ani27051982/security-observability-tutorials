@@ -8,6 +8,8 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class ClientIp {
+    private static final String IPV4 = "((25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(?!$)|$)){4}";
+
     private ClientIp() {}
 
     /** VULNERABLE: whatever the client wrote first. */
@@ -17,7 +19,8 @@ public final class ClientIp {
 
     /** Parse an IP literal without ever doing a DNS lookup (a header value is not a host name). */
     static byte[] literal(String ip) throws java.net.UnknownHostException {
-        if (!ip.matches("^[0-9.]+$") && !ip.matches("^[0-9a-fA-F:.]+$")) {
+        // Four numbers up to 255, or something with a colon: Java looks anything else up in DNS ("cafe.be", "999.1.1.1").
+        if (!ip.matches(IPV4) && !(ip.contains(":") && ip.matches("[0-9a-fA-F:.]+"))) {
             throw new IllegalArgumentException("not an IP literal: " + ip);
         }
         return InetAddress.getByName(ip).getAddress();
@@ -59,6 +62,25 @@ public final class ClientIp {
                 chain.remove(chain.size() - 1);
             }
         }
-        return chain.isEmpty() ? peer : chain.get(chain.size() - 1);
+        return chain.isEmpty() || network(chain.get(chain.size() - 1)) == null ? peer : chain.get(chain.size() - 1);
+    }
+
+    /** The bucket key: an IPv6 customer usually owns a whole /64 (2^64 addresses), so the network is the key. */
+    public static String limitKey(String ip) {
+        String net = network(ip);
+        return net == null ? ip : net;
+    }
+
+    /** The address itself for IPv4, the /64 for IPv6, null for anything that is not an address. */
+    private static String network(String ip) {
+        try {
+            byte[] a = literal(ip);     // an IPv4-mapped IPv6 address comes back as IPv4
+            if (a.length == 4) {
+                return InetAddress.getByAddress(a).getHostAddress();
+            }
+            return InetAddress.getByAddress(Arrays.copyOf(Arrays.copyOf(a, 8), 16)).getHostAddress() + "/64";
+        } catch (IllegalArgumentException | java.net.UnknownHostException e) {
+            return null;
+        }
     }
 }

@@ -72,7 +72,7 @@ The service-level checks in [`tests/owasp_a03_attacks.py`](tests/owasp_a03_attac
 
 - Six attacks succeed against both vulnerable services and are refused (422 with a reason code) by both fixed services.
 - The fixed resolver serves a locked name only from its routed index, at the locked version, with the locked SHA-256; an unlocked name is `not_locked`, or `typosquat` when it is at most two edits (Damerau-Levenshtein, a swap counts once) or only separators away from a locked name.
-- The fixed plugin store computes the digest itself, requires a signature from a trusted key id over `{"name","sha256","version"}` (sorted keys, no spaces: the same bytes in Python and Java), and only installs a newer version.
+- The fixed plugin store computes the digest itself, requires a signature from a trusted key id over `{"name","sha256","version"}` (sorted keys, no spaces: the same bytes in Python and Java), and only installs a newer version. A name may hold only letters, digits, `.`, `_` and `-` (`bad_name`), a version only numbers and dots (`bad_version`).
 - Real pip: `--extra-index-url` installs and runs 99.0.0; `--require-hashes` with a lock installs the internal build or nothing.
 - Every fixed refusal writes one `security_event` JSON line.
 
@@ -117,8 +117,9 @@ Routing alone stops the public 99.0.0. The hash alone stops the tampered mirror 
 ```python
 sha256 = hashlib.sha256(artifact).hexdigest()           # computed here, never taken from the upload
 key.verify(base64.b64decode(signature_b64), signed_payload(name, version, sha256))
-if current and version_key(version) <= version_key(current["version"]):
-    raise SupplyChainError("rollback", ...)
+with self.lock:                                         # compare and write in one step
+    if current and version_key(version) <= version_key(current["version"]):
+        raise SupplyChainError("rollback", ...)
 ```
 
 ```java
@@ -130,12 +131,17 @@ verifier.update(signedPayload(name, version, digest));
 
 `signedPayload` produces `{"name":"pdf-render","sha256":"...","version":"2.0.0"}` in both languages, so a publisher signs once for both services. `theSignatureBindsNameAndVersion` (JUnit) and `test_signature_binds_name_and_version` (pytest) take a real signature and change only the name or the version: `bad_signature`.
 
+Two details decide whether the rollback rule holds. A pre-release such as `2.0.0-rc1` is older than `2.0.0`, but a comparison that only collects the digits reads it as `2.0.0.1`, which is newer; the stores accept plain releases only. And the comparison and the write happen under one lock (`ConcurrentHashMap.compute` in Java): otherwise two uploads at the same moment can both see "nothing installed", and the older one may be written last.
+
 **4. Typosquats.** Damerau-Levenshtein with adjacent swaps, because the most common typo is a swap (`reqeusts` is one edit, not two), plus a separator-blind comparison for `acmebilling-utils`:
 
 ```python
-if k != name and (edit_distance(name, k) <= 2 or flat == k.replace("-", "")):
+near = abs(len(name) - len(k)) <= 2 and edit_distance(name, k) <= 2  # no table for a huge name
+if k != name and (near or flat == k.replace("-", "")):
     return k
 ```
+
+The edit distance fills a table of `len(a) x len(b)` cells, so the lengths are compared first: a requested name of a million characters would otherwise keep the service busy for seconds.
 
 **5. The real pip.** The integration test writes two wheels with `zipfile` (METADATA, WHEEL, RECORD with hashes), publishes them as PEP 503 pages with `#sha256=` fragments, serves them with `http.server` on two ports and runs `python -m pip` with proxies and config files stripped from the environment. The lockfile is one line:
 
@@ -176,11 +182,11 @@ pip install --require-hashes -r requirements.lock     # pip-compile --generate-h
 
 | Test file | Level | What it proves |
 |---|---|---|
-| [`tests/unit/test_a03_exploits_unit.py`](tests/unit/test_a03_exploits_unit.py) | unit | 6 attacks x 2 services; routing, locked hash and signed installs work for honest inputs; a signature does not transfer to another name or version; 7 typosquat cases; one log line per refusal |
+| [`tests/unit/test_a03_exploits_unit.py`](tests/unit/test_a03_exploits_unit.py) | unit | 6 attacks x 2 services; routing, locked hash and signed installs work for honest inputs; a signature does not transfer to another name or version; 7 typosquat cases; pre-releases, odd names and two uploads at once cannot roll a plugin back; a huge name is answered quickly; one log line per refusal |
 | [`tests/regression/test_a03_regression.py`](tests/regression/test_a03_regression.py) | regression | the attack matrix and the typosquat verdicts for 12 names equal the golden files |
 | [`tests/integration/test_a03_pip_dependency_confusion.py`](tests/integration/test_a03_pip_dependency_confusion.py) | integration | real pip: `--extra-index-url` installs 99.0.0 and its import runs; `--require-hashes` keeps 1.0.0 or downloads nothing; a single index never sees 99.0.0 |
 | [`vulnerable/java/.../A03VulnExploitTest.java`](vulnerable/java/src/test/java/dev/animesh/secobs/owasp/a03/vuln/A03VulnExploitTest.java) | JUnit | the six attacks succeed against the Spring Boot service |
-| [`fixed/java/.../A03FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a03/fixed/A03FixedExploitTest.java) | JUnit | the six attacks get their reason codes; unknown key ids and malformed signatures fail; signed upgrades install; edit distance and typosquat cases |
+| [`fixed/java/.../A03FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a03/fixed/A03FixedExploitTest.java) | JUnit | the six attacks get their reason codes; unknown key ids and malformed signatures fail; signed upgrades install, pre-releases and two uploads at once do not roll back; edit distance and typosquat cases |
 
 ## Failure modes
 

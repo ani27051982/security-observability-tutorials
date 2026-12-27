@@ -133,12 +133,12 @@ public class Shop {
     /** Holds the money and writes down the payout in one transaction, so a crash after it loses neither. */
     public Withdrawal withdraw(String user, long amount) throws InterruptedException {
         if (amount <= 0) throw new ResponseStatusException(UNPROCESSABLE, "amount must be positive");
-        long current = balance(user);
+        balance(user);                                  // 404 for an unknown user
         Payout p = new Payout(UUID.randomUUID().toString(), user, amount, LocalDate.now(clock).toString());
         tx.executeWithoutResult(t -> {
             var params = Map.of("amount", amount, "user", user, "day", p.day(), "limit", DAILY_WITHDRAW_LIMIT);
             if (db.update(RESERVE, params) != 1) {      // check and write in one statement: no window
-                if (current < amount) throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "insufficient funds");
+                if (balance(user) < amount) throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "insufficient funds");
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "daily limit reached");
             }
             db.update("INSERT INTO payouts (ref, owner, amount, limit_day, created, status) "

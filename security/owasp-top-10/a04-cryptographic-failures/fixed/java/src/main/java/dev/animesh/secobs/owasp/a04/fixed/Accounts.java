@@ -64,6 +64,11 @@ public class Accounts {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
     }
 
+    /** bcrypt reads at most 72 bytes, and Spring's encoder throws for more; the caller has to say so before it hashes. */
+    static boolean fitsBcrypt(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
+
     static String digest(String token) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
     }

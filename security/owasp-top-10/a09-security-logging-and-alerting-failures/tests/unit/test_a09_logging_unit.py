@@ -4,6 +4,9 @@ Author: Animesh Kumar Dubey
 """
 
 import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -164,6 +167,46 @@ def test_slow_guessing_stays_below_the_detector_on_fixed(fixed, clock):
     assert events(fixed, "authn_brute_force_suspected") == []
     assert login(fixed, "bob", "plum-tractor-anvil-77").status_code == 200
     assert events(fixed, "authn_login_success")[0]["user"] == "bob"
+
+
+def test_parallel_guesses_cannot_step_over_the_threshold_on_fixed(clock):
+    """Failures 10 and 11 arrive together: each must see its own count, or both see 11 and nobody raises the event."""
+    def slow_clock():
+        time.sleep(0.02)  # every look at the clock lets the other thread run
+        return clock.now
+
+    app = fixed_app.create_app(clock=slow_clock)
+    sec, together = app.state.security, threading.Barrier(2)
+    for _ in range(9):
+        login(TestClient(app), "alice")
+
+    def fail(_):
+        together.wait()
+        sec.login_failed("rid", "alice", "192.0.2.1", known=True)
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(fail, range(2)))
+    assert len(events(TestClient(app), "authn_brute_force_suspected")) == 1
+
+
+def test_made_up_names_and_old_events_do_not_fill_the_memory_on_fixed(clock, monkeypatch):
+    monkeypatch.setattr(fixed_app, "_hash", lambda password: password.encode())
+    c = TestClient(fixed_app.create_app(clock=clock))
+    sec = c.app.state.security
+    for i in range(1_200):
+        assert login(c, f"no-such-user-{i}").status_code == 401
+    assert 'authn_login_fail"} 1200.0' in c.get("/metrics").text  # every one of them is an event and is counted
+    assert len(sec.failures) == 0  # but only accounts that exist can be broken into, so only they have a counter
+    assert len(sec.lines()) == 1_000  # the events themselves went to the log; memory keeps the latest
+    login(c, "bob")
+    assert list(sec.failures) == ["bob"]
+    c.delete("/admin/users/bob", headers={"X-User": "admin"})
+    assert len(sec.failures) == 0
+
+
+def test_without_a_log_file_the_events_go_to_the_console_on_fixed(capfd):
+    login(TestClient(fixed_app.create_app()), "alice")
+    assert '"event": "authn_login_fail"' in capfd.readouterr().err
 
 
 def test_metrics_count_every_event_and_start_at_zero_on_fixed(fixed):

@@ -3,6 +3,8 @@
 Author: Animesh Kumar Dubey
 """
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -92,3 +94,24 @@ def test_enumeration_with_one_account(env):
     fixed = enumerate_ids(getter(auth["alice"]), "/fixed", range(1000, 1040), my_id=1)
     assert vuln["foreign_invoices"] == 15 and vuln["foreign_cents"] > 0
     assert fixed["foreign_invoices"] == 0 and fixed["found"] == 15
+
+
+def test_parallel_requests_never_get_each_others_rows():
+    store = Store()
+    users = [store.user_for(store.login(name)) for name in ("alice", "bob")]
+
+    def ask(i: int) -> tuple:
+        user, invoice_id = users[i % 2], 1001 + i % 30  # odd ids are alice's, even ids bob's
+        row = store.invoice_for(user, invoice_id)
+        listed = {r["owner_id"] for r in store.invoices_of(user.id)} if i % 20 < 2 else {user.id}
+        return row and (row["id"], row["owner_id"]) == (invoice_id, user.id), listed == {user.id}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert set(pool.map(ask, range(6000))) == {(True, True)}
+
+
+def test_an_id_too_large_for_the_database_is_a_client_error(env):
+    client, auth = env
+    for path in ("/vulnerable/invoices/", "/fixed/invoices/"):
+        assert client.get(path + "9" * 30, headers=auth["alice"]).status_code == 422
+        assert client.patch(path + "9" * 30, json={"status": "void"}, headers=auth["alice"]).status_code == 422

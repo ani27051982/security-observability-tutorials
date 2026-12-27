@@ -5,12 +5,14 @@ Author: Animesh Kumar Dubey
 The bucket allows a burst of ``capacity`` and then a sustained ``rate``. When it is empty the
 answer carries the exact wait: ``retry_after = ceil((cost - tokens) / rate)`` seconds, which the
 API returns as ``Retry-After`` with status 429. The state per key is two numbers (tokens and the
-last refill time), so memory grows with active keys, not with requests.
+last refill time). A bucket that has had time to fill up again is the same as no bucket, so it is
+dropped: memory grows with the keys of the last few minutes, not with every name ever tried.
 """
 
 from __future__ import annotations
 
 import math
+import threading
 import time
 from dataclasses import dataclass
 from typing import Callable, Protocol
@@ -39,9 +41,23 @@ class TokenBucket:
             raise ValueError("capacity must be >= 1 and rate > 0")
         self.capacity, self.rate, self.clock = capacity, rate, clock
         self.state: dict[str, tuple[float, float]] = {}
+        self.lock = threading.Lock()  # two parallel requests must not both take the last token
+        self.next_sweep = clock() + capacity / rate
+
+    def _sweep(self, now: float) -> None:
+        """Once per fill time, drop every bucket that is full again."""
+        if now >= self.next_sweep:
+            self.state = {k: (tokens, last) for k, (tokens, last) in self.state.items()
+                          if tokens + (now - last) * self.rate < self.capacity}
+            self.next_sweep = now + self.capacity / self.rate
 
     def take(self, key: str, cost: int = 1) -> Decision:
-        now = self.clock()
+        with self.lock:
+            now = self.clock()
+            self._sweep(now)
+            return self._take(key, cost, now)
+
+    def _take(self, key: str, cost: int, now: float) -> Decision:
         tokens, last = self.state.get(key, (float(self.capacity), now))
         tokens = min(self.capacity, tokens + (now - last) * self.rate)
         if tokens >= cost:
@@ -53,11 +69,14 @@ class TokenBucket:
 
 
 # The same algorithm as one atomic Redis script, so every replica draws from one bucket per key.
+# The time comes from Redis too: with each replica's own clock, a few seconds of skew between two
+# replicas would count as refill time on every switch from one to the other.
 REDIS_SCRIPT = """
 local capacity = tonumber(ARGV[1])
 local rate = tonumber(ARGV[2])
-local now = tonumber(ARGV[3])
-local cost = tonumber(ARGV[4])
+local cost = tonumber(ARGV[3])
+local time = redis.call('TIME')
+local now = tonumber(time[1]) + tonumber(time[2]) / 1000000
 local state = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
 local tokens = tonumber(state[1]) or capacity
 local ts = tonumber(state[2]) or now
@@ -67,20 +86,19 @@ if tokens >= cost then
   tokens = tokens - cost
   allowed = 1
 end
-redis.call('HSET', KEYS[1], 'tokens', tostring(tokens), 'ts', tostring(now))
+redis.call('HSET', KEYS[1], 'tokens', tostring(tokens), 'ts', string.format('%.6f', now))
 redis.call('EXPIRE', KEYS[1], math.ceil(capacity / rate) + 1)
 return {allowed, tostring(tokens)}
 """
 
 
 class RedisTokenBucket:
-    def __init__(self, client, capacity: int, rate: float, clock: Callable[[], float] = time.time,
-                 prefix: str = "rl:") -> None:
-        self.client, self.capacity, self.rate, self.clock, self.prefix = client, capacity, rate, clock, prefix
+    def __init__(self, client, capacity: int, rate: float, prefix: str = "rl:") -> None:
+        self.client, self.capacity, self.rate, self.prefix = client, capacity, rate, prefix
         self.script = client.register_script(REDIS_SCRIPT)
 
     def take(self, key: str, cost: int = 1) -> Decision:
-        allowed, tokens = self.script(keys=[self.prefix + key], args=[self.capacity, self.rate, self.clock(), cost])
+        allowed, tokens = self.script(keys=[self.prefix + key], args=[self.capacity, self.rate, cost])
         tokens = float(tokens)
         if int(allowed):
             return Decision(True, int(tokens), 0, self.capacity)

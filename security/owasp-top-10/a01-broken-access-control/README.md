@@ -57,7 +57,7 @@ Ids are sequential, so the IDOR "attack" is a `for` loop: five requests found tw
 
 - Five attacks, written once in [`tests/owasp_a01_attacks.py`](tests/owasp_a01_attacks.py), succeed against both vulnerable apps and fail against both fixed apps.
 - Fixed apps: the owner (or an admin) reads an invoice; anyone else gets 404, identical to a missing id. Files resolve inside the documents folder only (`..`, absolute paths, symlinks, `.` and names with NUL refused with 400). `/admin/**` and `DELETE /api/users/{name}` need the admin role (401 without credentials, 403 with a user's). `PATCH /api/me` accepts only the display name; any other field is 422 and nothing is written.
-- Every refusal in the fixed apps writes one JSON log line with `security_event`, user, method, path and the reason.
+- Every refusal in the fixed apps writes one JSON log line with `security_event`, user, method, path and the reason (for a bad path, the file name): a missing or wrong password (401), a missing role (403), someone else's invoice (404), a path outside the folder (400) and a forbidden field (422).
 
 **Non-functional**
 
@@ -148,6 +148,8 @@ The Java fix checks first and binds second, so a request with one good and one f
 {"invoice": 1002, "method": "GET", "path": "/api/invoices/1002", "reason": "not_owner", "security_event": "access_denied", "user": "alice"}
 ```
 
+The values come from the caller, so they are escaped as JSON strings, quotes, backslashes and line breaks included. If only the quotes were escaped, a file name with a line break in it would write a second log line of the attacker's choice, for example a fake successful login.
+
 ## Run it
 
 | Target | What it does |
@@ -175,7 +177,7 @@ curl localhost:8101/admin/report                                          # no c
 | [`tests/regression/test_a01_regression.py`](tests/regression/test_a01_regression.py) | regression | the full attack matrix (every status code, what was stolen) and the fixed app's security events equal the golden files |
 | [`tests/integration/test_a01_live_servers.py`](tests/integration/test_a01_live_servers.py) | integration | the same script over real HTTP against uvicorn and the Spring Boot jars, vulnerable and fixed: all four equal `attack_matrix.json` |
 | [`vulnerable/java/.../A01VulnExploitTest.java`](vulnerable/java/src/test/java/dev/animesh/secobs/owasp/a01/vuln/A01VulnExploitTest.java) | JUnit | IDOR, `../` and absolute traversal, open `/admin/report`, delete as a user, `role` via `DataBinder` all succeed |
-| [`fixed/java/.../A01FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a01/fixed/A01FixedExploitTest.java) | JUnit | the same attacks get 404, 400, 401/403, 403 and 422; the log carries the JSON events |
+| [`fixed/java/.../A01FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a01/fixed/A01FixedExploitTest.java) | JUnit | the same attacks get 404, 400, 401/403, 403 and 422; the log carries the JSON events; a file name with a line break cannot forge a second one |
 | `StoreDefaultsTest.java` (both modules) | JUnit | without configured users every password is random |
 
 ## Failure modes

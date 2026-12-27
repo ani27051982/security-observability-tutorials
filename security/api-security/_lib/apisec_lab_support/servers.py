@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Iterator
 
@@ -33,9 +34,13 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         for k, v in headers.items():
             self.send_header(k, v)
-        self.send_header("Content-Length", str(len(body)))
+        if isinstance(body, bytes):
+            self.send_header("Content-Length", str(len(body)))
+            body = [body]
         self.end_headers()
-        self.wfile.write(body)
+        with contextlib.suppress(BrokenPipeError, ConnectionResetError):  # the client may give up first
+            for chunk in body:
+                self.wfile.write(chunk)
 
     def log_message(self, *args):
         pass
@@ -65,3 +70,8 @@ def cdn_routes() -> dict:
 
 def redirect_to(url: str) -> tuple:
     return 302, {"Location": url}, b""
+
+
+def drip_reply() -> tuple:
+    """One byte every 100 ms for 3 s: each read is fast, the whole reply is not."""
+    return 200, {"Content-Type": "text/plain"}, (time.sleep(0.1) or b"x" for _ in range(30))

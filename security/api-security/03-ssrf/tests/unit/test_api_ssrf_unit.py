@@ -6,7 +6,11 @@ Two local servers stand in for the network: a fake metadata service on 127.0.0.1
 CDN on 127.0.0.2 (declared public for the lab). No traffic leaves the machine.
 """
 
+import gzip
 import ipaddress
+import time
+import tracemalloc
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -15,7 +19,7 @@ from fastapi.testclient import TestClient
 from api_ssrf.api import create_app, policy_from_env
 from api_ssrf.fetchers import fetch_naive, fetch_vulnerable
 from api_ssrf.guard import Blocked, Policy, address_problem, check_then_fetch, fetch_fixed, lab_resolver, validate
-from apisec_lab_support.servers import CREDENTIALS_PATH, cdn_routes, metadata_routes, redirect_to, serve
+from apisec_lab_support.servers import CREDENTIALS_PATH, cdn_routes, drip_reply, metadata_routes, redirect_to, serve
 
 
 @pytest.fixture(scope="module")
@@ -24,6 +28,7 @@ def lab():
         meta_url = f"http://127.0.0.1:{meta[1]}{CREDENTIALS_PATH}"
         cdn[2]["/redirect"] = redirect_to(meta_url)
         cdn[2]["/hop"] = redirect_to("/logo.txt")
+        cdn[2]["/drip"] = drip_reply
         cdn[2]["/loop"] = redirect_to("/loop")
         policy = Policy(frozenset({"cdn.lab.test"}), allowed_ports=frozenset({80, 443, cdn[1]}),
                         lab_public_nets=(ipaddress.ip_network("127.0.0.2/32"),))
@@ -102,6 +107,10 @@ def test_trailing_dot_and_case_do_not_bypass_the_allow_list(lab):
     (["100.64.0.1"], "not globally routable"),
     (["::ffff:127.0.0.1"], "loopback"),
     (["fd00::1"], "private"),
+    # IPv6 spellings that carry 127.0.0.1 inside: NAT64 (two prefixes), 6to4, Teredo, IPv4-compatible
+    (["64:ff9b::7f00:1"], "reserved"), (["64:ff9b:1::7f00:1"], "private"), (["2002:7f00:1::"], "private"),
+    (["2001::7f00:1"], "private"), (["::7f00:1"], "reserved"),
+    (["fec0::1"], "site-local"),                  # deprecated (RFC 3879), but still not the internet
     (["93.184.215.14", "10.0.0.5"], "private"),   # one bad record in a round-robin answer is enough
     ([], "no address"),
 ])
@@ -156,6 +165,38 @@ def test_http_endpoints(lab):
     assert client.post("/fixed/preview", json={"url": lab["meta_url"]}).status_code == 400
     assert client.post("/fixed/preview", json={"url": f"{lab['cdn']}/logo.txt"}).json()["body"] == "public logo bytes"
     assert client.post("/vulnerable/preview", json={"url": "http://127.0.0.1:1/"}).status_code == 502
+    down = TestClient(create_app(Policy(frozenset({"cdn.lab.test"}), frozenset({1}), lab_public_nets=lab["policy"].lab_public_nets),
+                                 lab["resolver"])).post("/fixed/preview", json={"url": "http://cdn.lab.test:1/"})
+    assert (down.status_code, down.json()) == (502, {"detail": "upstream error"})
+
+
+def test_the_time_limit_covers_the_whole_reply(lab):
+    policy = replace(lab["policy"], timeout=0.5)
+    start = time.monotonic()
+    with pytest.raises(httpx.TimeoutException):
+        fetch_fixed(f"{lab['cdn']}/drip", policy, lab["resolver"])
+    assert time.monotonic() - start < 1.5
+
+
+def test_a_small_compressed_reply_cannot_unpack_into_a_large_one():
+    bomb = gzip.compress(gzip.compress(b"0" * 50_000_000))      # a few hundred bytes, "gzip, gzip"
+    transport = httpx.MockTransport(lambda req: httpx.Response(200, headers={"Content-Encoding": "gzip, gzip"},
+                                                               stream=httpx.ByteStream(bomb)))
+    tracemalloc.start()
+    try:
+        with pytest.raises(Blocked, match="compressed"):
+            fetch_fixed("http://cdn.example.com/", Policy(frozenset({"cdn.example.com"})), lambda h: ["93.184.215.14"], transport)
+        assert len(bomb) < 1000 and tracemalloc.get_traced_memory()[1] < 5_000_000
+    finally:
+        tracemalloc.stop()
+
+
+@pytest.mark.parametrize("url", ["http://[::1", "http://cdn.lab.test:port/", "http://127.0.0.1/", "", "x"])
+def test_fixed_answers_every_refusal_the_same_way(lab, url, caplog):
+    client = TestClient(create_app(lab["policy"], lab["resolver"]), raise_server_exceptions=False)
+    r = client.post("/fixed/preview", json={"url": url})
+    assert (r.status_code, r.json()) == (400, {"detail": "this URL cannot be previewed"})
+    assert "preview refused" in caplog.text          # the reason is for the log, not for the caller
 
 
 def test_policy_from_env():

@@ -3,8 +3,13 @@
 Author: Animesh Kumar Dubey
 """
 
+import contextlib
+import http.server
 import logging
 import sqlite3
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
@@ -75,6 +80,34 @@ def test_unreachable_default_auth_url_fails_open_and_closed_for_real():
     assert get_report(TestClient(fixed_app.create_app())).status_code == 503
 
 
+class Dripping(http.server.BaseHTTPRequestHandler):
+    """Answers at once, then sends one byte of the reply every 0.2 s: no single read ever times out."""
+
+    def do_POST(self):
+        reply = b'{"active": false}'
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        with contextlib.suppress(OSError):  # the client hangs up at its limit
+            for i in range(len(reply)):
+                self.wfile.write(reply[i:i + 1])
+                self.wfile.flush()
+                time.sleep(0.2)
+
+    def log_message(self, *args):
+        pass
+
+
+def test_a_dripping_dependency_cannot_hold_a_request_on_fixed():
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Dripping) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        c = TestClient(fixed_app.create_app(auth_url=f"http://127.0.0.1:{server.server_address[1]}/introspect"))
+        started = time.monotonic()
+        assert get_report(c).status_code == 503
+        assert time.monotonic() - started < 2  # the whole reply would take 3.4 s
+        server.shutdown()
+
+
 # --- 2. what an error tells the client ---------------------------------------------------------
 def test_unhandled_error_leaks_dsn_password_and_source_on_vulnerable():
     r = client("vulnerable").post("/imports", json={"title": "Q3"})
@@ -97,6 +130,13 @@ def test_unhandled_error_is_generic_with_an_incident_id_on_fixed(caplog):
 @pytest.mark.parametrize("side", ["vulnerable", "fixed"])
 def test_valid_import_works_on_both(side):
     assert client(side).post("/imports", json={"rows": [1, 2]}).json() == {"imported": 2}
+
+
+def test_a_malformed_request_is_the_clients_error_on_fixed():
+    c = client("fixed")
+    assert c.post("/imports", content=b"{not json").status_code == 422
+    assert c.post("/transfer", json={"source": "alice", "target": "bob", "amount": 10**30}).status_code == 422
+    assert c.get("/reports/abc").status_code == 422
 
 
 # --- 3. resource exhaustion on the error path --------------------------------------------------
@@ -178,3 +218,18 @@ def test_successful_transfer_on_both(side):
     c = client(side)
     assert c.post("/transfer", json={"source": "alice", "target": "bob", "amount": 300}).json() == {"status": "done"}
     assert c.get("/accounts").json() == {"alice": 700, "bob": 1300}
+
+
+@pytest.mark.parametrize("side", ["vulnerable", "fixed"])
+def test_balances_read_during_transfers_are_whole(side):
+    c = TestClient(APPS[side].create_app(), raise_server_exceptions=False)
+    transfer = {"source": "alice", "target": "bob", "amount": 1}
+
+    def call(i: int) -> tuple[int, int]:
+        if i % 2:
+            return c.post("/transfer", json=transfer).status_code, 2000
+        r = c.get("/accounts")
+        return r.status_code, sum(r.json().values()) if r.status_code == 200 else 0
+
+    with c, ThreadPoolExecutor(max_workers=8) as pool:
+        assert set(pool.map(call, range(1000))) == {(200, 2000)}

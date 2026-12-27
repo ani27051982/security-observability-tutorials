@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -39,6 +40,9 @@ public class Supply {
         }
     }
 
+    static final Pattern NAME = Pattern.compile("[A-Za-z0-9._-]+");                 // the characters PEP 508 allows
+    static final Pattern RELEASE = Pattern.compile("[0-9]{1,9}(\\.[0-9]{1,9})*");  // a final release; 9 digits fit an int
+
     public final Map<String, Map<String, Map<String, String>>> catalog = new LinkedHashMap<>();
     public final Map<String, String> routes = new TreeMap<>();      // name prefix -> the one index allowed
     public final Map<String, Locked> lock = new TreeMap<>();
@@ -51,7 +55,7 @@ public class Supply {
     }
 
     public static int[] versionKey(String version) {
-        return Arrays.stream(version.split("\\D+")).filter(s -> !s.isEmpty()).mapToInt(Integer::parseInt).toArray();
+        return Arrays.stream(version.split("\\.")).mapToInt(Integer::parseInt).toArray();
     }
 
     /** Damerau-Levenshtein, optimal string alignment: insert, delete, substitute, swap neighbours. */
@@ -78,7 +82,8 @@ public class Supply {
         TreeSet<String> sorted = new TreeSet<>();
         known.forEach(sorted::add);
         for (String k : sorted) {
-            if (!k.equals(name) && (editDistance(name, k) <= 2 || flat.equals(k.replace("-", "")))) {
+            boolean near = Math.abs(name.length() - k.length()) <= 2 && editDistance(name, k) <= 2; // no table for a huge name
+            if (!k.equals(name) && (near || flat.equals(k.replace("-", "")))) {
                 return Optional.of(k);
             }
         }
@@ -122,6 +127,12 @@ public class Supply {
 
     public Map<String, String> install(String rawName, String version, byte[] artifact, String signatureB64, String keyId)
             throws Exception {
+        if (!NAME.matcher(rawName).matches()) {
+            throw new SupplyChainException("bad_name", "a plugin name has only letters, digits, '.', '_' and '-'");
+        }
+        if (!RELEASE.matcher(version).matches()) { // 2.0.0-rc1 is older than 2.0.0, but its digits say newer
+            throw new SupplyChainException("bad_version", "a plugin version is a plain release such as 2.0.0");
+        }
         String name = normalize(rawName);
         String digest = sha256(artifact); // computed here, never taken from the upload
         if (signatureB64 == null || signatureB64.isBlank()) {
@@ -143,11 +154,12 @@ public class Supply {
         if (!valid) {
             throw new SupplyChainException("bad_signature", "signature does not match " + name + " " + version);
         }
-        Map<String, String> current = installed.get(name);
-        if (current != null && Arrays.compare(versionKey(version), versionKey(current.get("version"))) <= 0) {
-            throw new SupplyChainException("rollback", name + " " + version + " is not newer than " + current.get("version"));
-        }
-        installed.put(name, Map.of("version", version, "sha256", digest, "key_id", keyId));
+        installed.compute(name, (n, current) -> { // compare and write in one step: two uploads at once cannot roll back
+            if (current != null && Arrays.compare(versionKey(version), versionKey(current.get("version"))) <= 0) {
+                throw new SupplyChainException("rollback", n + " " + version + " is not newer than " + current.get("version"));
+            }
+            return Map.of("version", version, "sha256", digest, "key_id", keyId);
+        });
         return Map.of("installed", name, "version", version);
     }
 }

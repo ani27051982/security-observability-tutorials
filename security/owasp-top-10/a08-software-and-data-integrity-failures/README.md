@@ -62,11 +62,11 @@ allowlist filter is the bridge, not the destination.
 Functional (tested in Python and Java):
 
 - Preferences cookies are `base64url(json).base64url(HMAC-SHA256(key, json))`; anything else,
-  a wrong tag, more than 4 KB or a JSON value that is not an object is a 400. The key is random
-  per process (32 bytes).
+  a wrong tag, more than 4 KB or a JSON value that is not an object is a 400. Preferences that would not fit
+  are refused with 422 when they are saved. The key is random per process (32 bytes).
 - Webhooks are accepted only with `X-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>." + raw body)>`,
-  `|now - t| <= 300 s`, compared in constant time; the same event id is applied once; seen ids
-  older than 600 s are forgotten (a replay of them fails the timestamp check anyway).
+  `|now - t| <= 300 s`, compared in constant time; the same event id is applied once, also when it is delivered twice at the
+  same moment; ids are remembered for 31 days, longer than the provider can send an event again.
 - Updates install only when the Ed25519 signature over the canonical manifest verifies with the
   pinned key, the artifact's SHA-256 equals the signed one, the version is newer, and the name is
   `[a-z][a-z0-9-]{0,40}`; nothing is written otherwise.
@@ -120,10 +120,16 @@ event = json.loads(body)
 if event["id"] in seen_events: return {"received": event["id"], "duplicate": True}
 ```
 
-Two details the tests pin down: re-serialising the JSON (`json.dumps(json.loads(body), indent=2)`)
+Three details the tests pin down: re-serialising the JSON (`json.dumps(json.loads(body), indent=2)`)
 breaks the signature, so the check must run on raw bytes (Java: `@RequestBody byte[] body`);
-and a replay of a captured, valid request inside the window is accepted as a no-op, which is also
-what makes provider retries safe.
+a replay of a captured, valid request inside the window is accepted as a no-op; and the ids must be
+kept much longer than the window. It is tempting to forget an id after 600 s, because a captured
+request is too old by then. But a provider signs **every delivery attempt with a new timestamp**
+([Stripe](https://docs.stripe.com/webhooks) retries for up to three days and lets you resend by hand
+for up to 30), so a late retry passes the timestamp check, and a shop that had forgotten the id would
+set a refunded order back to paid. Only requests with a valid signature are remembered, so an
+attacker cannot fill the list. In production it is a table with a unique key on the event id,
+written in the same transaction as the order.
 
 ### 3. Updates: a checksum is not a signature
 
@@ -145,7 +151,7 @@ artifact, so whoever controls one controls both.
 | CI002 | `${{ github.event.pull_request.title }}`, `head_ref`, comment bodies... inside `run:` | script injection via a PR title or branch name |
 | CI003 | `curl ... \| sh` | the Codecov bash uploader compromise (2021) |
 | CI004 | `uses: owner/action@tag` | tj-actions/changed-files tags moved to a malicious commit (March 2025) |
-| CI005 | no top-level `permissions:` or `write-all` | every job holds a write token |
+| CI005 | no top-level `permissions:` or `write-all` | every job gets the default token, which may write everything in repositories and organizations created before [February 2023](https://github.blog/changelog/2023-02-02-github-actions-updating-the-default-github_token-permissions-to-read-only/) |
 | CI006 | a job publishing a release without `attest-build-provenance` | nobody can verify which commit built the artifact |
 
 `ci/fixed-release.yml` passes untrusted text through `env:` (the shell sees a variable, not code),
@@ -167,11 +173,11 @@ make run-fixed       # http://127.0.0.1:8608 with A08_WEBHOOK_SECRET=dev-only-no
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a08_integrity_unit.py` | unit | pickle RCE on vulnerable, refused on fixed; signed cookie round trip, forgery, size, shape; forged, wrong-key, swapped-body, reformatted, replayed and stale webhooks; checksum-only updater installs evil and rollbacks, signed updater rejects 6 attacks and writes nothing; auditor finds CI001-CI006 and passes the fixed workflow |
+| `tests/unit/test_a08_integrity_unit.py` | unit | pickle RCE on vulnerable, refused on fixed; signed cookie round trip, forgery, size, shape; forged, wrong-key, swapped-body, reformatted, replayed and stale webhooks; a provider's retry 1, 3 and 30 days later is a duplicate; malformed headers and bodies are 401 and 422, not a crash; checksum-only updater installs evil and rollbacks, signed updater rejects 7 attacks and writes nothing; auditor finds CI001-CI006 and passes the fixed workflow |
 | `tests/regression/test_a08_findings_regression.py` | regression | auditor findings and the attack outcome table match golden/ |
 | `tests/integration/test_a08_over_http_integration.py` | integration | the pickle cookie runs code in the uvicorn process (PID differs from the test's); unsigned webhook 200 vs 401; signed webhook over HTTP with the secret from the environment |
 | `vulnerable/java/.../IntegrityExploitTest.java` | JUnit | `ReportExportJob` writes its file over real HTTP although the response is 500; forged webhook; swapped and rolled-back plugin install |
-| `fixed/java/.../IntegrityDefenceTest.java` | JUnit | signed JSON cookies, JEP 290 rejects the gadget before `readObject`, webhook checks, Ed25519 updater, startup fails without a secret |
+| `fixed/java/.../IntegrityDefenceTest.java` | JUnit | signed JSON cookies, JEP 290 rejects the gadget before `readObject`, webhook checks (one event delivered four times at once is applied once), Ed25519 updater, startup fails without a secret |
 
 ## Failure modes
 
@@ -179,6 +185,7 @@ make run-fixed       # http://127.0.0.1:8608 with A08_WEBHOOK_SECRET=dev-only-no
 |---|---|---|
 | Signature checked on re-serialised JSON | valid provider webhooks fail, or a framework normalises the attacker's body into a valid one | verify the raw request bytes, then parse |
 | `==` on tags | timing side channel on the tag | `hmac.compare_digest`, `MessageDigest.isEqual` |
+| Event ids forgotten when the timestamp window closes | a retry hours later has a new timestamp and is applied again | keep ids longer than the provider retries or resends |
 | No timestamp in the signed string | a captured webhook works forever | sign `t.body`, enforce a window, dedupe ids |
 | Cookie key derived from something guessable or shared between environments | staging cookies work in production | 32 random bytes per environment from a secret store; rotate with a key id |
 | Blocklist filter for `ObjectInputStream` | next library upgrade brings a new gadget | allowlist (`...;!*`), then remove Java serialization |

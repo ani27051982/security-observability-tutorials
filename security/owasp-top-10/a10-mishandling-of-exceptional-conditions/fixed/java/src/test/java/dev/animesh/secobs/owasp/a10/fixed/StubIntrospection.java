@@ -8,7 +8,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
 final class StubIntrospection {
-    enum Mode { NORMAL, SLOW, GARBAGE, NO_FIELD, ERROR_500, DROP }
+    enum Mode { NORMAL, SLOW, GARBAGE, NO_FIELD, ERROR_500, DROP, DRIP }
 
     static volatile Mode mode = Mode.NORMAL;
     static final HttpServer SERVER = start();
@@ -36,7 +36,13 @@ final class StubIntrospection {
                 if (mode == Mode.SLOW) sleep(3000);
                 byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
                 ex.sendResponseHeaders(mode == Mode.ERROR_500 ? 500 : 200, bytes.length);
-                ex.getResponseBody().write(bytes);
+                for (byte b : bytes) {
+                    ex.getResponseBody().write(b);
+                    if (mode == Mode.DRIP) {             // headers at once, then one byte of the body at a time
+                        ex.getResponseBody().flush();
+                        sleep(200);
+                    }
+                }
                 ex.close();
             });
             s.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());

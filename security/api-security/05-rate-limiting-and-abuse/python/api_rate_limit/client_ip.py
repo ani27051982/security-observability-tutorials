@@ -5,7 +5,8 @@ Author: Animesh Kumar Dubey
 Each proxy *appends* the address it received the request from. The left of the list is whatever
 the client wrote, so it is attacker-controlled. With N trusted proxies in front of the app, the
 client is the N-th entry from the right; a request that did not come through a trusted proxy is
-keyed by its own peer address.
+keyed by its own peer address. An entry that is not an IP address (``unknown``, ``ip:port``) is not used
+as a key: with a port in it, every new connection would get a fresh bucket.
 """
 
 from __future__ import annotations
@@ -25,10 +26,7 @@ def trusted_client_ip(peer: str, xff: str | None, trusted_proxies: tuple[str, ..
     nets = [ipaddress.ip_network(p) for p in trusted_proxies]
 
     def trusted(ip: str) -> bool:
-        try:
-            return any(ipaddress.ip_address(ip) in n for n in nets)
-        except ValueError:
-            return False
+        return is_ip(ip) and any(ipaddress.ip_address(ip) in n for n in nets)
 
     if not trusted(peer) or not xff:
         return peer
@@ -37,4 +35,22 @@ def trusted_client_ip(peer: str, xff: str | None, trusted_proxies: tuple[str, ..
     for _ in range(hops - 1):
         if chain and trusted(chain[-1]):
             chain.pop()
-    return chain[-1] if chain else peer
+    return chain[-1] if chain and is_ip(chain[-1]) else peer
+
+
+def is_ip(text: str) -> bool:
+    try:
+        ipaddress.ip_address(text)
+        return True
+    except ValueError:
+        return False
+
+
+def limit_key(ip: str) -> str:
+    """An IPv6 customer usually owns a whole /64 (2**64 addresses): the bucket belongs to the network."""
+    if not is_ip(ip):
+        return ip
+    addr = ipaddress.ip_address(ip)
+    if addr.version == 4:
+        return str(addr)
+    return str(addr.ipv4_mapped or ipaddress.ip_network((addr, 64), strict=False))

@@ -36,6 +36,14 @@ public class InvoiceController {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "not found");
     }
 
+    /** A field the body must carry: without this check a missing status is stored as null and breaks the owner's list. */
+    private static String required(Map<String, String> body, String field) {
+        if (body.get(field) == null) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, field + " is required");
+        }
+        return body.get(field);
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     org.springframework.http.ResponseEntity<Map<String, String>> error(ResponseStatusException e) {
         return org.springframework.http.ResponseEntity.status(e.getStatusCode()).body(Map.of("detail", String.valueOf(e.getReason())));
@@ -48,7 +56,7 @@ public class InvoiceController {
 
     @PostMapping("/login")
     public Map<String, String> login(@RequestBody Map<String, String> body) {
-        return Map.of("token", repo.login(body.get("user"))
+        return Map.of("token", repo.login(required(body, "user"))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "unknown user")));
     }
 
@@ -77,7 +85,7 @@ public class InvoiceController {
                                       @RequestBody Map<String, String> body) {
         user(a);
         Invoice inv = repo.byId(id).orElseThrow(InvoiceController::notFound);
-        inv.status = body.get("status");
+        inv.status = required(body, "status");
         return Map.of("id", id, "status", inv.status);
     }
 
@@ -97,7 +105,7 @@ public class InvoiceController {
     public Map<String, Object> fPatch(@RequestHeader(value = "Authorization", defaultValue = "") String a, @PathVariable long id,
                                       @RequestBody Map<String, String> body) {
         Invoice inv = repo.writableBy(user(a), id).orElseThrow(InvoiceController::notFound);
-        inv.status = body.get("status");
+        inv.status = required(body, "status");
         return Map.of("id", id, "status", inv.status);
     }
 }

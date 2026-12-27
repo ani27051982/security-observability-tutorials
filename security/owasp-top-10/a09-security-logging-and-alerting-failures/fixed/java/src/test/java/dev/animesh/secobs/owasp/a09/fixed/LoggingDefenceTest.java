@@ -57,6 +57,7 @@ class LoggingDefenceTest {
 
     @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
+    @Autowired SecurityEvents security;
 
     private ResultActions login(String user, String password) throws Exception {
         return mvc.perform(post("/login").contentType(MediaType.APPLICATION_JSON)
@@ -141,6 +142,17 @@ class LoggingDefenceTest {
         }
         assertThat(events(out, "authn_brute_force_suspected")).isEmpty();
         assertThat(events(out, "authn_login_fail")).hasSize(15);
+    }
+
+    @Test
+    void madeUpNamesAreEventsButGetNoCounter(CapturedOutput out) throws Exception {
+        for (int i = 0; i < 50; i++) login("no-such-user-" + i, "x");
+        assertThat(events(out, "authn_login_fail")).hasSize(50);
+        assertThat(security.failures).isEmpty();               // the attacker chooses these names, so they must not stay
+        login("bob", "x");
+        assertThat(security.failures).containsOnlyKeys("bob");
+        mvc.perform(delete("/admin/users/bob").header("X-User", "admin")).andExpect(status().isOk());
+        assertThat(security.failures).isEmpty();
     }
 
     @Test

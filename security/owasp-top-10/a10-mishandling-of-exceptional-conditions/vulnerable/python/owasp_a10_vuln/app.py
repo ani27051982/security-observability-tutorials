@@ -100,14 +100,14 @@ def create_app(auth_url: str = "http://127.0.0.1:9/introspect", transport: httpx
         return {"id": page_count, "pages": 3}
 
     @app.post("/transfer")
-    def transfer(body: TransferIn) -> dict:
+    async def transfer(body: TransferIn) -> dict:
         db.execute("UPDATE accounts SET balance = balance - ? WHERE name = ?", (body.amount, body.source))
         if db.execute("UPDATE accounts SET balance = balance + ? WHERE name = ?", (body.amount, body.target)).rowcount != 1:
             raise LookupError(f"unknown account {body.target}")  # the debit is already committed
         return {"status": "done"}
 
     @app.get("/accounts")
-    def accounts() -> dict:
+    async def accounts() -> dict:  # async like transfer: one thread uses the shared connection
         return dict(db.execute("SELECT name, balance FROM accounts ORDER BY name").fetchall())
 
     return app

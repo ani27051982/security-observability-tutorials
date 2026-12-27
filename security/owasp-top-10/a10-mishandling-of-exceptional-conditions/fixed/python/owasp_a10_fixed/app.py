@@ -3,16 +3,17 @@
 Author: Animesh Kumar Dubey
 
 1. Fail closed: anything but a well-formed reply with ``"active": true`` denies the request. An
-   unreachable or slow introspection service is a 503 (``Retry-After: 5``), not a pass; the call
-   has a 0.5 s timeout so a hung dependency cannot hold requests either.
+   unreachable or slow introspection service is a 503 (``Retry-After: 5``), not a pass; the whole
+   call has 0.5 s, so a dependency that hangs or drips its reply cannot hold requests either.
 2. Generic errors: the client gets ``{"error": "internal error", "incident_id": ...}``; the details
    go to the server log under the same incident id.
-3. Cleanup on every path: the renderer slot is held with ``async with``, so an exception releases it.
+3. Cleanup on every path: the renderer slot is released in ``finally``, so an exception releases it too.
 4. One transaction: debit and credit commit together or roll back together.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sqlite3
@@ -25,6 +26,7 @@ from pydantic import BaseModel, Field
 
 DSN = "postgresql://reports:dev-only-not-a-secret@db.internal:5432/reports"
 POOL_SIZE = 5
+AUTH_SECONDS = 0.5
 log = logging.getLogger("a10.fixed")
 
 
@@ -46,7 +48,7 @@ class Pool:
 class TransferIn(BaseModel):
     source: str
     target: str
-    amount: int = Field(gt=0)
+    amount: int = Field(gt=0, le=2**63 - 1)  # what the database column can hold
 
 
 def create_app(auth_url: str = "http://127.0.0.1:9/introspect", transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
@@ -65,11 +67,12 @@ def create_app(auth_url: str = "http://127.0.0.1:9/introspect", transport: httpx
 
     async def authorize(token: str) -> None:
         try:
-            async with httpx.AsyncClient(transport=transport, timeout=0.5) as client:
+            # httpx's own timeout starts again with every read; asyncio.timeout covers the call from start to end
+            async with asyncio.timeout(AUTH_SECONDS), httpx.AsyncClient(transport=transport, timeout=AUTH_SECONDS) as client:
                 response = await client.post(auth_url, data={"token": token})
                 response.raise_for_status()
                 reply = response.json()
-        except (httpx.HTTPError, ValueError) as e:
+        except (httpx.HTTPError, TimeoutError, ValueError) as e:
             log.warning("introspection failed (%s), denying request", type(e).__name__)
             raise HTTPException(503, "authorization unavailable", headers={"Retry-After": "5"}) from None
         if not isinstance(reply, dict) or reply.get("active") is not True:  # only an explicit yes is a yes
@@ -86,7 +89,10 @@ def create_app(auth_url: str = "http://127.0.0.1:9/introspect", transport: httpx
 
     @app.post("/imports")
     async def import_report(request: Request) -> dict:
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HTTPException(422, "the body must be JSON") from None
         if "rows" not in body:
             raise RuntimeError(f"import failed: could not reach {DSN} for {body}")
         return {"imported": len(body["rows"])}
@@ -119,7 +125,7 @@ def create_app(auth_url: str = "http://127.0.0.1:9/introspect", transport: httpx
         return {"status": "done"}
 
     @app.get("/accounts")
-    def accounts() -> dict:
+    async def accounts() -> dict:  # async like transfer: one thread uses the shared connection
         return dict(db.execute("SELECT name, balance FROM accounts ORDER BY name").fetchall())
 
     return app

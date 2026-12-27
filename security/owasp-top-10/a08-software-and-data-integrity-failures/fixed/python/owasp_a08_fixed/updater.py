@@ -38,7 +38,7 @@ def apply_update(manifest: dict, artifact: bytes, install_dir: Path, installed_v
                  trusted_key: Ed25519PublicKey) -> Path:
     try:
         trusted_key.verify(bytes.fromhex(manifest.get("signature", "")), canonical(manifest))
-    except (InvalidSignature, ValueError, KeyError):
+    except (InvalidSignature, ValueError, KeyError, TypeError):
         raise UpdateRejected("manifest signature invalid") from None
     if hashlib.sha256(artifact).hexdigest() != manifest["sha256"]:
         raise UpdateRejected("artifact does not match the signed manifest")

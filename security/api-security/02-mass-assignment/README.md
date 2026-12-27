@@ -47,8 +47,8 @@ fields are **rejected** or **ignored**:
 | rejected (422, field named) | client bugs surface; probing shows up as 422 bursts in logs | your own API and clients (default here) |
 | ignored | old clients sending removed fields keep working | public APIs with long-lived clients, with logging of ignored keys |
 
-Spring Boot sets Jackson's `FAIL_ON_UNKNOWN_PROPERTIES` to false, so it **ignores** by default: an
-explicit allow-list does not depend on that setting.
+Jackson 3 (in Spring Boot 4) has `FAIL_ON_UNKNOWN_PROPERTIES` off, and Spring Boot 3 switched it off for
+Jackson 2, so both **ignore** by default: an explicit allow-list does not depend on that setting.
 
 ## Requirements
 
@@ -57,8 +57,9 @@ explicit allow-list does not depend on that setting.
 - An account with user-owned fields (`email`, `display_name`) and server-owned fields (`id`, `role`,
   `is_verified`, `credit_cents`, `org_id`).
 - Vulnerable sign-up and profile update copy every key that names a field.
-- Fixed sign-up and update accept only `email` and `display_name`, validate them (e-mail shape, 1 to 254
-  characters), change only what was sent, and answer 422 naming every unexpected or invalid field.
+- Fixed sign-up and update accept only `email` and `display_name`, validate them (e-mail shape, at most 254
+  characters; display name 1 to 80 characters, not blank; never `null`), change only what was
+  sent, and answer 422 naming every unexpected or invalid field.
 
 **Non-functional**
 
@@ -86,12 +87,15 @@ json.updateValue(a, body);           // role, is_verified, credit_cents, org_id:
 ```python
 class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    display_name: str | None = Field(default=None, min_length=1, max_length=80)
-    email: str | None = Field(default=None, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
+    display_name: str = Field(default=None, min_length=1, max_length=80, pattern=r"\S")
+    email: str = Field(default=None, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
 
 for key, value in update.model_dump(exclude_unset=True).items():
     setattr(account, key, value)
 ```
+
+The type is `str`, not `str | None`. With `| None`, a body of `{"email": null}` is a valid update and
+erases the stored address, because `exclude_unset` only drops fields that were not sent.
 
 **Fixed, Java**: the body is read as a map and checked against an explicit allow-list before anything is
 copied by hand:
@@ -108,7 +112,7 @@ if (!bad.isEmpty()) {
 
 ```bash
 make test          # unit, regression, integration (both apps over HTTP)
-make unit          # 9 tests
+make unit          # 14 tests
 make java          # 92% lines
 make run           # 127.0.0.1:8080
 ```
@@ -117,7 +121,7 @@ make run           # 127.0.0.1:8080
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_api_mass_assignment_unit.py` | unit | sign-up with the four privileged fields succeeds on /vulnerable and is 422 on /fixed with all four named; /vulnerable sign-up can choose an existing id; each server-owned field is writable through /vulnerable/users/me and refused by /fixed; partial updates; unknown keys ignored vs named |
+| `tests/unit/test_api_mass_assignment_unit.py` | unit | sign-up with the four privileged fields succeeds on /vulnerable and is 422 on /fixed with all four named; /vulnerable sign-up can choose an existing id; each server-owned field is writable through /vulnerable/users/me and refused by /fixed; partial updates; null, blank and too long values refused; unknown keys ignored vs named |
 | `tests/regression/test_api_mass_assignment_regression.py` | regression | the account each sign-up path creates from one malicious body |
 | `tests/integration/test_api_mass_assignment_integration.py` | integration | escalation through sign-up and profile update over HTTP against the Python and Java apps |
 | `java/src/test/.../MassAssignmentTest.java` | Java unit | the same, per field, with MockMvc |
@@ -129,6 +133,7 @@ make run           # 127.0.0.1:8080
 | Entity as request body | every new column is writable by clients the day it is added | DTOs per endpoint; the entity never binds from input |
 | Block-list of forbidden fields | the next sensitive field is forgotten | allow-list what the client may set |
 | One DTO for create, update and admin | admin-only fields leak into user endpoints | one input model per use case |
+| `null` treated as "not sent" | a PATCH with `null` erases a required field | refuse `null`, or document it as delete |
 | Nested objects bound wholesale (`profile.org`) | tenant or owner changed through a sub-object | nested DTOs with the same rules |
 | Output models reused as input | read-only fields like `id` become writable | separate read and write models |
 

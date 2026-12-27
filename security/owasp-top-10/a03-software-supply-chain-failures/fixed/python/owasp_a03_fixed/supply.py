@@ -9,7 +9,8 @@ Author: Animesh Kumar Dubey
    one is reported as a typosquat.
 3. **Signatures**: a plugin is installed only when an Ed25519 key we trust signed
    ``{name, version, sha256}``; the digest is computed here, never taken from the upload, and
-   a version lower than or equal to the installed one is a rollback.
+   a version lower than or equal to the installed one is a rollback. Versions are plain numbers
+   (``2.0.0``): a pre-release such as ``2.0.0-rc1`` is refused, because it is older than ``2.0.0``.
 """
 
 from __future__ import annotations
@@ -18,10 +19,14 @@ import base64
 import hashlib
 import json
 import re
+import threading
 from dataclasses import dataclass, field
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+NAME = re.compile(r"[A-Za-z0-9._-]+")               # the characters PEP 508 allows in a name
+RELEASE = re.compile(r"[0-9]{1,9}(\.[0-9]{1,9})*")  # a final release; 9 digits fit Java's int
 
 Catalog = dict[str, dict[str, dict[str, str]]]  # index -> package -> version -> sha256
 
@@ -37,7 +42,7 @@ def normalize(name: str) -> str:
 
 
 def version_key(version: str) -> tuple[int, ...]:
-    return tuple(int(p) for p in re.findall(r"\d+", version))
+    return tuple(int(p) for p in version.split("."))
 
 
 def edit_distance(a: str, b: str) -> int:
@@ -56,7 +61,8 @@ def typosquat_of(name: str, known) -> str | None:
     """The known name that ``name`` imitates (one or two edits, or the same without separators)."""
     flat = name.replace("-", "")
     for k in sorted(known):
-        if k != name and (edit_distance(name, k) <= 2 or flat == k.replace("-", "")):
+        near = abs(len(name) - len(k)) <= 2 and edit_distance(name, k) <= 2  # no table for a huge name
+        if k != name and (near or flat == k.replace("-", "")):
             return k
     return None
 
@@ -109,8 +115,13 @@ def signed_payload(name: str, version: str, sha256: str) -> bytes:
 class PluginStore:
     trusted_keys: dict[str, Ed25519PublicKey]
     installed: dict[str, dict] = field(default_factory=dict)
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def install(self, name: str, version: str, artifact: bytes, signature_b64: str | None, key_id: str | None) -> dict:
+        if not NAME.fullmatch(name):
+            raise SupplyChainError("bad_name", "a plugin name has only letters, digits, '.', '_' and '-'")
+        if not RELEASE.fullmatch(version):
+            raise SupplyChainError("bad_version", "a plugin version is a plain release such as 2.0.0")
         name = normalize(name)
         sha256 = hashlib.sha256(artifact).hexdigest()  # computed here, never taken from the upload
         if not signature_b64:
@@ -122,8 +133,9 @@ class PluginStore:
             key.verify(base64.b64decode(signature_b64), signed_payload(name, version, sha256))
         except (InvalidSignature, ValueError):
             raise SupplyChainError("bad_signature", f"signature does not match {name} {version}") from None
-        current = self.installed.get(name)
-        if current and version_key(version) <= version_key(current["version"]):
-            raise SupplyChainError("rollback", f"{name} {version} is not newer than {current['version']}")
-        self.installed[name] = {"version": version, "sha256": sha256, "key_id": key_id}
+        with self.lock:  # compare and write in one step, or two uploads at once can end on the older one
+            current = self.installed.get(name)
+            if current and version_key(version) <= version_key(current["version"]):
+                raise SupplyChainError("rollback", f"{name} {version} is not newer than {current['version']}")
+            self.installed[name] = {"version": version, "sha256": sha256, "key_id": key_id}
         return {"installed": name, "version": version}

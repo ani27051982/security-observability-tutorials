@@ -12,20 +12,28 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.ServletRequestPathUtils;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import tools.jackson.core.JacksonException;
 
 @Component
 public class AuthFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(AuthFilter.class);
+    private static final PathPattern PROTECTED = PathPatternParser.defaultInstance.parse("/reports/**");
     private final IntrospectionClient client;
 
     public AuthFilter(IntrospectionClient client) {
         this.client = client;
     }
 
+    /**
+     * The same matcher that Spring MVC uses to find the controller. getRequestURI() is the text as it was sent:
+     * "/%72eports/7" does not start with "/reports/", and Spring still routes it to the report.
+     */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/reports/");
+        return !PROTECTED.matches(ServletRequestPathUtils.parseAndCache(request).pathWithinApplication());
     }
 
     @Override

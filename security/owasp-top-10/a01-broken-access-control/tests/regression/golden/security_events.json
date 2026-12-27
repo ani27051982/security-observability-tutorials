@@ -25,6 +25,13 @@
   {
     "method": "GET",
     "path": "/admin/report",
+    "reason": "no_credentials",
+    "security_event": "authentication_failed",
+    "user": null
+  },
+  {
+    "method": "GET",
+    "path": "/admin/report",
     "reason": "role",
     "security_event": "access_denied",
     "user": "alice"
@@ -34,6 +41,14 @@
     "path": "/api/users/carol",
     "reason": "role",
     "security_event": "access_denied",
+    "user": "alice"
+  },
+  {
+    "fields": "role",
+    "method": "PATCH",
+    "path": "/api/me",
+    "reason": "forbidden_field",
+    "security_event": "mass_assignment",
     "user": "alice"
   }
 ]

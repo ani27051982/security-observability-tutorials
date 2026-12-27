@@ -62,6 +62,18 @@ class MassAssignmentTest {
     }
 
     @Test
+    void fixedUpdateRefusesNullBlankAndTooLongValues() throws Exception {
+        String auth = token();
+        for (String body : new String[] {"{\"email\":null}", "{\"display_name\":null}", "{\"display_name\":\"   \"}",
+            "{\"display_name\":\"" + "x".repeat(81) + "\"}", "{\"email\":\"a@" + "b".repeat(253) + "\"}"}) {
+            mvc.perform(patch("/fixed/users/me").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.rejected_fields.length()").value(1));
+        }
+        mvc.perform(get("/users/me").header("Authorization", auth)).andExpect(jsonPath("$.email").value("eve@example.test"))
+                .andExpect(jsonPath("$.display_name").value("Eve"));
+    }
+
+    @Test
     void fixedUpdateChangesOnlyWhatWasSentAndNeedsAuth() throws Exception {
         String auth = token();
         mvc.perform(patch("/fixed/users/me").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)

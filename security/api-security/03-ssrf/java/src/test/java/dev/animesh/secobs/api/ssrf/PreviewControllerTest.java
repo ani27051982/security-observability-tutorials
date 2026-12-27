@@ -58,7 +58,10 @@ class PreviewControllerTest {
         mvc.perform(post("/naive/preview").contentType(MediaType.APPLICATION_JSON).content(json(LAB.metaUrl())))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/fixed/preview").contentType(MediaType.APPLICATION_JSON).content(json(LAB.metaUrl())))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("this URL cannot be previewed"));
+        mvc.perform(post("/fixed/preview").contentType(MediaType.APPLICATION_JSON)
+                .content(json("http://cdn.lab.test:" + LAB.cdnPort() + "/big"))).andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.detail").value("upstream error"));
         mvc.perform(post("/fixed/preview").contentType(MediaType.APPLICATION_JSON)
                 .content(json("http://cdn.lab.test:" + LAB.cdnPort() + "/logo.txt"))).andExpect(jsonPath("$.body").value("public logo bytes"));
         mvc.perform(post("/vulnerable/preview").contentType(MediaType.APPLICATION_JSON).content(json("http://127.0.0.1:1/")))

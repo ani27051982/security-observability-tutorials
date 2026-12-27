@@ -100,7 +100,7 @@ def parse_order_xml(body: bytes) -> list[str]:
 
 def create_app(env: dict | None = None) -> FastAPI:
     env = dict(os.environ if env is None else env)
-    admin_password = check_admin_password(env.get("OWASP_A02_ADMIN_PASSWORD"))
+    admin_password = check_admin_password(env.get("OWASP_A02_ADMIN_PASSWORD")).encode()
     origins = [o.strip() for o in env.get("OWASP_A02_ALLOWED_ORIGINS", "https://shop.example").split(",") if o.strip()]
     if "*" in origins:
         raise InsecureConfiguration("a wildcard origin is not allowed together with credentials")
@@ -138,7 +138,8 @@ def create_app(env: dict | None = None) -> FastAPI:
 
     @app.post("/admin/login")
     def admin_login(body: dict) -> dict:
-        ok = body.get("username") == "admin" and hmac.compare_digest(str(body.get("password", "")), admin_password)
+        given = str(body.get("password", "")).encode("utf-8", "replace")  # bytes: str must be ASCII-only here
+        ok = body.get("username") == "admin" and hmac.compare_digest(given, admin_password)
         return {"admin": ok}
 
     @app.post("/api/orders/import")

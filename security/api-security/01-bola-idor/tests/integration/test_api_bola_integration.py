@@ -73,3 +73,10 @@ def test_row_level_security_catches_the_forgotten_owner_check(postgres):
     assert as_alice(postgres, forgotten_where) == []         # as the app role: no row
     assert as_alice(postgres, "SELECT count(*) FROM invoices") == ["15"]
     assert as_alice(postgres, f"UPDATE invoices SET amount_cents = 0 WHERE id = {bobs}") == ["UPDATE 0"]
+
+
+def test_row_level_security_without_a_user_shows_nothing(postgres):
+    """After a SET LOCAL transaction ends the setting is '' on that connection, not NULL."""
+    count = "SELECT count(*) FROM invoices"
+    out = psql(postgres, f"BEGIN; SET LOCAL app.user_id = '1'; COMMIT; BEGIN; SET LOCAL ROLE app_user; {count}; COMMIT;")
+    assert out.splitlines()[-2] == "0"

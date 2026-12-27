@@ -6,6 +6,7 @@ package dev.animesh.secobs.api.ratelimit;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -47,9 +48,10 @@ public class LimitController {
     }
 
     static boolean passwordOk(Map<String, String> body) {
-        String expected = USERS.getOrDefault(String.valueOf(body.get("username")), "\0");
-        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+        String expected = USERS.get(String.valueOf(body.get("username")));
+        boolean same = MessageDigest.isEqual(String.valueOf(expected).getBytes(StandardCharsets.UTF_8),
                 String.valueOf(body.get("password")).getBytes(StandardCharsets.UTF_8));
+        return same && expected != null;
     }
 
     static ResponseEntity<Map<String, Object>> loginResult(Map<String, String> body) {
@@ -74,8 +76,9 @@ public class LimitController {
 
     @PostMapping("/fixed/login")
     public ResponseEntity<Map<String, Object>> fLogin(@RequestBody Map<String, String> body, HttpServletRequest req) {
-        String client = ClientIp.trustedClientIp(req.getRemoteAddr(), req.getHeader("X-Forwarded-For"), trustedProxies, 1);
-        TokenBucket.Decision d = ip.take("ip:" + client);
+        String xff = String.join(",", Collections.list(req.getHeaders("X-Forwarded-For")));   // several header lines are one list
+        String client = ClientIp.trustedClientIp(req.getRemoteAddr(), xff, trustedProxies, 1);
+        TokenBucket.Decision d = ip.take("ip:" + ClientIp.limitKey(client));
         if (!d.allowed()) {
             return tooMany(d, "5;w=60");
         }

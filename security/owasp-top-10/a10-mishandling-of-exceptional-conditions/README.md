@@ -63,11 +63,12 @@ bounded, explicit policy, not `except: allow`.
 
 Functional (Python and Java tests):
 
-- `/reports/{id}` passes only when the introspection reply is a JSON object with `"active": true`
-  (boolean); connection errors, timeouts (0.5 s), non-2xx and non-JSON replies are 503 with
+- `/reports/{id}`, however its path is spelled (`/%72eports/7`), passes only when the introspection reply is a JSON object with `"active": true`
+  (boolean); connection errors, timeouts (0.5 s for the whole call), non-2xx and non-JSON replies are 503 with
   `Retry-After: 5`; `"active": false`, a missing field or `"false"` as a string are 401.
 - Unhandled exceptions return `{"error": "internal error", "incident_id": <uuid>}`; the log line
-  with that id carries the exception and its message.
+  with that id carries the exception and its message. A malformed request (an id that is not a number, a body that is
+  not JSON) is a 4xx, not an incident.
 - A renderer slot is released on every path; malformed ids are 422; a genuinely full pool is 503.
 - A transfer commits both updates or neither: unknown source or target (404), insufficient funds
   (409, via `CHECK (balance >= 0)`), non-positive amounts (422) and unexpected database errors
@@ -91,11 +92,11 @@ except Exception as e:                            # down, timeout, garbage
 
 # fixed/python/owasp_a10_fixed/app.py
 try:
-    async with httpx.AsyncClient(transport=transport, timeout=0.5) as client:
+    async with asyncio.timeout(0.5), httpx.AsyncClient(transport=transport, timeout=0.5) as client:
         response = await client.post(auth_url, data={"token": token})
         response.raise_for_status()
         reply = response.json()
-except (httpx.HTTPError, ValueError) as e:
+except (httpx.HTTPError, TimeoutError, ValueError) as e:
     raise HTTPException(503, "authorization unavailable", headers={"Retry-After": "5"}) from None
 if not isinstance(reply, dict) or reply.get("active") is not True:   # only an explicit yes is a yes
     raise HTTPException(401, "token is not active")
@@ -105,7 +106,18 @@ The Java filter is the same decision in `OncePerRequestFilter.doFilterInternal`:
 `catch (Exception e) { active = true; }`, the fixed one catches `IOException | JacksonException`
 and `InterruptedException` (restoring the interrupt flag) and sends 503, and compares with
 `Boolean.TRUE.equals(reply.get("active"))`. The JUnit tests run a real JDK `HttpServer` as the
-introspection service in six modes, including one that drops the connection without answering.
+introspection service in seven modes, including one that drops the connection without answering.
+
+**A timeout is only a limit if it covers the whole call.** httpx's `timeout=0.5` allows 0.5 s for *each* read, and on
+JDK 21 `HttpRequest.timeout` stops counting when the reply's headers arrive. A dependency that sends one byte every
+0.2 s passes both and holds the request for as long as it likes. The fixed services put one limit around everything:
+`asyncio.timeout` in Python, `sendAsync(...).get(500 ms)` in Java.
+
+**The check must see the path that the router sees.** A filter that skips every path that does not start with
+`/reports/` looks right, but `getRequestURI()` returns the text as it was sent. `GET /%72eports/7` and
+`GET /reports;x=1/7` do not start with `/reports/`, Spring still routes both to the report, and the filter let them
+through without a token. The fixed filter asks the same `PathPattern` matcher that Spring MVC uses; Spring Security's
+`requestMatchers` do this for you. FastAPI has no such gap here, because the check is called inside the endpoint.
 
 ### 2. What an exception tells the client
 
@@ -175,11 +187,11 @@ make run-vulnerable   # http://127.0.0.1:8610 (A10_AUTH_URL points at the intros
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a10_exceptional_conditions_unit.py` | unit | 5 failure modes let an expired token in on vulnerable and are 503/401 on fixed, plus a real closed port; leaked DSN and traceback vs incident id with the details in the log; pool drained by 5 errors vs 50 errors and still healthy; lost 300 vs rollback for unknown accounts, insufficient funds and an injected disk error |
+| `tests/unit/test_a10_exceptional_conditions_unit.py` | unit | 5 failure modes let an expired token in on vulnerable and are 503/401 on fixed, plus a real closed port and a service that drips its reply; a malformed request is a 422; leaked DSN and traceback vs incident id with the details in the log; pool drained by 5 errors vs 50 errors and still healthy; lost 300 vs rollback for unknown accounts, insufficient funds and an injected disk error; balances read during 500 transfers are never half done |
 | `tests/regression/test_a10_outcomes_regression.py` | regression | the outcome table matches `golden/outcomes.json` |
 | `tests/integration/test_a10_dependency_failure_integration.py` | integration | both services under uvicorn against a real introspection process: normal (200/401), stopped (200 vs 503), 3 s slow (200 vs 503) |
 | `vulnerable/java/.../ExceptionalExploitTest.java` | JUnit | fail open in 5 stub modes, leaked DSN and stack trace, pool exhaustion, lost money |
-| `fixed/java/.../ExceptionalDefenceTest.java` | JUnit | fail closed within 2 s even for a 3 s dependency, interrupted thread denied, incident id in body and log, slots released, 4 rollback cases plus an injected database error |
+| `fixed/java/.../ExceptionalDefenceTest.java` | JUnit | fail closed within 2 s even for a 3 s or a dripping dependency, 7 spellings of the path without a token, interrupted thread denied, incident id in body and log, slots released, 4 rollback cases plus an injected database error |
 
 ## Failure modes
 
@@ -187,6 +199,7 @@ make run-vulnerable   # http://127.0.0.1:8610 (A10_AUTH_URL points at the intros
 |---|---|---|
 | `catch (Exception e)` around a security check | auth outage = open door | catch narrowly, deny by default, alert on the 503 rate |
 | Defaults that allow: `reply.get("active", True)`, Java `reply.getOrDefault("active", true)`, or a negative flag such as `Boolean.parseBoolean(revoked)`, which is `false` for `null` | a schema change upstream drops or renames the field and everyone gets access | allow only on the exact expected value (`Boolean.TRUE.equals(active)`); a missing field denies |
+| A security filter that compares the raw request path | `/%72eports/7` skips the check | match with the router's own matcher, or deny every path that is not listed as public |
 | No timeout or a long one on a dependency | threads pile up, then the service dies with it | tight timeouts, a circuit breaker, `Retry-After` |
 | Debug error pages in production | stack traces and secrets in responses | generic body + incident id; check it with a test like this one |
 | Cleanup only on the happy path | slow leak, then a total outage triggered by bad input | `with`, `try`-with-resources, `finally` |

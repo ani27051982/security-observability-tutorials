@@ -25,6 +25,7 @@ public class PreviewController {
         Fetchers.Result run() throws Exception;
     }
 
+    private static final System.Logger LOG = System.getLogger("api-ssrf");
     private final SsrfGuard.Policy policy;
     private final DnsResolver resolver;
 
@@ -46,16 +47,19 @@ public class PreviewController {
         return Arrays.stream(csv.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
-    static ResponseEntity<Map<String, Object>> answer(Fetch fetch) {
+    /** explain = false: the reason goes to the log; told to the caller it maps the internal network. */
+    static ResponseEntity<Map<String, Object>> answer(Fetch fetch, boolean explain) {
         try {
             Fetchers.Result r = fetch.run();
             String body = new String(r.body(), StandardCharsets.UTF_8);
             return ResponseEntity.ok(Map.of("status", r.status(), "body", body.substring(0, Math.min(2048, body.length())),
                     "hops", r.hops()));
         } catch (SsrfGuard.Blocked e) {
-            return ResponseEntity.badRequest().body(Map.of("detail", "blocked: " + e.getMessage()));
+            LOG.log(System.Logger.Level.WARNING, "preview refused: " + e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("detail", explain ? "blocked: " + e.getMessage() : "this URL cannot be previewed"));
         } catch (Exception e) {
-            return ResponseEntity.status(502).body(Map.of("detail", "upstream error: " + e.getClass().getSimpleName()));
+            LOG.log(System.Logger.Level.WARNING, "preview failed: " + e);
+            return ResponseEntity.status(502).body(Map.of("detail", explain ? "upstream error: " + e.getClass().getSimpleName() : "upstream error"));
         }
     }
 
@@ -66,16 +70,16 @@ public class PreviewController {
 
     @PostMapping("/vulnerable/preview")
     public ResponseEntity<Map<String, Object>> vulnerable(@RequestBody Map<String, String> body) {
-        return answer(() -> Fetchers.vulnerable(body.get("url")));
+        return answer(() -> Fetchers.vulnerable(body.get("url")), true);
     }
 
     @PostMapping("/naive/preview")
     public ResponseEntity<Map<String, Object>> naive(@RequestBody Map<String, String> body) {
-        return answer(() -> Fetchers.naive(body.get("url")));
+        return answer(() -> Fetchers.naive(body.get("url")), true);
     }
 
     @PostMapping("/fixed/preview")
     public ResponseEntity<Map<String, Object>> fixed(@RequestBody Map<String, String> body) {
-        return answer(() -> Fetchers.fixed(body.get("url"), policy, resolver));
+        return answer(() -> Fetchers.fixed(body.get("url"), policy, resolver), false);
     }
 }

@@ -30,9 +30,9 @@ import datetime as dt
 import logging
 import sqlite3
 import uuid
-from typing import AsyncIterator, Awaitable, Callable
+from typing import Annotated, AsyncIterator, Awaitable, Callable
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Path, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 CATALOG = {"book": 1500, "pen": 200}
@@ -40,6 +40,7 @@ COUPONS = {"WELCOME20": 20}
 START_BALANCE = 10_000
 MAX_QUANTITY = 10
 DAILY_WITHDRAW_LIMIT = 5_000
+MAX_INT = 2**63 - 1  # the largest number a database column holds; without a limit a longer one is a 500
 ASK_AGAIN_AFTER = 30  # seconds: longer than one bank call can take, so the first call is over
 ASK_AGAIN_UNTIL = 23 * 3600  # banks forget a reference (Stripe: after 24 h at the earliest) and would pay again
 
@@ -92,9 +93,10 @@ class OrderIn(BaseModel):
 class WithdrawIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     user: str
-    amount: int = Field(gt=0)
+    amount: int = Field(gt=0, le=MAX_INT)
 
 
+OrderId = Annotated[int, Path(le=MAX_INT)]
 Clock = Callable[[], dt.datetime]
 # payout(ref, user, amount): returning means paid, PayoutRefused means never paid, any other exception
 # means nobody knows. ``ref`` is the idempotency key: the bank pays one ref at most once.
@@ -170,7 +172,7 @@ def create_app(payout_delay: float = 0.02, clock: Clock | None = None, payout: P
             raise HTTPException(409, f"order is {order_row(order_id)['status']}, expected {src}")
 
     @app.post("/orders/{order_id}/pay")
-    async def pay(order_id: int) -> dict:
+    async def pay(order_id: OrderId) -> dict:
         o = order_row(order_id)
         db.execute("BEGIN IMMEDIATE")
         try:
@@ -186,7 +188,7 @@ def create_app(payout_delay: float = 0.02, clock: Clock | None = None, payout: P
         return order_row(order_id)
 
     @app.post("/orders/{order_id}/ship")
-    async def ship(order_id: int) -> dict:
+    async def ship(order_id: OrderId) -> dict:
         transition(order_id, "paid", "shipped")
         return order_row(order_id)
 

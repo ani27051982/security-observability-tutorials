@@ -1,8 +1,8 @@
 // HTTP: sign-up and profile edits. /vulnerable binds the JSON onto the entity (Jackson sets every
 // property it finds); /fixed reads the body as a map, rejects any key outside the allow-list with
 // 422 naming it, validates the allowed ones and copies them by hand.
-// Note: Spring Boot turns FAIL_ON_UNKNOWN_PROPERTIES off, so unknown keys are silently dropped by
-// default; that hides probing. The explicit allow-list does not depend on that setting.
+// Note: FAIL_ON_UNKNOWN_PROPERTIES is off by default in Jackson 3, so unknown keys are silently dropped;
+// that hides probing. The explicit allow-list does not depend on that setting.
 // Author: Animesh Kumar Dubey
 package dev.animesh.secobs.api.massassign;
 
@@ -60,11 +60,11 @@ public class AccountController {
         Set<String> out = new TreeSet<>(body.keySet());
         out.removeAll(allowed);
         for (String f : allowed) {
-            Object v = body.get(f);
-            if (v == null && !required) {
-                continue;
+            if (!required && !body.containsKey(f)) {
+                continue;   // left out is fine; a null is not, it would erase the stored value
             }
-            boolean ok = v instanceof String s && !s.isBlank() && s.length() <= 254 && (!f.equals("email") || EMAIL.matcher(s).matches());
+            boolean ok = body.get(f) instanceof String s
+                    && (f.equals("email") ? s.length() <= 254 && EMAIL.matcher(s).matches() : s.length() <= 80 && !s.isBlank());
             if (!ok) {
                 out.add(f);
             }

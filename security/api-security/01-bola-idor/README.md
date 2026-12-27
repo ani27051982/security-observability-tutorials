@@ -80,7 +80,7 @@ want defence in depth.
 **The vulnerable lookup** (`python/api_bola/store.py`):
 
 ```python
-row = self.db.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+return self.row("SELECT * FROM invoices WHERE id = ?", (invoice_id,))
 ```
 
 It is parameterised, so it passes every SQL-injection review; the bug is what it does not ask.
@@ -91,7 +91,7 @@ and no code path that forgets the check:
 ```python
 if user.role == "support":
     return self.invoice_by_id(invoice_id)
-row = self.db.execute("SELECT * FROM invoices WHERE id = ? AND owner_id = ?", (invoice_id, user.id)).fetchone()
+return self.row("SELECT * FROM invoices WHERE id = ? AND owner_id = ?", (invoice_id, user.id))
 ```
 
 ```java
@@ -111,19 +111,27 @@ changing are different permissions.
 ```sql
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 CREATE POLICY invoices_owner ON invoices
-  USING (owner_id = current_setting('app.user_id', true)::bigint)
-  WITH CHECK (owner_id = current_setting('app.user_id', true)::bigint);
+  USING (owner_id = NULLIF(current_setting('app.user_id', true), '')::bigint)
+  WITH CHECK (owner_id = NULLIF(current_setting('app.user_id', true), '')::bigint);
 ```
 
 The application sets `app.user_id` per transaction (`SET LOCAL`) from the verified token. Then
 `SELECT owner_id FROM invoices WHERE id = <bob's>` returns nothing for alice, and an `UPDATE` touches 0
-rows, while the same query as the table owner (no RLS) leaks.
+rows, while the same query as the table owner (no RLS) leaks. `NULLIF` matters on pooled connections:
+once a `SET LOCAL` transaction has ended, the setting is an empty string there, not `NULL`, and
+`''::bigint` fails with an error. With `NULLIF`, a transaction that forgot to set the user sees 0 rows.
+
+**One shared connection needs a lock.** The right `WHERE` clause is not enough when two threads run
+statements on the same SQLite connection. Python's `sqlite3` reuses the prepared statement for the same
+SQL text, so without a lock bob's call for his invoice 1002 came back with alice's owner id and amount in
+it. `store.rows` reads the whole result under a lock; a service with a connection pool gets the same by giving each request its
+own connection.
 
 ## Run it
 
 ```bash
 make test          # unit, regression, integration (Python + Java apps, postgres:18.7-alpine)
-make unit          # 8 tests
+make unit          # 10 tests
 make java          # MockMvc, 97% lines
 make run           # 127.0.0.1:8080; POST /login {"user":"alice"} then GET /vulnerable/invoices/1002
 ```
@@ -132,10 +140,10 @@ make run           # 127.0.0.1:8080; POST /login {"user":"alice"} then GET /vuln
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_api_bola_unit.py` | unit | authentication required everywhere; foreign reads and writes succeed on /vulnerable and are 404 on /fixed; 404 bodies identical for foreign and missing; query-string owner ignored; leaked UUID references work on /vulnerable; support reads but cannot write; enumeration finds 15 foreign invoices vs 0 |
+| `tests/unit/test_api_bola_unit.py` | unit | authentication required everywhere; foreign reads and writes succeed on /vulnerable and are 404 on /fixed; 404 bodies identical for foreign and missing; query-string owner ignored; leaked UUID references work on /vulnerable; support reads but cannot write; enumeration finds 15 foreign invoices vs 0; 6,000 parallel reads each get their own row; an id beyond 64 bits is a 422 |
 | `tests/regression/test_api_bola_regression.py` | regression | the enumeration report per path |
-| `tests/integration/test_api_bola_integration.py` | integration | the enumeration over real HTTP against both running apps; Postgres RLS blocks the forgotten-owner query and the update |
-| `java/src/test/.../BolaTest.java` | Java unit | the same, with MockMvc |
+| `tests/integration/test_api_bola_integration.py` | integration | the enumeration over real HTTP against both running apps; Postgres RLS blocks the forgotten-owner query and the update, and shows nothing when no user is set |
+| `java/src/test/.../BolaTest.java` | Java unit | the same, with MockMvc; a body without a status is a 422 and changes nothing |
 
 ## Failure modes
 
@@ -146,6 +154,7 @@ make run           # 127.0.0.1:8080; POST /login {"user":"alice"} then GET /vuln
 | Random UUIDs as the fix | works until a link leaks | UUIDs reduce guessing, they do not authorize |
 | Owner taken from the request body or query | the client chooses whose data it sees | owner from the verified token only |
 | Bulk and export endpoints without the filter | a whole table in one call | the same scoped query; test list endpoints too |
+| Two threads on one SQLite connection | under load a request gets another customer's row | read all rows under a lock, or one connection per request |
 | RLS with a shared pooled connection and `SET` (not `SET LOCAL`) | the previous request's user leaks into the next | `SET LOCAL` inside the transaction |
 
 ## Real-world notes

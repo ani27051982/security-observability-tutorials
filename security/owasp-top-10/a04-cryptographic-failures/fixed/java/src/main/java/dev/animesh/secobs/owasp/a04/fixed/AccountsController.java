@@ -33,8 +33,14 @@ public class AccountsController {
         return Map.of("status", "ok");
     }
 
+    private static final ResponseEntity<?> TOO_LONG =
+            ResponseEntity.status(422).body(Map.of("detail", "a password has at most 72 bytes"));
+
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Credentials c) throws Exception {
+        if (!Accounts.fitsBcrypt(c.password())) {
+            return TOO_LONG;
+        }
         if (a.users.putIfAbsent(c.email(), new String[] {Accounts.BCRYPT.encode(c.password()), "user"}) != null) {
             return ResponseEntity.status(409).body(Map.of("detail", "exists"));
         }
@@ -82,7 +88,12 @@ public class AccountsController {
                 Accounts.digest(r.token()).getBytes(StandardCharsets.US_ASCII))) {
             return ResponseEntity.badRequest().body(Map.of("detail", "invalid token"));
         }
-        a.resets.remove(r.email());
+        if (!Accounts.fitsBcrypt(r.new_password())) {
+            return TOO_LONG; // before the token is used up
+        }
+        if (!a.resets.remove(r.email(), stored)) { // one request takes the token, a second one finds it gone
+            return ResponseEntity.badRequest().body(Map.of("detail", "invalid token"));
+        }
         a.users.get(r.email())[0] = Accounts.BCRYPT.encode(r.new_password());
         return ResponseEntity.ok(Map.of("reset", r.email()));
     }

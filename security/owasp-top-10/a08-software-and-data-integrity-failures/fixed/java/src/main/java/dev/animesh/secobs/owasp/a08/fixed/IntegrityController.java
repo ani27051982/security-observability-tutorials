@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,8 +30,9 @@ import tools.jackson.databind.json.JsonMapper;
 @RestController
 public class IntegrityController {
     static final long TOLERANCE_SECONDS = 300;
+    static final long REMEMBER_SECONDS = 31 * 86_400;             // longer than the provider can resend (Stripe: 30 days, by hand)
     final Map<Integer, String> orders = new ConcurrentHashMap<>(Map.of(1, "unpaid", 2, "unpaid"));
-    private final Map<String, Long> seen = new ConcurrentHashMap<>();
+    final Map<String, Long> seen = new LinkedHashMap<>();          // event id -> when it was applied, oldest first; guarded by itself
     private final JsonMapper json = JsonMapper.builder().build();
     private final SignedCookies cookies;
     private final byte[] secret;
@@ -59,7 +61,11 @@ public class IntegrityController {
     @PostMapping("/prefs")
     public ResponseEntity<Object> save(@RequestBody Object prefs) {
         if (!(prefs instanceof Map)) throw new ResponseStatusException(HttpStatusCode.valueOf(422), "preferences must be an object");
-        var cookie = ResponseCookie.from("prefs", cookies.sign(prefs)).httpOnly(true).sameSite("Lax").build();
+        String signed = cookies.sign(prefs);
+        if (signed.length() > SignedCookies.MAX_COOKIE) {          // read() would refuse it on every later request
+            throw new ResponseStatusException(HttpStatusCode.valueOf(422), "preferences are too large");
+        }
+        var cookie = ResponseCookie.from("prefs", signed).httpOnly(true).sameSite("Lax").build();
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(prefs);
     }
 
@@ -109,11 +115,14 @@ public class IntegrityController {
             throw new ResponseStatusException(HttpStatusCode.valueOf(422), "event needs id, order_id and status");
         }
         long now = clock.instant().getEpochSecond();
-        seen.values().removeIf(at -> at < now - 2 * TOLERANCE_SECONDS);
-        if (seen.containsKey(id)) return Map.of("received", id, "duplicate", true);
-        if (!orders.containsKey(orderId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "unknown order");
-        seen.put(id, now);
-        orders.put(orderId, event.get("status").toString());
+        synchronized (seen) {                                      // look and remember in one step: deliveries can overlap
+            var oldest = seen.values().iterator();
+            while (oldest.hasNext() && oldest.next() < now - REMEMBER_SECONDS) oldest.remove();
+            if (seen.containsKey(id)) return Map.of("received", id, "duplicate", true);
+            if (!orders.containsKey(orderId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "unknown order");
+            seen.put(id, now);
+            orders.put(orderId, event.get("status").toString());
+        }
         return Map.of("received", id, "duplicate", false);
     }
 

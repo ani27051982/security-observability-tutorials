@@ -217,7 +217,7 @@ for i in $(seq 10); do curl -s -XPOST localhost:8606/wallet/withdraw -H 'content
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a06_insecure_design_unit.py` | unit | each of the 5 attacks succeeds on vulnerable/ and is refused by fixed/; the 10-way race in-process (`asyncio.gather`); daily limit and its reset with an injected clock; a refused payout is refunded once, a timed-out one is held and asked again with the same reference, also with three settlers at once, after a crash before the call, and across midnight; constraints refuse a raw bad write |
+| `tests/unit/test_a06_insecure_design_unit.py` | unit | each of the 5 attacks succeeds on vulnerable/ and is refused by fixed/; the 10-way race in-process (`asyncio.gather`); daily limit and its reset with an injected clock; a refused payout is refunded once, a timed-out one is held and asked again with the same reference, also with three settlers at once, after a crash before the call, and across midnight; constraints refuse a raw bad write; a number too long for its database column is a 422, not a 500 |
 | `tests/regression/test_a06_attack_matrix_regression.py` | regression | the outcome table above, status codes and balances, matches `golden/attack_matrix.json` |
 | `tests/integration/test_a06_race_over_http_integration.py` | integration | the race over real HTTP to uvicorn with 10 threads behind a barrier: 10 accepted / 40,000 paid vs 1 / 4,000; ship-unpaid 200 vs 409 |
 | `vulnerable/java/.../ShopExploitTest.java` | JUnit | the same attacks on Spring MVC, including the race over real HTTP on Tomcat threads |

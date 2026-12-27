@@ -119,11 +119,16 @@ TLS-terminating proxy the app sees HTTP, so the lesson matches any request; the 
 `server.forward-headers-strategy` with `X-Forwarded-Proto`), and it answers a CORS request from an unknown
 origin with **403**, where FastAPI answers 200 without CORS headers. To a browser both mean "cannot read".
 
+A **crash** must carry the headers too. Starlette answers an unhandled exception in its outermost layer, outside
+every middleware of the app, so that 500 had no CSP, no HSTS and no CORS headers. The middleware therefore
+catches the exception, logs it and answers the 500 itself. Spring Security needs nothing extra: its headers stay
+on the response when Tomcat renders the error page (`CrashHeadersTest`).
+
 ## Run it
 
 ```bash
 make test          # unit, regression, integration (both apps over HTTP)
-make unit          # 10 tests
+make unit          # 11 tests
 make java          # 97% lines
 make run           # curl -i -H 'Origin: https://evil-example.com' --cookie session=lab-session-alice localhost:8080/vulnerable/account
 ```
@@ -132,10 +137,10 @@ make run           # curl -i -H 'Origin: https://evil-example.com' --cookie sess
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_api_headers_cors_unit.py` | unit | three attacker origins can read the account on /vulnerable and none on /fixed; the frontend still works; the suffix bug; `Vary: Origin` on every fixed response; preflight limits; all seven headers on /fixed and none on /vulnerable |
+| `tests/unit/test_api_headers_cors_unit.py` | unit | three attacker origins can read the account on /vulnerable and none on /fixed; the frontend still works; the suffix bug; `Vary: Origin` on every fixed response; preflight limits; all seven headers on /fixed, also on a crash, and none on /vulnerable |
 | `tests/regression/test_api_headers_cors_regression.py` | regression | the exact response headers for five scenarios on both paths |
 | `tests/integration/test_api_headers_cors_integration.py` | integration | the attacker origin and the frontend against the running Python and Java apps, headers on the wire |
-| `java/src/test/.../HeadersCorsTest.java` | Java unit | the same with Spring Security and MockMvc |
+| `java/src/test/.../HeadersCorsTest.java` | Java unit | the same with Spring Security and MockMvc; `CrashHeadersTest`: the headers on a crash, on a real port |
 
 ## Failure modes
 
@@ -146,6 +151,7 @@ make run           # curl -i -H 'Origin: https://evil-example.com' --cookie sess
 | `null` allowed | sandboxed iframes and local files get in | never allow `null` with credentials |
 | `*` with credentials | browsers refuse it, so teams switch to reflection | see the first row |
 | No `Vary: Origin` | a CDN caches one origin's grant for everyone | always send it when the answer depends on Origin |
+| Headers added only to normal answers | the 500 page of a crash has none | catch the exception in the middleware that adds them, and test it |
 | HSTS only on HTTPS behind a proxy | the header never appears | forward headers or write it unconditionally |
 
 ## Real-world notes

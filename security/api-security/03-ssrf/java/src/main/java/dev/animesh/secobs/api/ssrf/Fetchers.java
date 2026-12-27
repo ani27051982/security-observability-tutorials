@@ -14,6 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.ConnectionConfig;
@@ -21,6 +25,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.io.CloseMode;
 import org.apache.hc.core5.util.Timeout;
 
 public final class Fetchers {
@@ -28,6 +33,9 @@ public final class Fetchers {
 
     static final Set<String> NAIVE_BLOCKLIST = Set.of("localhost", "127.0.0.1", "0.0.0.0", "169.254.169.254",
             "metadata.google.internal", "[::1]");
+
+    static final long TOTAL_SECONDS = 3;
+    private static final ScheduledExecutorService ALARM = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
 
     private Fetchers() {}
 
@@ -52,17 +60,20 @@ public final class Fetchers {
         return vulnerable(url);
     }
 
-    /** FIXED: URL rules per hop, the guarded resolver at connect time, manual redirects, a size cap. */
+    /** FIXED: URL rules per hop, the guarded resolver at connect time, manual redirects, a size cap, one time limit. */
     public static Result fixed(String url, SsrfGuard.Policy policy, DnsResolver resolver) throws Exception {
         ConnectionConfig timeouts = ConnectionConfig.custom().setConnectTimeout(Timeout.ofSeconds(3))
                 .setSocketTimeout(Timeout.ofSeconds(3)).build();
         List<String> hops = new ArrayList<>();
+        ScheduledFuture<?> alarm = null;
         try (CloseableHttpClient client = HttpClients.custom().disableRedirectHandling()
                 .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver)
                         .setDefaultConnectionConfig(timeouts).build()).build()) {
-            URI current = URI.create(url);
+            // Socket timeouts restart with every byte. This alarm does not: it closes the client, all hops included.
+            alarm = ALARM.schedule(() -> client.close(CloseMode.IMMEDIATE), TOTAL_SECONDS, TimeUnit.SECONDS);
+            String current = url;
             for (int i = 0; i <= policy.maxRedirects(); i++) {
-                URI target = SsrfGuard.checkUrl(current.toString(), policy);
+                URI target = SsrfGuard.checkUrl(current, policy);
                 hops.add(target.getHost());
                 Result r;
                 try {
@@ -77,10 +88,14 @@ public final class Fetchers {
                     throw new SsrfGuard.Blocked(e.getMessage().replaceFirst("^blocked: ", ""));
                 }
                 if (r.status() >= 300 && r.status() < 400) {
-                    current = current.resolve(new String(r.body()));
+                    current = target.resolve(new String(r.body())).toString();
                     continue;
                 }
                 return r;
+            }
+        } finally {
+            if (alarm != null) {
+                alarm.cancel(false);
             }
         }
         throw new SsrfGuard.Blocked("more than " + policy.maxRedirects() + " redirects");

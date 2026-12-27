@@ -92,7 +92,8 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
                scrypt_p: int = SCRYPT["p"]) -> FastAPI:
     app = FastAPI(title="A07 login (fixed)")
     accounts: dict[str, User] = {}
-    sessions: dict[str, dict] = {}
+    sessions: OrderedDict[str, dict] = OrderedDict()  # the session used last is last: idle ones are at the front
+    sessions_lock = threading.Lock()  # taken after ``counting`` where both are needed
     # When each name failed, the name with the latest failure last. Expired names are therefore at the front.
     user_failures: OrderedDict[str, deque] = OrderedDict()
     client_failures: OrderedDict[str, deque] = OrderedDict()
@@ -103,9 +104,11 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
     dummy_salt = os.urandom(16)
     dummy_hash = hash_password(secrets.token_urlsafe(16), dummy_salt, scrypt_p)
 
-    def add_user(username: str, password: str) -> None:
+    def add_user(username: str, password: str) -> bool:
+        """False when the name is taken, also when another request took it while this one was hashing."""
         salt = os.urandom(16)
-        accounts[username] = User(username, salt, hash_password(password, salt, scrypt_p), os.urandom(20))
+        user = User(username, salt, hash_password(password, salt, scrypt_p), os.urandom(20))
+        return accounts.setdefault(username, user) is user
 
     for name, pw in (users or {}).items():
         add_user(name, pw)
@@ -145,19 +148,31 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
                 if not events:
                     del client_failures[client]
 
+    def idle(s: dict) -> bool:
+        return clock() - s["seen"] > IDLE_TIMEOUT_SECONDS
+
+    def end_session(sid: str | None) -> None:
+        with sessions_lock:
+            sessions.pop(sid or "", None)
+
     def new_session(response: Response, data: dict) -> str:
         sid = secrets.token_urlsafe(32)
-        sessions[sid] = {**data, "seen": clock()}
+        with sessions_lock:
+            while sessions and idle(next(iter(sessions.values()))):
+                sessions.popitem(last=False)  # a browser that never came back would keep its session for ever
+            sessions[sid] = {**data, "seen": clock()}
         response.set_cookie(COOKIE, sid, httponly=True, secure=True, samesite="lax", path="/")
         return sid
 
     def current(sid: str | None) -> dict | None:
-        s = sessions.get(sid or "")
-        if s is None or clock() - s["seen"] > IDLE_TIMEOUT_SECONDS:
-            sessions.pop(sid or "", None)
-            return None
-        s["seen"] = clock()
-        return s
+        with sessions_lock:
+            s = sessions.get(sid or "")
+            if s is None or idle(s):
+                sessions.pop(sid or "", None)
+                return None
+            s["seen"] = clock()
+            sessions.move_to_end(sid)
+            return s
 
     @app.get("/healthz")
     def healthz() -> dict:
@@ -172,9 +187,8 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
         problem = password_problem(body.username, body.password)
         if problem:
             raise HTTPException(422, problem)
-        if body.username in accounts:
+        if body.username in accounts or not add_user(body.username, body.password):
             raise HTTPException(409, "username taken")
-        add_user(body.username, body.password)
         return {"username": body.username}
 
     @app.post("/login")
@@ -189,7 +203,7 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
         if not ok:
             raise HTTPException(401, GENERIC)
         succeeded(body.username, client)  # the password count only: wrong codes stay counted
-        sessions.pop(sid or "", None)  # whatever session the browser brought is gone
+        end_session(sid)  # whatever session the browser brought is gone
         new_session(response, {"user": body.username, "stage": "mfa_pending", "mfa_attempts": 0})
         return {"user": body.username, "mfa_required": True}
 
@@ -210,13 +224,13 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
                         body.code.encode("utf-8", "surrogatepass"), totp(user.totp_secret, counter * 30).encode()):
                     user.last_totp_step = counter  # this code cannot be replayed
                     mfa_failures.pop(user.username, None)
-                    sessions.pop(sid, None)
+                    end_session(sid)
                     new_session(response, {"user": user.username, "stage": "authenticated"})  # new id at each privilege change
                     return {"mfa": True}
             count(mfa_failures, user.username)
             s["mfa_attempts"] += 1
             if s["mfa_attempts"] >= MAX_MFA_ATTEMPTS:
-                sessions.pop(sid, None)
+                end_session(sid)
                 raise HTTPException(401, "too many wrong codes, log in again")
             raise HTTPException(401, "wrong code")
 
@@ -229,7 +243,7 @@ def create_app(users: dict[str, str] | None = None, clock: Callable[[], float] =
 
     @app.post("/logout", status_code=204)
     def logout(response: Response, sid: str | None = Cookie(None, alias=COOKIE)) -> None:
-        sessions.pop(sid or "", None)
+        end_session(sid)
         response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
 
     return app

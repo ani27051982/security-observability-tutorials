@@ -33,9 +33,9 @@ Nothing in the vulnerable apps is a bug in the business logic. The orders, the l
 | Debug endpoints | `/debug/env`, `/docs`, `/openapi.json` | `management.endpoints.web.exposure.include=*`, `env.show-values=always`, heap dump switched on | the payment API key from the environment, the full API map, a heap dump with every secret in memory |
 | CORS | `allow_origins=["*"]` + `allow_credentials=True` | `allowedOriginPatterns("*")` + `allowCredentials(true)` | both frameworks then **echo** `Origin: https://evil.example` with `Allow-Credentials: true`, so any site the victim visits can read their API answers |
 | Security headers | none | none | no CSP, no `frame-ancestors`, no `nosniff`, no HSTS: clickjacking and MIME sniffing are open |
-| XML parser | `feature_external_ges=True` | JDK `DocumentBuilderFactory` defaults | `<!ENTITY leak SYSTEM "file:///...">` returns the file in the response (XXE, part of A02 since 2021) |
+| XML parser | `feature_external_ges=True` | JDK `DocumentBuilderFactory` defaults | `<!ENTITY leak SYSTEM "file:///...">` returns the file in the response (XXE, part of this category since 2021, when it was numbered A05) |
 
-The CORS row is the subtle one. `*` alone is safe-ish, because browsers refuse to send credentials to a wildcard. Adding "credentials allowed" makes both Starlette and Spring switch from `*` to reflecting whatever origin asked, which is the most permissive policy possible.
+The CORS row is the subtle one. `*` alone is safe-ish, because browsers refuse to send credentials to a wildcard. With "credentials allowed" added, Starlette switches from `*` to reflecting whatever origin asked. Spring refuses `allowedOrigins("*")` together with credentials, and the usual way around that exception, `allowedOriginPatterns("*")`, reflects every origin too. Reflecting is the most permissive policy possible.
 
 ## When to use it and when not to
 
@@ -88,7 +88,7 @@ public OrdersController(@Value("${lesson.admin.password:}") String adminPassword
     this.adminPassword = Hardening.checkAdminPassword(adminPassword).getBytes(UTF_8);
 ```
 
-`StartupChecksTest.theApplicationDoesNotStartWithoutAnAdminPassword` starts the real Spring application without the property and asserts the root cause. The comparison itself is constant-time in both (`hmac.compare_digest`, `MessageDigest.isEqual`).
+`StartupChecksTest.theApplicationDoesNotStartWithoutAnAdminPassword` starts the real Spring application without the property and asserts the root cause. The comparison itself is constant-time in both (`hmac.compare_digest`, `MessageDigest.isEqual`), and both compare bytes: `compare_digest` raises a `TypeError` for text with an accent in it, which would turn a wrong password into an HTTP 500.
 
 **2. Errors.** Python turns debug off and registers a catch-all handler; Spring keeps `spring.web.error.include-*` at `never` (Boot 4 moved these from `server.error.*`) and adds an `@ExceptionHandler`:
 
@@ -102,7 +102,7 @@ async def generic_error(request, exc):
     return JSONResponse({"error": "internal error", "correlation_id": correlation_id}, status_code=500, ...)
 ```
 
-The vulnerable Python answer to `GET /api/orders/7` is a plain-text traceback ending in `ConnectionError: archive lookup failed for order 7 via postgresql://orders:<password>@db.internal:5432/orders`; the Java one is a JSON error with a `trace` field naming `OrdersController.order`. The fixed answer is 78 bytes of JSON with an id that support can search for.
+The vulnerable Python answer to `GET /api/orders/7` is a plain-text traceback ending in `ConnectionError: archive lookup failed for order 7 via postgresql://orders:<password>@db.internal:5432/orders`; the Java one is a JSON error with a `trace` field naming `OrdersController.order`. The fixed answer is 78 bytes of JSON with an id that support can search for. The Java catch-all needs a second, narrower handler: without it `GET /api/orders/abc` and a broken JSON body, both mistakes of the client, are answered 500 and logged as errors instead of 400.
 
 **3. Debug endpoints.** Python simply has no `/debug/env` and turns off the generated docs. Spring exposes only `health`:
 
@@ -179,7 +179,7 @@ curl -s localhost:8203/actuator/env | head -c 300                               
 | [`tests/regression/test_a02_regression.py`](tests/regression/test_a02_regression.py) | regression | the check matrix and the exact response headers of `/` and `/api/orders/1` for both apps |
 | [`tests/integration/test_a02_zap_baseline.py`](tests/integration/test_a02_zap_baseline.py) | integration | the same matrix over HTTP against uvicorn; every alert in `zap_alerts.json` still fires, and the fixed app raises no header alert and nothing above low |
 | [`vulnerable/java/.../A02VulnExploitTest.java`](vulnerable/java/src/test/java/dev/animesh/secobs/owasp/a02/vuln/A02VulnExploitTest.java) | JUnit (real Tomcat) | admin/admin, stack trace with the database URL, `/actuator/env` with the payment key and a heap dump link, reflected CORS, no headers, XXE file read |
-| [`fixed/java/.../A02FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a02/fixed/A02FixedExploitTest.java) | JUnit (real Tomcat) | the same attacks fail; correlation id in body and log; actuator 404 except health; CORS 403; 8 headers; DOCTYPE refused |
+| [`fixed/java/.../A02FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a02/fixed/A02FixedExploitTest.java) | JUnit (real Tomcat) | the same attacks fail; correlation id in body and log; actuator 404 except health; CORS 403; 8 headers; DOCTYPE refused; a malformed request is a 4xx, not a 500 |
 | [`fixed/java/.../StartupChecksTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a02/fixed/StartupChecksTest.java) | JUnit | weak passwords and wildcard origins rejected; the real application does not start without a password |
 
 ## Failure modes

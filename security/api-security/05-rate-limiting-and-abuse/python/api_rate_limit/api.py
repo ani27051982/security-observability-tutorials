@@ -4,13 +4,13 @@ Author: Animesh Kumar Dubey
 
 Fixed limits (defaults, all configurable):
 
-* ``POST /fixed/login``: per client IP (5 burst, 1 every 12 s) **and** per username
+* ``POST /fixed/login``: per client IP or IPv6 /64 network (5 burst, 1 every 12 s) **and** per username
   (5 burst, 1 every 3 min): spraying one password over many accounts hits the IP bucket,
   stuffing many passwords from many IPs into one account hits the username bucket;
 * ``GET /fixed/orders``: per user (10 burst, 5/s); one noisy user cannot starve the others.
 
-A refused request is ``429`` with ``Retry-After`` and the IETF ``RateLimit`` / ``RateLimit-Policy``
-headers. ``LIMITER=redis`` (with ``REDIS_URL``) shares the buckets between replicas.
+A refused request is ``429`` with ``Retry-After`` and the ``RateLimit`` / ``RateLimit-Policy``
+headers in the form of IETF draft 07. ``LIMITER=redis`` (with ``REDIS_URL``) shares the buckets between replicas.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .bucket import Decision, Limiter, TokenBucket
-from .client_ip import leftmost_xff, trusted_client_ip
+from .client_ip import leftmost_xff, limit_key, trusted_client_ip
 
 USERS = {"alice": "dev-only-not-a-secret", "bob": "dev-only-not-a-secret-either"}
 TOKENS = {"lab-token-alice": "alice", "lab-token-bob": "bob"}
@@ -50,7 +50,9 @@ def create_app(make_limiter: Callable[[int, float], Limiter], trusted_proxies: t
     app.state.stats = {"vulnerable_login_attempts": 0, "fixed_login_attempts": 0}
 
     def check_password(req: Login) -> bool:
-        return hmac.compare_digest(USERS.get(req.username, "\0"), req.password)
+        expected = USERS.get(req.username)  # bytes: compare_digest refuses non-ASCII text
+        same = hmac.compare_digest((expected or "").encode(), req.password.encode())
+        return same and expected is not None
 
     @app.get("/healthz")
     def healthz() -> dict:
@@ -69,7 +71,8 @@ def create_app(make_limiter: Callable[[int, float], Limiter], trusted_proxies: t
 
     @app.post("/fixed/login")
     def f_login(req: Login, request: Request):
-        ip = trusted_client_ip(request.client.host, request.headers.get("x-forwarded-for"), trusted_proxies)
+        xff = ",".join(request.headers.getlist("x-forwarded-for"))  # several header lines are one list
+        ip = limit_key(trusted_client_ip(request.client.host, xff, trusted_proxies))
         for bucket, key, policy in ((ip_bucket, f"ip:{ip}", "5;w=60"), (user_bucket, f"user:{req.username.lower()}", "5;w=900")):
             decision = bucket.take(key)
             if not decision.allowed:

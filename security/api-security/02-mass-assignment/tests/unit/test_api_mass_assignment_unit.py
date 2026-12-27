@@ -56,6 +56,15 @@ def test_fixed_update_changes_only_what_was_sent(client):
     assert client.patch("/fixed/users/me", json={"email": "not-an-email"}, headers=auth).status_code == 422
 
 
+@pytest.mark.parametrize("body", [{"email": None}, {"display_name": None}, {"display_name": "   "},
+                                  {"display_name": "x" * 81}, {"email": "a@" + "b" * 253}])
+def test_fixed_update_refuses_null_blank_and_too_long_values(client, body):
+    auth = {"Authorization": f"Bearer {signup(client, 'fixed').json()['token']}"}
+    assert client.patch("/fixed/users/me", json=body, headers=auth).status_code == 422
+    me = client.get("/users/me", headers=auth).json()
+    assert (me["email"], me["display_name"]) == ("eve@example.test", "Eve")
+
+
 def test_unknown_fields_are_ignored_by_vulnerable_and_named_by_fixed(client):
     token = signup(client, "fixed").json()["token"]
     auth = {"Authorization": f"Bearer {token}"}

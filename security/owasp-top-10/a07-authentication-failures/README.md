@@ -24,7 +24,7 @@ sequenceDiagram
   S-->>A: 401 "invalid username or password" (same for every user)
   A->>S: attempt 21
   S-->>A: 429 Retry-After: 600
-  A->>V: plants __Host-sid=X (link, sibling subdomain)
+  A->>V: plants __Host-sid=X (at the victim's own browser, say)
   V->>S: POST /login alice + password, Cookie X
   S-->>V: Set-Cookie __Host-sid=Y (X deleted), state mfa_pending
   A->>S: GET /me, Cookie X
@@ -81,6 +81,8 @@ Functional (checked by the tests, Python and Java):
   The cookie is `__Host-sid; Secure; HttpOnly; SameSite=Lax; Path=/` with no `Domain`; Java accepts
   session ids from cookies only (`server.servlet.session.tracking-modes=cookie`).
 - New passwords are 12-128 characters, not on the common-password list, and do not contain the username.
+- Two registrations of one name at the same moment give one 201 and one 409, and the first password stays.
+- A session ends after 15 minutes without a request, and is then deleted even if its browser never comes back.
 - `/me` requires `stage == authenticated`; TOTP (RFC 6238, test vectors from its appendix B)
   accepts one step of drift, rejects a step already used, and allows 5 wrong codes per session.
 - 10 wrong codes for one user within 24 hours, over all logins and sessions together, answer 429 with
@@ -205,7 +207,8 @@ proves the timing leak that *is* measurable: the missing hash for unknown users.
 
 ### 4. A password policy that follows NIST SP 800-63B
 
-Length (12-128, so passphrases fit and nobody DoSes the hash with a 1 MB password), a deny list of
+Length (12-128, so passphrases fit; the upper limit is there to bound the input, not the hashing time:
+scrypt and PBKDF2 first shorten a long password, so 1 MB costs about 2 ms more here), a deny list of
 common and breached passwords, and no composition rules or forced rotation, which make passwords
 more predictable (`Summer2025!` is on the list). `bob` predates the policy and still has
 `Password1`: policies only apply at the next change, which is why the throttle and MFA matter.
@@ -224,12 +227,12 @@ make run-vulnerable   # http://127.0.0.1:8607
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_a07_authentication_unit.py` | unit | RFC 6238 vectors; stuffing works and enumerates on vulnerable, stops at attempt 21 on fixed; lockout identical for real and unknown users and expires after 15 min; timing ratio >4x vs 0.5x-2x; fixation; cookie attributes; password policy; MFA enforced, drift, replay, 5 wrong codes per session and 10 per user over new logins and parallel sessions, cleared by a right code or after 24 hours; parallel password guesses stay under the lockout; made-up names are forgotten, and forgetting changes no answer; half a surrogate pair is a wrong password, not a 500; idle timeout; `==` vs `compare_digest` in the AST |
+| `tests/unit/test_a07_authentication_unit.py` | unit | RFC 6238 vectors; stuffing works and enumerates on vulnerable, stops at attempt 21 on fixed; lockout identical for real and unknown users and expires after 15 min; timing ratio >4x vs 0.5x-2x; fixation; cookie attributes; password policy; MFA enforced, drift, replay, 5 wrong codes per session and 10 per user over new logins and parallel sessions, cleared by a right code or after 24 hours; parallel password guesses stay under the lockout; made-up names are forgotten, and forgetting changes no answer; half a surrogate pair is a wrong password, not a 500; idle timeout, also for sessions nobody comes back to; two registrations at once; `==` vs `compare_digest` in the AST |
 | `tests/regression/test_a07_attack_matrix_regression.py` | regression | status sequences, error messages, normalised `Set-Cookie`, policy results and code guessing over 6 logins match `golden/attack_matrix.json` |
 | `tests/integration/test_a07_login_over_http_integration.py` | integration | the timing oracle over a socket with production cost (~150 ms vs ~1 ms), fixation with raw `Cookie` headers |
 | `vulnerable/java/.../LoginExploitTest.java` | JUnit | the same attacks on Spring MVC, fixation by cookie and by `;jsessionid=` URL over real HTTP |
 | `fixed/java/.../LoginThrottleTest.java` | JUnit | the counters forget what has expired, and 20,000 random attempts get the same answers as without forgetting |
-| `fixed/java/.../LoginDefenceTest.java` | JUnit | throttle, lockout, both also under parallel guesses, timing, policy, MFA state machine, wrong codes per session and per user, `changeSessionId`, cookie attributes, URL ids ignored, missing fields and long names are 422 |
+| `fixed/java/.../LoginDefenceTest.java` | JUnit | throttle, lockout, both also under parallel guesses, timing, policy, MFA state machine, wrong codes per session and per user, `changeSessionId`, cookie attributes, URL ids ignored, two registrations at once, missing fields and long names are 422 |
 
 ## Failure modes
 
@@ -241,6 +244,8 @@ make run-vulnerable   # http://127.0.0.1:8607
 | Lockout used as a weapon | an attacker locks every account with 5 bad tries each | short lockouts with `Retry-After`, allow login from known devices, rely on MFA rather than long locks |
 | Wrong codes counted in the session | an attacker with the password logs in again after every 5 guesses; each session looks normal | count per user, clear only on a right code, alert on the 429 |
 | Check the counter, do slow work, then count | parallel guesses all pass the check | count before the work, or an atomic increment (Redis `INCR`) whose result decides |
+| Look for the name, hash for 150 ms, then store the account | two registrations of one name at once both answer 201, and the second password replaces the first | store with "only if absent" (`setdefault`, `putIfAbsent`, a `UNIQUE` column) and let its result decide |
+| Idle sessions deleted only when their id comes back | the store grows with every login whose browser was closed | delete expired sessions on each new login, or let the store do it (Redis `EXPIRE`, Tomcat's background thread) |
 | Different code paths for unknown users | 140 ms timing difference, measurable from the internet | dummy hash, same response; also on password reset and registration ("email taken") |
 | Session id kept at login, or URL session ids allowed | fixation tests return 200 | rotate at every privilege change; cookie-only tracking |
 | MFA flag set but not enforced on one endpoint | `/me` with `"mfa": false` | model the session as states and check the state centrally (filter, dependency) |

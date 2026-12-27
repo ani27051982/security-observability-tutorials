@@ -13,7 +13,10 @@ import com.unboundid.ldap.sdk.SearchScope;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,9 +74,26 @@ public class ShopController {
             LOG.warn("{\"field\": \"host\", \"path\": \"/api/tools/lookup\", \"security_event\": \"injection_rejected\"}");
             return ResponseEntity.badRequest().body(Map.of("detail", "not a host name"));
         }
-        Process p = new ProcessBuilder("getent", "hosts", host).start(); // no shell: host is one argument
-        p.waitFor(10, TimeUnit.SECONDS);
-        return ResponseEntity.ok(Map.of("output", new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8)));
+        return answer(run(10, "getent", "hosts", host)); // no shell: host is one argument
+    }
+
+    static ResponseEntity<?> answer(Optional<String> output) {
+        return output.isPresent() ? ResponseEntity.ok(Map.of("output", output.get()))
+                : ResponseEntity.status(504).body(Map.of("detail", "the lookup took too long"));
+    }
+
+    /** The program's output, or empty when it is still running after the limit; it never outlives this call. */
+    static Optional<String> run(long seconds, String... argv) throws Exception {
+        Process p = new ProcessBuilder(argv).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        FutureTask<byte[]> output = new FutureTask<>(() -> p.getInputStream().readAllBytes());
+        Thread.startVirtualThread(output); // read while it runs: a full pipe would stop the program
+        try {
+            return Optional.of(new String(output.get(seconds, TimeUnit.SECONDS), StandardCharsets.UTF_8));
+        } catch (TimeoutException e) {
+            return Optional.empty();
+        } finally {
+            p.destroyForcibly();
+        }
     }
 
     @PostMapping("/api/greeting")

@@ -12,7 +12,8 @@ with severity ``error`` fires. Each rule is one documented attack:
 * ``CI003`` ``curl ... | sh``: whatever the server returns today runs in the pipeline.
 * ``CI004`` ``uses: owner/action@tag``: a tag can be moved to a malicious commit (as happened to
   tj-actions/changed-files in March 2025); a 40-character commit SHA cannot.
-* ``CI005`` no top-level ``permissions:`` (or ``write-all``): every job gets a write token.
+* ``CI005`` no top-level ``permissions:`` (or ``write-all``): every job gets the repository's default
+  token, which may write everything in repositories and organizations older than February 2023.
 * ``CI006`` a job that publishes a release without a build-provenance attestation, so nobody can
   check which commit and workflow produced the artifact.
 """
@@ -28,9 +29,10 @@ import yaml
 
 UNTRUSTED = re.compile(
     r"\$\{\{\s*github\.(event\.(issue\.(title|body)|pull_request\.(title|body|head\.ref|head\.label)|"
-    r"comment\.body|review\.body|head_commit\.message|commits\[[^\]]*\]\.message|pages\[[^\]]*\]\.page_name)"
+    r"comment\.body|review\.body|head_commit\.message|commits\[[^\]]{0,20}\]\.message|pages\[[^\]]{0,20}\]\.page_name)"
     r"|head_ref)\s*\}\}")
-PIPE_TO_SHELL = re.compile(r"(curl|wget)\b[^|\n]*\|\s*(sudo\s+)?(ba|z)?sh\b")
+DOWNLOADS = re.compile(r"(curl|wget)\b")
+SHELL = re.compile(r"\s*(sudo\s+)?(ba|z)?sh\b")
 PINNED = re.compile(r"^[^@]+@[0-9a-f]{40}$")
 PUBLISHES = re.compile(r"gh release (create|upload)|softprops/action-gh-release|twine upload|npm publish|docker push")
 
@@ -48,6 +50,12 @@ def _triggers(doc: dict) -> set[str]:
     if isinstance(on, str):
         return {on}
     return set(on or {})
+
+
+def pipes_to_shell(script: str) -> bool:
+    """``curl ... | sh`` on one line. Split at the pipes: one expression for all of it takes quadratic time."""
+    parts = script.split("|")
+    return any(SHELL.match(after) and DOWNLOADS.search(before.rsplit("\n", 1)[-1]) for before, after in zip(parts, parts[1:]))
 
 
 def audit(doc: dict) -> list[Finding]:
@@ -70,7 +78,7 @@ def audit(doc: dict) -> list[Finding]:
                                             "pull_request_target checks out untrusted pull request code"))
             for match in UNTRUSTED.finditer(run):
                 findings.append(Finding("CI002", "error", job_name, f"{match.group(0)} is interpolated into a shell script"))
-            if PIPE_TO_SHELL.search(run):
+            if pipes_to_shell(run):
                 findings.append(Finding("CI003", "error", job_name, "downloads a script and pipes it to a shell"))
         if PUBLISHES.search(text) and "attest-build-provenance" not in text:
             findings.append(Finding("CI006", "error", job_name, "publishes a release without a provenance attestation"))

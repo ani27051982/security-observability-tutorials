@@ -25,7 +25,7 @@ needed for any row below), a script that sends many requests at once.
 | # | Abuse case | STRIDE | Vulnerable result | Control in `fixed/` | Proven by |
 |---|---|---|---|---|---|
 | 1 | Order a negative quantity, pay, get credited | Tampering | +75.00 per order | `quantity: int = Field(ge=1, le=10)`; `CHECK (total > 0)` | `test_quantity_outside_1_to_10_is_rejected_by_fixed` |
-| 1b | Withdraw a negative amount | Tampering | +500.00 deposit | `amount: int = Field(gt=0)`; `CHECK (balance >= 0)` | `test_negative_withdrawal_is_rejected_by_fixed` |
+| 1b | Withdraw a negative amount | Tampering | +500.00 deposit | `amount: int = Field(gt=0, ...)`; `CHECK (balance >= 0)` | `test_negative_withdrawal_is_rejected_by_fixed` |
 | 2 | Reuse a single-use coupon | Elevation (of a discount) | 20% off every order | `PRIMARY KEY (owner, coupon)` in the same transaction as the order | `test_coupon_works_once_per_user_on_fixed` |
 | 3 | Send 10 withdrawals at once | Tampering / Repudiation | 400.00 paid from a 100.00 wallet | one conditional `UPDATE ... WHERE balance >= :amount` | `test_ten_concurrent_withdrawals_*`, JUnit over real HTTP |
 | 4 | Empty a wallet in one go with a stolen session | Elevation | no ceiling | 5,000 cents per day in the same `WHERE` clause | `test_daily_limit_resets_the_next_day_on_fixed` |

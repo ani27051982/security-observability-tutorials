@@ -10,6 +10,7 @@ Configuration (environment): ``SSRF_ALLOWED_HOSTS`` (comma list, default ``cdn.e
 from __future__ import annotations
 
 import ipaddress
+import logging
 import os
 
 import httpx
@@ -18,6 +19,8 @@ from pydantic import BaseModel
 
 from .fetchers import fetch_naive, fetch_vulnerable
 from .guard import Blocked, Policy, Resolver, Result, fetch_fixed, lab_resolver, system_resolver
+
+log = logging.getLogger("api_ssrf")
 
 
 class Preview(BaseModel):
@@ -28,13 +31,16 @@ def create_app(policy: Policy, resolver: Resolver = system_resolver,
                transport: httpx.BaseTransport | None = None) -> FastAPI:
     app = FastAPI(title="SSRF")
 
-    def answer(fn) -> dict:
+    def answer(fn, explain: bool = True) -> dict:
+        """``explain=False``: the reason goes to the log; told to the caller it maps the internal network."""
         try:
             result: Result = fn()
         except Blocked as e:
-            raise HTTPException(400, f"blocked: {e}") from e
-        except httpx.HTTPError as e:
-            raise HTTPException(502, f"upstream error: {type(e).__name__}") from e
+            log.warning("preview refused: %s", e)
+            raise HTTPException(400, f"blocked: {e}" if explain else "this URL cannot be previewed") from e
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
+            log.warning("preview failed: %r", e)
+            raise HTTPException(502, f"upstream error: {type(e).__name__}" if explain else "upstream error") from e
         return {"status": result.status, "body": result.body[:2048].decode(errors="replace"), "hops": result.hops}
 
     @app.get("/healthz")
@@ -51,7 +57,7 @@ def create_app(policy: Policy, resolver: Resolver = system_resolver,
 
     @app.post("/fixed/preview")
     def fixed(req: Preview) -> dict:
-        return answer(lambda: fetch_fixed(req.url, policy, resolver, transport))
+        return answer(lambda: fetch_fixed(req.url, policy, resolver, transport), explain=False)
 
     return app
 

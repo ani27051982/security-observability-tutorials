@@ -58,6 +58,14 @@ def test_negative_withdrawal_is_rejected_by_fixed(fixed):
     assert balance(fixed) == 10_000
 
 
+def test_numbers_no_database_column_can_hold_are_a_client_error_on_fixed(fixed):
+    for amount, status in [(2**63 - 1, 402), (2**63, 422), (10**30, 422)]:
+        assert fixed.post("/wallet/withdraw", json={"user": "alice", "amount": amount}).status_code == status
+    assert fixed.post(f"/orders/{10**30}/pay").status_code == 422
+    assert fixed.post(f"/orders/{10**30}/ship").status_code == 422
+    assert balance(fixed) == 10_000
+
+
 def test_unknown_fields_are_rejected_by_fixed(fixed):
     assert order(fixed, discount_percent=100).status_code == 422
 

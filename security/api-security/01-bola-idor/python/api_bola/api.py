@@ -15,10 +15,14 @@ is a 404 exactly like "does not exist".
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .store import Store, User
+
+DbId = Annotated[int, Field(le=2**63 - 1)]  # the largest id a database column holds; more is a 422
 
 
 class Login(BaseModel):
@@ -53,7 +57,7 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     # ------------------------------------------------------------ vulnerable
     @app.get("/vulnerable/invoices")
-    def v_list(owner_id: int, user: User = Depends(current_user)) -> list[dict]:
+    def v_list(owner_id: DbId, user: User = Depends(current_user)) -> list[dict]:
         return store.invoices_of(owner_id)
 
     @app.get("/vulnerable/invoices/by-ref/{public_id}")
@@ -64,14 +68,14 @@ def create_app(store: Store | None = None) -> FastAPI:
         return inv
 
     @app.get("/vulnerable/invoices/{invoice_id}")
-    def v_get(invoice_id: int, user: User = Depends(current_user)) -> dict:
+    def v_get(invoice_id: DbId, user: User = Depends(current_user)) -> dict:
         inv = store.invoice_by_id(invoice_id)
         if inv is None:
             raise HTTPException(404, "not found")
         return inv
 
     @app.patch("/vulnerable/invoices/{invoice_id}")
-    def v_patch(invoice_id: int, change: StatusChange, user: User = Depends(current_user)) -> dict:
+    def v_patch(invoice_id: DbId, change: StatusChange, user: User = Depends(current_user)) -> dict:
         if not store.set_status(invoice_id, change.status):
             raise HTTPException(404, "not found")
         return {"id": invoice_id, "status": change.status}
@@ -82,14 +86,14 @@ def create_app(store: Store | None = None) -> FastAPI:
         return store.invoices_of(user.id)
 
     @app.get("/fixed/invoices/{invoice_id}")
-    def f_get(invoice_id: int, user: User = Depends(current_user)) -> dict:
+    def f_get(invoice_id: DbId, user: User = Depends(current_user)) -> dict:
         inv = store.invoice_for(user, invoice_id)
         if inv is None:
             raise HTTPException(404, "not found")
         return inv
 
     @app.patch("/fixed/invoices/{invoice_id}")
-    def f_patch(invoice_id: int, change: StatusChange, user: User = Depends(current_user)) -> dict:
+    def f_patch(invoice_id: DbId, change: StatusChange, user: User = Depends(current_user)) -> dict:
         if not store.set_status_for(user, invoice_id, change.status):
             raise HTTPException(404, "not found")
         return {"id": invoice_id, "status": change.status}

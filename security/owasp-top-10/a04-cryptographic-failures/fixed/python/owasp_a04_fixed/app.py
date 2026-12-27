@@ -106,7 +106,9 @@ def create_app(key: bytes | None = None, victim_password: str | None = None) -> 
     def register(c: Credentials) -> dict:
         if c.email in users:
             raise HTTPException(409, "exists")
-        users[c.email] = {"hash": hash_password(c.password), "role": "user"}
+        account = {"hash": hash_password(c.password), "role": "user"}
+        if users.setdefault(c.email, account) is not account:  # someone registered it while we hashed
+            raise HTTPException(409, "exists")
         return {"email": c.email}
 
     @app.post("/login")
@@ -141,7 +143,8 @@ def create_app(key: bytes | None = None, victim_password: str | None = None) -> 
         stored = resets.get(r.email)
         if stored is None or not hmac.compare_digest(stored, digest(r.token)):
             raise HTTPException(400, "invalid token")
-        del resets[r.email]
+        if resets.pop(r.email, None) != stored:  # one request takes the token, a second one finds it gone
+            raise HTTPException(400, "invalid token")
         users[r.email]["hash"] = hash_password(r.new_password)
         return {"reset": r.email}
 

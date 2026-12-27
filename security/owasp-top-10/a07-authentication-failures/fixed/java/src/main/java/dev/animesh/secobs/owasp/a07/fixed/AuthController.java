@@ -93,9 +93,10 @@ public class AuthController {
         return null;
     }
 
-    private void add(String name, String password) {
+    /** False when the name is taken, also when another request took it while this one was hashing. */
+    private boolean add(String name, String password) {
         byte[] salt = Passwords.random(16);
-        users.put(name, new User(salt, passwords.hash(password, salt), Passwords.random(20)));
+        return users.putIfAbsent(name, new User(salt, passwords.hash(password, salt), Passwords.random(20))) == null;
     }
 
     public byte[] totpSecret(String user) {
@@ -118,8 +119,9 @@ public class AuthController {
         check(c);
         String problem = passwordProblem(c.username(), c.password());
         if (problem != null) throw unprocessable(problem);
-        if (users.containsKey(c.username())) throw new ResponseStatusException(HttpStatus.CONFLICT, "username taken");
-        add(c.username(), c.password());
+        if (users.containsKey(c.username()) || !add(c.username(), c.password())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "username taken");
+        }
         return Map.of("username", c.username());
     }
 

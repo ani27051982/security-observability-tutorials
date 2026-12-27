@@ -20,12 +20,12 @@ flowchart TB
   U[POST /fixed/preview url] --> P{scheme http/https?<br/>no user info?<br/>host on allow-list?<br/>port allowed?}
   P -->|no| X1[400 blocked]
   P -->|yes| R[resolve host once]
-  R --> Q{every address public?<br/>loopback, RFC 1918, link-local,<br/>CGNAT, ULA, mapped IPv6 refused}
+  R --> Q{every address public?<br/>loopback, RFC 1918, link-local,<br/>CGNAT, ULA, IPv6 carrying IPv4 refused}
   Q -->|no| X2[400 blocked]
   Q -->|yes| C[connect to the checked IP<br/>Host header = name, SNI = name]
   C --> D{3xx?}
   D -->|yes, at most 3| P
-  D -->|no| B[body, at most 64 KB, 3 s timeout]
+  D -->|no| B[body, at most 64 KB, 3 s for everything]
 ```
 
 ## The problem
@@ -66,9 +66,12 @@ public address when you check it and to 127.0.0.1 when the HTTP client resolves 
 - `POST /{vulnerable,naive,fixed}/preview {"url"}` returns status, the first 2 KB of the body, and the hops.
 - Fixed rules: scheme `http`/`https`; no user info; host on an allow-list (compared lower-case, trailing
   dot removed); allowed ports; every resolved address public (`ipaddress.is_global` plus explicit
-  loopback, link-local, private, multicast, unspecified, reserved, CGNAT, ULA; IPv4-mapped IPv6 unwrapped);
+  loopback, link-local, site-local, private, multicast, unspecified, reserved, CGNAT, ULA; IPv4-mapped IPv6
+  unwrapped; NAT64, 6to4, Teredo and IPv4-compatible IPv6 refused, because they can carry an internal IPv4 address);
   connect to the checked address; redirects followed by hand (at most 3) with every hop re-validated;
-  3 s timeouts; 64 KB response cap.
+  3 s for the whole fetch; 64 KB response cap; Python refuses a compressed reply.
+- The fixed endpoint gives the same answer for every refusal (`this URL cannot be previewed`) and writes the
+  reason to the log.
 - Lab-only settings: `SSRF_LAB_HOSTS` / `lab.hosts` (like /etc/hosts) and `SSRF_LAB_PUBLIC_NETS` /
   `lab.public-nets` (treat 127.0.0.2 as public).
 
@@ -88,8 +91,8 @@ for ip in addresses:
     if problem:
         raise Blocked(f"{host} resolves to a non-public address: {problem}")
 ...
-client.stream("GET", f"{t.scheme}://{ip_host}:{t.port}{t.path}", headers={"Host": host_header},
-              extensions={"sni_hostname": t.host} if https else {})
+async with client.stream("GET", f"{t.scheme}://{ip_host}:{t.port}{t.path}", headers={"Host": host_header},
+                         extensions={"sni_hostname": t.host} if https else {}) as resp:
 ```
 
 The request goes to the IP that was checked; the name travels in `Host` (and in SNI for TLS, so the
@@ -119,6 +122,14 @@ HttpClients.custom().disableRedirectHandling()
 
 Redirects are followed in a loop that runs `checkUrl` (scheme, user info, allow-list, port) on every hop.
 
+**One time limit for everything.** httpx's `timeout=3.0` and HttpClient's socket timeout are limits per read:
+they start again with every byte. A server that sends one byte every two seconds stays under both and keeps the
+request open for hours. Python wraps all hops in `asyncio.timeout`, Java closes the client from a scheduled alarm.
+
+**Compressed replies.** A size cap that counts unpacked bytes comes too late in httpx: the library first unpacks the
+whole chunk. In the unit test, a reply of less than 1 KB (`Content-Encoding: gzip, gzip`) stands for 50 MB. The
+Python client asks for `identity` and refuses anything else. HttpClient unpacks as a stream, 8 KB per read, so the cap works there.
+
 **The naive blocklist** (`fetchers.py`) compares the host *as typed* with a list of strings. Every
 spelling of 127.0.0.1 the C library accepts (`2130706433`, `0x7f000001`, `127.1`) gets through, and so
 does any redirect.
@@ -127,7 +138,7 @@ does any redirect.
 
 ```bash
 make test          # unit (local servers on 127.0.0.1 and 127.0.0.2), regression, integration (both apps)
-make unit          # 32 tests
+make unit          # 45 tests
 make java          # 98% lines
 SSRF_ALLOWED_HOSTS=example.com make run
 ```
@@ -136,7 +147,7 @@ SSRF_ALLOWED_HOSTS=example.com make run
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_api_ssrf_unit.py` | unit | metadata theft through /vulnerable; the blocklist stops the obvious spellings and misses decimal, hex and short forms and redirects; /fixed fetches the CDN through the pinned IP, re-validates each hop, stops loops and large bodies; scheme, user info, port, allow-list, trailing-dot rules; loopback, link-local, private, CGNAT, mapped IPv6, ULA, one bad record, no record; DNS rebinding; Host and SNI carry the name |
+| `tests/unit/test_api_ssrf_unit.py` | unit | metadata theft through /vulnerable; the blocklist stops the obvious spellings and misses decimal, hex and short forms and redirects; /fixed fetches the CDN through the pinned IP, re-validates each hop, stops loops and large bodies; scheme, user info, port, allow-list, trailing-dot rules; loopback, link-local, private, CGNAT, ULA, one bad record, no record, and the IPv6 forms that carry 127.0.0.1 (mapped, NAT64, 6to4, Teredo, compatible); a dripping reply ends at the limit; a gzip bomb is refused; every refusal looks the same; DNS rebinding; Host and SNI carry the name |
 | `tests/regression/test_api_ssrf_regression.py` | regression | the payload x fetcher matrix |
 | `tests/integration/test_api_ssrf_integration.py` | integration | the running Python and Java apps leak through /vulnerable and the /naive redirect bypass, and /fixed serves only the CDN |
 | `java/src/test/...` | Java unit | the same with HttpClient 5 and the guarded resolver; IPv4-mapped IPv6 bypass of the blocklist |
@@ -149,7 +160,9 @@ SSRF_ALLOWED_HOSTS=example.com make run
 | Check, then fetch by name | DNS rebinding | pin the checked IP (or check inside the resolver) |
 | Library follows redirects | a public host forwards to the metadata service | disable redirects, follow by hand, re-check each hop |
 | Only the first DNS answer checked | round-robin with one internal address | every address must be public |
-| Error bodies returned to the caller | blind SSRF becomes a port scanner (timing, error text) | uniform errors; fixed ports |
+| Timeout per read only | a dripping server holds a worker for hours | one limit for the whole fetch |
+| Reply unpacked before the size cap | 1 KB of nested gzip fills the memory | ask for `identity`, refuse the rest, or unpack as a stream |
+| Error bodies returned to the caller | blind SSRF becomes a port scanner (timing, error text) | one answer for every refusal, the reason in the log; fixed ports |
 | IMDSv1 on cloud instances | one GET returns credentials | IMDSv2 with hop limit 1; least-privilege instance roles |
 
 ## Real-world notes

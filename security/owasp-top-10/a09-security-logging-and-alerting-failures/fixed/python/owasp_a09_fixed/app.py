@@ -81,7 +81,8 @@ def create_app(log_file: str | None = None, clock: Callable[[], float] = time.ti
     def login(body: Credentials, request: Request) -> dict:
         expected = users.get(body.username)
         if expected is None or not hmac.compare_digest(_hash(body.password), expected):
-            sec.login_failed(request.state.request_id, body.username, source(request))  # no password field
+            sec.login_failed(request.state.request_id, body.username, source(request),
+                             known=expected is not None)  # no password field
             raise HTTPException(401, "invalid username or password")
         sec.login_succeeded(request.state.request_id, body.username, source(request))
         return {"user": body.username}
@@ -94,6 +95,7 @@ def create_app(log_file: str | None = None, clock: Callable[[], float] = time.ti
             raise HTTPException(403, "admins only")
         if users.pop(name, None) is None:
             raise HTTPException(404, "unknown user")
+        sec.forget(name)
         sec.emit("user_deleted", request.state.request_id, user=x_user, target=name, source_ip=source(request))
         return {"deleted": name}
 

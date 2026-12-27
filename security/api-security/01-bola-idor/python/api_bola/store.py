@@ -44,27 +44,33 @@ class Store:
 
     def login(self, name: str) -> str | None:
         """Lab login (no password): the lesson is authorization, authentication is assumed done."""
-        row = self.db.execute("SELECT id, name, role FROM users WHERE name = ?", (name,)).fetchone()
+        row = self.row("SELECT id, name, role FROM users WHERE name = ?", (name,))
         if row is None:
             return None
         token = secrets.token_urlsafe(24)
         self.tokens[token] = User(row["id"], row["name"], row["role"])
         return token
 
+    def rows(self, sql: str, params: tuple) -> list[dict]:
+        """One shared connection: read the rows under the lock, or two requests get each other's rows."""
+        with self.lock:
+            return [dict(r) for r in self.db.execute(sql, params)]
+
+    def row(self, sql: str, params: tuple) -> dict | None:
+        return next(iter(self.rows(sql, params)), None)
+
     def user_for(self, token: str) -> User | None:
         return self.tokens.get(token)
 
     # ---------------------------------------------------------------- vulnerable
     def invoice_by_id(self, invoice_id: int) -> dict | None:
-        row = self.db.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
-        return dict(row) if row else None
+        return self.row("SELECT * FROM invoices WHERE id = ?", (invoice_id,))
 
     def invoice_by_public_id(self, public_id: str) -> dict | None:
-        row = self.db.execute("SELECT * FROM invoices WHERE public_id = ?", (public_id,)).fetchone()
-        return dict(row) if row else None
+        return self.row("SELECT * FROM invoices WHERE public_id = ?", (public_id,))
 
     def invoices_of(self, owner_id: int) -> list[dict]:
-        return [dict(r) for r in self.db.execute("SELECT * FROM invoices WHERE owner_id = ? ORDER BY id", (owner_id,))]
+        return self.rows("SELECT * FROM invoices WHERE owner_id = ? ORDER BY id", (owner_id,))
 
     def set_status(self, invoice_id: int, status: str) -> int:
         with self.lock:
@@ -75,8 +81,7 @@ class Store:
         """Ownership in the query. Support staff may read every invoice (an explicit, tested rule)."""
         if user.role == "support":
             return self.invoice_by_id(invoice_id)
-        row = self.db.execute("SELECT * FROM invoices WHERE id = ? AND owner_id = ?", (invoice_id, user.id)).fetchone()
-        return dict(row) if row else None
+        return self.row("SELECT * FROM invoices WHERE id = ? AND owner_id = ?", (invoice_id, user.id))
 
     def set_status_for(self, user: User, invoice_id: int, status: str) -> int:
         """Writes are owner-only, even for support: reading and changing are different permissions."""

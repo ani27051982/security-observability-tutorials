@@ -12,13 +12,16 @@ Rules, each one closing a bypass the tests show:
 * the connection goes to the **IP we checked** (pinning), so a second DNS answer cannot change it
   (DNS rebinding); the original host name travels in the ``Host`` header (and SNI for https);
 * redirects are followed by hand, every hop re-validated; at most ``max_redirects``;
-* timeouts and a response size cap, so the endpoint is not a slow-loris or a download proxy.
+* one time limit for the whole fetch (a per-read timeout never ends when a byte arrives now and then)
+  and a response size cap; compressed replies are refused, because a few hundred bytes of nested gzip
+  unpack to many megabytes before a cap on the unpacked size can act.
 
 ``lab_public_nets`` exists only so the integration test can treat 127.0.0.2 as "the internet".
 """
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import socket
 from dataclasses import dataclass, field
@@ -56,6 +59,8 @@ def address_problem(ip_text: str, lab_public: tuple[ipaddress._BaseNetwork, ...]
     for name in ("is_loopback", "is_link_local", "is_private", "is_multicast", "is_unspecified", "is_reserved"):
         if getattr(ip, name):
             return f"{ip} is {name[3:].replace('_', '-')}"
+    if getattr(ip, "is_site_local", False):  # fec0::/10: deprecated, and is_global still says True
+        return f"{ip} is site-local"
     if not ip.is_global:
         return f"{ip} is not globally routable"
     return None
@@ -82,7 +87,10 @@ class Target:
 
 
 def validate(url: str, policy: Policy, resolver: Resolver) -> Target:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError as e:                  # "http://[::1"
+        raise Blocked("malformed URL") from e
     scheme = parts.scheme.lower()
     if scheme not in policy.schemes:
         raise Blocked(f"scheme {scheme!r} not allowed")
@@ -120,9 +128,22 @@ class Result:
     hops: list[str] = field(default_factory=list)
 
 
-def fetch_fixed(url: str, policy: Policy, resolver: Resolver, transport: httpx.BaseTransport | None = None) -> Result:
+def fetch_fixed(url: str, policy: Policy, resolver: Resolver, transport: httpx.AsyncBaseTransport | None = None) -> Result:
+    """Runs in a worker thread; the event loop in it exists for ``asyncio.timeout``, which covers every hop."""
+    async def limited() -> Result:
+        async with asyncio.timeout(policy.timeout):
+            return await _follow(url, policy, resolver, transport)
+
+    try:
+        return asyncio.run(limited())
+    except TimeoutError as e:
+        raise httpx.ReadTimeout(f"not finished after {policy.timeout} s") from e
+
+
+async def _follow(url: str, policy: Policy, resolver: Resolver, transport: httpx.AsyncBaseTransport | None) -> Result:
     hops: list[str] = []
-    with httpx.Client(transport=transport, follow_redirects=False, timeout=policy.timeout, trust_env=False) as client:
+    async with httpx.AsyncClient(transport=transport, follow_redirects=False, timeout=policy.timeout, trust_env=False,
+                                 headers={"Accept-Encoding": "identity"}) as client:
         for _ in range(policy.max_redirects + 1):
             t = validate(url, policy, resolver)
             hops.append(f"{t.host} -> {t.ip}")
@@ -130,13 +151,15 @@ def fetch_fixed(url: str, policy: Policy, resolver: Resolver, transport: httpx.B
             default = (t.scheme == "http" and t.port == 80) or (t.scheme == "https" and t.port == 443)
             host_header = t.host if default else f"{t.host}:{t.port}"
             ext = {"sni_hostname": t.host} if t.scheme == "https" else {}
-            with client.stream("GET", f"{t.scheme}://{ip_host}:{t.port}{t.path}", headers={"Host": host_header},
-                               extensions=ext) as resp:
+            async with client.stream("GET", f"{t.scheme}://{ip_host}:{t.port}{t.path}", headers={"Host": host_header},
+                                     extensions=ext) as resp:
                 if resp.is_redirect:
                     url = urljoin(url, resp.headers["location"])
                     continue
+                if resp.headers.get("content-encoding", "identity") != "identity":
+                    raise Blocked("compressed reply")
                 body = b""
-                for chunk in resp.iter_bytes():
+                async for chunk in resp.aiter_bytes():
                     body += chunk
                     if len(body) > policy.max_bytes:
                         raise Blocked(f"response larger than {policy.max_bytes} bytes")

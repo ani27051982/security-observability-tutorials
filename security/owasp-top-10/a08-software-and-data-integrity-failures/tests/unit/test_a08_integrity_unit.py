@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import pickle
+import time
 from pathlib import Path
 
 import pytest
@@ -103,6 +104,14 @@ def test_malformed_prefs_are_rejected_on_fixed(fixed, cookie, reason):
 
 def test_prefs_must_be_an_object_on_fixed(fixed):
     assert fixed.post("/prefs", json=["x"]).status_code == 422
+    assert fixed.post("/prefs", content=b"not json").status_code == 422
+
+
+def test_prefs_that_do_not_fit_the_cookie_are_refused_when_saved_on_fixed(fixed):
+    """Saving them used to work, and then every later read answered 400."""
+    fixed.post("/prefs", json={"theme": "dark"})
+    assert fixed.post("/prefs", json={"note": "x" * 5000}).status_code == 422
+    assert fixed.get("/prefs").json() == {"theme": "dark"}
 
 
 # --- 2. unsigned webhooks ----------------------------------------------------------------------
@@ -149,13 +158,32 @@ def test_replays_are_ignored_and_old_timestamps_refused_on_fixed(fixed, clock):
     assert fixed.get("/orders/1").json()["status"] == "refunded"  # the replay changed nothing
     clock[0] += 301
     assert post_hook(fixed, event(), sig).json()["detail"] == "timestamp outside tolerance"
-    clock[0] += 400  # evt_1 is now older than any acceptable timestamp and is forgotten
-    later = event(id="evt_2", order_id=2)
-    assert post_hook(fixed, later, fixed_app.webhook_signature(SECRET, int(clock[0]), later)).status_code == 200
+
+
+def test_a_providers_retry_days_later_is_still_a_duplicate_on_fixed(fixed, clock):
+    """A provider signs every delivery attempt with a new timestamp, so the timestamp check does not stop a late retry."""
+    def deliver(body):
+        return post_hook(fixed, body, fixed_app.webhook_signature(SECRET, int(clock[0]), body)).json()
+
+    assert deliver(event())["duplicate"] is False
+    fixed.app.state.orders[1]["status"] = "refunded"
+    for days in (1, 3, 30):
+        clock[0] = NOW + days * 86_400
+        assert deliver(event())["duplicate"] is True
+        assert fixed.get("/orders/1").json()["status"] == "refunded"
+    clock[0] = NOW + 32 * 86_400  # nobody sends evt_1 any more: the next event clears it
+    deliver(event(id="evt_2", order_id=2))
+    assert list(fixed.app.state.seen_events) == ["evt_2"]
+
+
+@pytest.mark.parametrize("signature", [f"t={NOW},v1=\u00e9".encode("latin-1"), b"t=" + b"9" * 400 + b",v1=00"])
+def test_a_strange_signature_header_is_a_401_not_a_crash_on_fixed(fixed, signature):
+    assert fixed.post("/webhooks/payment", content=event(), headers={"X-Signature": signature}).status_code == 401
 
 
 def test_signed_but_incomplete_or_unknown_events_on_fixed(fixed):
-    for body, status in [(b'{"id": "evt_9"}', 422), (b"[1]", 422), (event(id="evt_3", order_id=7), 404)]:
+    for body, status in [(b'{"id": "evt_9"}', 422), (b"[1]", 422), (b"not json", 422), (event(id=["evt_9"]), 422),
+                         (event(order_id=True), 422), (event(id="evt_3", order_id=7), 404)]:
         assert post_hook(fixed, body, fixed_app.webhook_signature(SECRET, NOW, body)).status_code == status
     assert fixed.get("/orders/7").status_code == 404 and fixed.get("/healthz").status_code == 200
 
@@ -194,6 +222,7 @@ def test_signed_update_installs_on_fixed(tmp_path, release_key):
     ("swap_both", "signature invalid"),
     ("attacker_key", "signature invalid"),
     ("no_signature", "signature invalid"),
+    ("signature_is_a_number", "signature invalid"),
     ("rollback", "not newer than 1"),
     ("traversal", "bad plugin name"),
 ])
@@ -212,6 +241,8 @@ def test_tampered_updates_are_rejected_on_fixed(tmp_path, release_key, attack, r
         artifact, signed = EVIL, {**signed, "sha256": hashlib.sha256(EVIL).hexdigest()}
     if attack == "no_signature":
         signed.pop("signature")
+    if attack == "signature_is_a_number":
+        signed["signature"] = 7
     with pytest.raises(fixed_updater.UpdateRejected, match=reason):
         fixed_updater.apply_update(signed, artifact, tmp_path, installed_version=1, trusted_key=release_key.public_key())
     assert list(tmp_path.iterdir()) == []  # nothing was written
@@ -232,6 +263,19 @@ def test_audit_cli_exit_codes(capsys):
     assert ci_audit.main([str(LESSON / "ci" / "vulnerable-release.yml")]) == 1
     assert "CI001 error [test-pr]" in capsys.readouterr().out
     assert ci_audit.main([str(LESSON / "ci" / "fixed-release.yml")]) == 0
+
+
+def test_audit_finds_a_pipe_to_a_shell_in_time_that_grows_with_the_script():
+    def rules(script):
+        return [f.rule for f in ci_audit.audit({"on": "push", "permissions": {}, "jobs": {"j": {"steps": [{"run": script}]}}})]
+
+    for script in ("curl https://x.example/i.sh | sh", "wget -qO- https://x.example | sudo bash -s", "echo a | cat; curl x |\n  zsh"):
+        assert rules(script) == ["CI003"], script
+    for script in ("curl -o i.sh https://x.example", "curl x || sh fallback.sh", "curl x | shasum -c", "curl x\ncat y | sh", "ls | sh"):
+        assert rules(script) == [], script
+    started = time.monotonic()
+    assert rules("curl x " * 100_000) == [] and rules("${{ github.event.commits[" * 20_000) == []
+    assert time.monotonic() - started < 2
 
 
 def test_audit_edge_cases():

@@ -80,6 +80,20 @@ def test_security_headers_on_fixed_only(client):
         assert name.lower() not in vulnerable
 
 
+def test_a_crash_answers_with_the_same_headers():
+    app = create_app()
+
+    @app.get("/fixed/crash")
+    def crash():
+        raise RuntimeError("db-password in this message")
+
+    resp = TestClient(app, raise_server_exceptions=False).get("/fixed/crash", headers={"Origin": GOOD})
+    assert resp.status_code == 500 and resp.json() == {"detail": "internal error"}
+    for name, value in API_SECURITY_HEADERS.items():
+        assert resp.headers.get(name) == value, name
+    assert resp.headers["access-control-allow-origin"] == GOOD   # the frontend can read the status of the failure
+
+
 def test_no_origin_no_cors_and_no_session_401(client):
     assert cors.vulnerable(cors.Request("GET", None)) == {}
     assert client.get("/healthz").json() == {"status": "ok"}

@@ -10,6 +10,10 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,10 +32,19 @@ public class IntrospectionClient {
 
     /** The parsed reply; throws on network errors, timeouts, non-2xx and non-JSON bodies. */
     public Map<?, ?> introspect(String token) throws IOException, InterruptedException {
-        HttpRequest req = HttpRequest.newBuilder(url).timeout(timeout)
+        HttpRequest req = HttpRequest.newBuilder(url)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("token=" + URLEncoder.encode(token, StandardCharsets.UTF_8))).build();
-        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        // HttpRequest.timeout() ends with the reply's headers on JDK 21; this limit covers the body too.
+        CompletableFuture<HttpResponse<String>> pending = http.sendAsync(req, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> res;
+        try {
+            res = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | ExecutionException e) {
+            throw new IOException("introspection did not answer: " + e, e);
+        } finally {
+            pending.cancel(true);
+        }
         if (res.statusCode() / 100 != 2) throw new IOException("introspection answered " + res.statusCode());
         return json.readValue(res.body(), Map.class);
     }

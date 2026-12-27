@@ -22,7 +22,7 @@ public class SecurityEvents {
     static final long WINDOW_SECONDS = 60;
     private static final Logger log = LoggerFactory.getLogger("security");
 
-    private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
+    final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
     private final Clock clock;
 
     public SecurityEvents(Clock clock) {
@@ -41,8 +41,10 @@ public class SecurityEvents {
         builder.log(event);                                    // the message is a constant, never attacker text
     }
 
-    public synchronized void loginFailed(String requestId, String user, String ip) {
+    /** {@code known}: the account exists. A made-up name is an event too, but it gets no counter: the attacker chooses it. */
+    public synchronized void loginFailed(String requestId, String user, String ip, boolean known) {
         emit(Level.WARN, "authn_login_fail", requestId, Map.of("user", user, "source_ip", ip));
+        if (!known) return;
         Deque<Instant> window = failures.computeIfAbsent(user, k -> new ArrayDeque<>());
         Instant now = clock.instant();
         window.addLast(now);
@@ -54,6 +56,11 @@ public class SecurityEvents {
             f.put("failures", THRESHOLD);
             emit(Level.ERROR, "authn_brute_force_suspected", requestId, f);
         }
+    }
+
+    /** The account is gone, and its counter with it. */
+    public synchronized void forget(String user) {
+        failures.remove(user);
     }
 
     public synchronized void loginSucceeded(String requestId, String user, String ip) {

@@ -22,7 +22,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -59,6 +67,12 @@ class IntegrityDefenceTest {
     @Autowired MutableClock clock;
     @Autowired IntegrityController controller;
     @TempDir Path tmp;
+    final ExecutorService pool = Executors.newFixedThreadPool(4);
+
+    @AfterEach
+    void stopThreads() {
+        pool.shutdownNow();
+    }
 
     @BeforeEach
     void reset() {
@@ -102,7 +116,7 @@ class IntegrityDefenceTest {
         SignedCookies c = new SignedCookies("k".repeat(32).getBytes());
         assertThatThrownBy(() -> c.verify("x".repeat(5000))).hasMessage("malformed");
         assertThatThrownBy(() -> c.verify("a.b.c")).hasMessage("malformed");
-        assertThatThrownBy(() -> c.verify(c.sign(java.util.List.of(1)))).hasMessage("not an object");
+        assertThatThrownBy(() -> c.verify(c.sign(List.of(1)))).hasMessage("not an object");
         assertThatThrownBy(() -> c.verify(c.signRaw("{".getBytes()))).hasMessage("not JSON");
         assertThat(c.verify(c.sign(java.util.Map.of("a", "b")))).containsEntry("a", "b");
     }
@@ -156,9 +170,44 @@ class IntegrityDefenceTest {
         mvc.perform(get("/orders/1")).andExpect(jsonPath("$.status").value("refunded"));
         clock.now = clock.now.plusSeconds(301);
         hook(event("evt_3", 1), sig).andExpect(jsonPath("$.detail").value("timestamp outside tolerance"));
-        clock.now = clock.now.plusSeconds(400);
-        long later = clock.now.getEpochSecond();
+    }
+
+    @Test
+    void aProvidersRetryDaysLaterIsStillADuplicate() throws Exception {
+        hook(event("evt_6", 1), IntegrityController.signature(SECRET, NOW, event("evt_6", 1))).andExpect(jsonPath("$.duplicate").value(false));
+        controller.orders.put(1, "refunded");
+        for (int days : new int[] {1, 3, 30}) {                     // every delivery attempt is signed with a new timestamp
+            clock.now = Instant.ofEpochSecond(NOW + days * 86_400L);
+            hook(event("evt_6", 1), IntegrityController.signature(SECRET, NOW + days * 86_400L, event("evt_6", 1)))
+                    .andExpect(jsonPath("$.duplicate").value(true));
+        }
+        mvc.perform(get("/orders/1")).andExpect(jsonPath("$.status").value("refunded"));
+        long later = NOW + 32 * 86_400L;                            // nobody sends evt_6 any more: the next event clears it
+        clock.now = Instant.ofEpochSecond(later);
         hook(event("evt_4", 2), IntegrityController.signature(SECRET, later, event("evt_4", 2))).andExpect(status().isOk());
+        assertThat(controller.seen).containsOnlyKeys("evt_4");
+    }
+
+    @Test
+    void oneEventDeliveredTwiceAtOnceIsAppliedOnce() throws Exception {
+        for (int round = 0; round < 10_000; round++) {
+            byte[] body = event("evt_round_" + round, 1);
+            String sig = IntegrityController.signature(SECRET, NOW, body);
+            CyclicBarrier together = new CyclicBarrier(4);
+            Callable<Object> delivery = () -> {
+                together.await();
+                return controller.webhook(body, sig).get("duplicate");
+            };
+            List<Object> duplicates = new ArrayList<>();
+            for (Future<Object> f : pool.invokeAll(List.of(delivery, delivery, delivery, delivery))) duplicates.add(f.get());
+            assertThat(duplicates).as("round %d", round).containsExactlyInAnyOrder(false, true, true, true);
+        }
+    }
+
+    @Test
+    void preferencesThatDoNotFitTheCookieAreRefusedWhenSaved() throws Exception {
+        mvc.perform(post("/prefs").contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"" + "x".repeat(5000) + "\"}"))
+                .andExpect(status().is(422));
     }
 
     @Test

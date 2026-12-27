@@ -36,7 +36,8 @@ denial-of-wallet service. With naive limits, three things go wrong:
   appended: 5 checked, 195 refused.
 * **One dimension is not enough.** Per-IP limits stop password spraying from one host but not a botnet
   stuffing one account from many IPs; per-account limits do the reverse. A 10-minute stuffing run against
-  one account, 5 tries per second from rotating addresses (`tests/regression/golden/stuffing.json`):
+  one account, 5 tries per second from rotating addresses. The run is sampled to keep the test short: 5 tries in
+  each of the first two seconds and in every 30th second, 105 in all (`tests/regression/golden/stuffing.json`):
 
   | Time | Guesses checked on /vulnerable | Guesses checked on /fixed |
   |---|---|---|
@@ -74,7 +75,10 @@ authentication control: they slow guessing, they do not stop a correct guess.
 - Refusals are `429` with `Retry-After`, `RateLimit-Policy` and `RateLimit` headers; successes on the API
   carry `RateLimit` with the remaining count.
 - Client IP: with N trusted proxies, the N-th entry from the right of `X-Forwarded-For`; requests not from a
-  trusted proxy are keyed by their own peer address; header values are parsed as IP literals only (no DNS).
+  trusted proxy are keyed by their own peer address; several header lines count as one list; header values are
+  parsed as IP literals only (no DNS), and an entry that is not an address falls back to the peer.
+- IPv6 clients share one bucket per /64 network.
+- In memory, a bucket that is full again is dropped.
 - `LIMITER=redis`: the same bucket as one atomic Lua script; keys expire once a bucket would be full.
 
 **Non-functional**
@@ -97,15 +101,25 @@ return Decision(False, int(tokens), wait_seconds(cost - tokens, self.rate), self
 `wait_seconds` subtracts a 1e-9 epsilon before `ceil`: after 11 s at 1/12 per second, `(1 - 11/12) * 12`
 is 1.0000000000000004 in floating point, and a plain `ceil` says 2 (a real bug this lesson had).
 
+Reading and writing the state happens under a lock (Python) or in `ConcurrentHashMap.compute` (Java). FastAPI runs
+these handlers in several threads. Without the lock, a thread switch between reading and writing let all 40 parallel
+requests of the unit test through a burst of 5.
+
+A key can be any user name an attacker makes up, so old buckets must go. A bucket that had time to fill up is the
+same as no bucket: once per fill time, all of those are dropped.
+
 **The Redis version** is the same arithmetic in Lua, so read-modify-write is atomic per key and every
 replica shares the bucket:
 
 ```lua
 tokens = math.min(capacity, tokens + math.max(0, now - ts) * rate)
 if tokens >= cost then tokens = tokens - cost; allowed = 1 end
-redis.call('HSET', KEYS[1], 'tokens', tostring(tokens), 'ts', tostring(now))
+redis.call('HSET', KEYS[1], 'tokens', tostring(tokens), 'ts', string.format('%.6f', now))
 redis.call('EXPIRE', KEYS[1], math.ceil(capacity / rate) + 1)
 ```
+
+`now` is Redis's own `TIME`, not the replica's clock. If each replica sends its own time, a replica that is 60 s
+ahead looks like 60 s of refill at every switch: in the integration test all 40 requests passed a limit of 10.
 
 **The client IP** (`client_ip.py`, `ClientIp.java`): each proxy *appends* the address it received the
 request from, so only the right end of the list is trustworthy:
@@ -117,8 +131,15 @@ chain = [p.strip() for p in xff.split(",") if p.strip()]
 for _ in range(hops - 1):                     # walk past further trusted proxies (CDN + load balancer)
     if chain and trusted(chain[-1]):
         chain.pop()
-return chain[-1] if chain else peer
+return chain[-1] if chain and is_ip(chain[-1]) else peer
 ```
+
+Three details decide whether this holds:
+
+- **All header lines are one list.** Some proxies append their entry as a second `X-Forwarded-For` line. A framework
+  call that returns only the first line (`headers.get`, `getHeader`) then returns what the attacker wrote. Join them first.
+- **An entry that is not an IP address is never a key.** Some proxies write `ip:port`; every new connection would get a new bucket.
+- **IPv6 is limited per /64.** One customer usually has a whole /64, which is 2^64 addresses to rotate through.
 
 **Both buckets on login**: the IP bucket is taken first, then the account bucket. A refused second take
 still spends the IP token, which is right: it was an attempt from that IP.
@@ -127,7 +148,7 @@ still spends the IP token, which is right: it was an attempt from that IP.
 
 ```bash
 make test          # unit, regression, integration (redis:8.12.2-alpine, two replicas, the Java app)
-make unit          # 16 tests
+make unit          # 28 tests
 make java          # 98% lines
 LIMITER=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
 for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: Bearer lab-token-alice' localhost:8080/fixed/orders; done
@@ -137,9 +158,9 @@ for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_api_rate_limit_unit.py` | unit | burst then rate; exact Retry-After; refill capped; keys independent; leftmost XFF is attacker input; trusted-proxy parsing for 1 and 2 hops, untrusted peers and garbage; rotated XFF defeats /vulnerable (0 of 200 refused) and not /fixed (195 refused); spraying hits the IP bucket; the account bucket outlives the IP bucket (Retry-After 168 s); per-user isolation on the API |
+| `tests/unit/test_api_rate_limit_unit.py` | unit | burst then rate; exact Retry-After; refill capped; keys independent; leftmost XFF is attacker input; parallel requests cannot pass the burst; full buckets are forgotten; trusted-proxy parsing for 1 and 2 hops, untrusted peers and garbage; a second header line and IPv6 rotation share one bucket; rotated XFF defeats /vulnerable (0 of 200 refused) and not /fixed (195 refused); spraying hits the IP bucket; the account bucket outlives the IP bucket (Retry-After 168 s); per-user isolation on the API; an unknown user or an odd password is a 401 |
 | `tests/regression/test_api_rate_limit_regression.py` | regression | the stuffing run, guesses checked over 10 minutes |
-| `tests/integration/test_api_rate_limit_integration.py` | integration | two replicas on one Redis allow 10 to 12 of 20 requests and answer 429 with Retry-After; the Redis key has a TTL; two replicas with memory allow all 20; the Java app's 429 headers over HTTP |
+| `tests/integration/test_api_rate_limit_integration.py` | integration | two replicas on one Redis allow 10 to 12 of 20 requests and answer 429 with Retry-After; the Redis key has a TTL; a replica whose clock is 60 s ahead does not refill the bucket; two replicas with memory allow all 20; the Java app's 429 headers over HTTP |
 | `java/src/test/.../RateLimitTest.java` | Java unit | the same bucket, client-IP and endpoint behaviour with a movable clock |
 
 ## Failure modes
@@ -148,6 +169,10 @@ for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization
 |---|---|---|
 | Limit keyed on leftmost XFF | unlimited for anyone who sets a header | trusted-proxy count, rightmost entries |
 | Trusting XFF without a proxy in front | same as above | trust it only when the peer is a known proxy |
+| Only the first `X-Forwarded-For` line read | unlimited behind a proxy that adds its own line | join all lines, then take the right end |
+| IPv6 keyed by full address | one host has 2^64 keys | key on the /64 |
+| Replica clocks used for refill | skew between replicas refills the bucket | take the time from the store |
+| Buckets never removed | made-up user names fill the memory | drop full buckets; TTL in Redis |
 | In-memory limits behind a load balancer | limit x replicas | a shared store, or limit at the gateway |
 | Only per-IP limits on login | botnets stuff one account | add a per-account bucket (and alert on it) |
 | Only per-account limits | an attacker locks users out on purpose | lockout by slowdown, not by disabling; CAPTCHA or step-up after N |
@@ -160,6 +185,9 @@ for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization
   application, where identity is known.
 - Credential stuffing uses breached password lists and residential proxy networks: per-IP limits alone
   stop little; per-account limits, breached-password checks and MFA stop most of it.
-- The IETF `RateLimit` and `RateLimit-Policy` header fields (draft) let well-behaved clients slow down
-  before they hit a 429.
+- The IETF `RateLimit` and `RateLimit-Policy` header fields let well-behaved clients slow down before they hit a
+  429. They are still a draft and the syntax changes between versions: this lesson sends the form of
+  [draft 07](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-07)
+  (`limit=5, remaining=0, reset=12`), [draft 12](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
+  of November 2026 writes `"default";a=50;w=30`. `Retry-After` is the standard one.
 - Count and alert on 429s per key; a sudden rise on login for many accounts is an attack in progress.

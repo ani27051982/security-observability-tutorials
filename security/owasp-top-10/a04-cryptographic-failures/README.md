@@ -7,7 +7,7 @@ Author: Animesh Kumar Dubey
 
 Part of [OWASP Top 10](../). Follows [A03 Software Supply Chain Failures](../a03-software-supply-chain-failures/), which used SHA-256 and Ed25519 correctly; this lesson shows what happens when the primitives are right and the choices around them are wrong. Next: [A05 Injection](../a05-injection/). Related in engineering-tutorials: [Spring Boot 4](https://github.com/ani27051982/engineering-tutorials/tree/main/spring/spring-boot/spring-boot-4).
 
-![A04 architecture: three attacks in the middle (crack a leaked table with a 30-word dictionary, cut and paste ECB blocks from two crafted e-mail addresses, clone the random generator from invite codes) hit the vulnerable choices on the left (unsalted MD5 at about 0.3 microseconds per guess, an AES-128-ECB profile token with the key in the source, invite and reset tokens from random or java.util.Random) and fail against the fixed choices on the right (Argon2id or bcrypt-12 with a salt at about 57 ms per guess, AES-256-GCM with a random nonce and a required key, 256-bit tokens from the OS generator stored as SHA-256).](docs/architecture.png)
+![A04 architecture: three attacks in the middle (crack a leaked table with a 30-word dictionary, cut and paste ECB blocks from two crafted e-mail addresses, clone the random generator from invite codes) hit the vulnerable choices on the left (unsalted MD5 at about 0.3 microseconds per guess, an AES-128-ECB profile token with the key in the source, invite and reset tokens from random or java.util.Random) and fail against the fixed choices on the right (Argon2id at about 57 ms per guess, or bcrypt-12, each with a salt, AES-256-GCM with a random nonce and a required key, 256-bit tokens from the OS generator stored as SHA-256).](docs/architecture.png)
 
 *Rendered by [`tools/render_diagrams.py`](../../../tools/render_diagrams.py) from [`docs/architecture.yaml`](docs/architecture.yaml) ([SVG](docs/architecture.svg)).*
 
@@ -33,7 +33,7 @@ Nobody in this lesson breaks AES or MD5's preimage resistance. Each attack uses 
 | AES key as a constant | mint a token with the key from the source or the jar | `role: admin` for the victim | 401: the key is per deployment |
 | `random.Random` / `java.util.Random` for tokens | read invite codes, rebuild the generator, compute the victim's reset token | account taken over (Java from **one** invite code, Python from 156) | 400; the token is 256 bits from the OS |
 
-The cost difference that makes a leaked table safe or not: one MD5 guess costs about 0.3 µs in pure Python (a GPU does billions per second); one Argon2id verification with RFC 9106's parameters costs about 57 ms here, a factor of more than 100,000 (the unit test asserts at least 1,000).
+The cost difference that makes a leaked table safe or not: one MD5 guess costs about 0.3 µs from Python on one core (a GPU does billions per second); one Argon2id verification with RFC 9106's parameters costs about 57 ms here, a factor of more than 100,000 (the unit test asserts at least 1,000).
 
 ## When to use it and when not to
 
@@ -82,6 +82,8 @@ MessageDigest.getInstance("MD5").digest(...)        // vulnerable
 new BCryptPasswordEncoder(12).encode(password)      // fixed: "$2a$12$" + 22-char salt + hash
 ```
 
+bcrypt reads at most 72 bytes of a password, and Spring's encoder throws an `IllegalArgumentException` for more. The Java service therefore checks the length in bytes first (37 letters `é` are already 74) and answers 422; a password reset with a password that is too long leaves the token valid. Argon2id has no such limit.
+
 **2. ECB cut-and-paste.** ECB encrypts each 16-byte block on its own, so blocks can be moved between ciphertexts. The attacker registers two addresses:
 
 ```text
@@ -126,7 +128,7 @@ secrets.token_urlsafe(32)                                    # 256 bits, 43 char
 new SecureRandom().nextBytes(b); Base64.getUrlEncoder().withoutPadding().encodeToString(b);
 ```
 
-and the fixed apps store `sha256(token)` and compare in constant time, so a database read does not hand out live reset links.
+and the fixed apps store `sha256(token)` and compare in constant time, so a database read does not hand out live reset links. "Works once" has to hold for two requests at the same moment too: comparing the token and removing it are one decision (`resets.pop` in Python, `resets.remove(email, stored)` in Java), and only the request that removed it may set a password.
 
 ## Run it
 
@@ -143,11 +145,11 @@ and the fixed apps store `sha256(token)` and compare in constant time, so a data
 
 | Test file | Level | What it proves |
 |---|---|---|
-| [`tests/unit/test_a04_exploits_unit.py`](tests/unit/test_a04_exploits_unit.py) | unit | 4 attacks x 2 apps; the Mersenne Twister clone; `untemper` inverts Python's output; the LCG recovery; MD5 table cracks and shows equal passwords; Argon2id is salted and at least 1,000x slower; GCM tamper gives 401; reset tokens work once; the key is required |
+| [`tests/unit/test_a04_exploits_unit.py`](tests/unit/test_a04_exploits_unit.py) | unit | 4 attacks x 2 apps; the Mersenne Twister clone; `untemper` inverts Python's output; the LCG recovery; MD5 table cracks and shows equal passwords; Argon2id is salted and at least 1,000x slower; GCM tamper gives 401; reset tokens work once, also when sent twice at once; two registrations at once keep the first password; the key is required |
 | [`tests/regression/test_a04_regression.py`](tests/regression/test_a04_regression.py) | regression | the attack matrix and the stored formats (MD5 hex, Argon2id parameters, salt and hash lengths) |
 | [`tests/integration/test_a04_live_servers.py`](tests/integration/test_a04_live_servers.py) | integration | the same attacks against uvicorn and the Spring Boot jars; the Java takeover uses `java.util.Random` recovery |
 | [`vulnerable/java/.../A04VulnExploitTest.java`](vulnerable/java/src/test/java/dev/animesh/secobs/owasp/a04/vuln/A04VulnExploitTest.java) | JUnit | cut-and-paste admin, repeated blocks, key in the jar, reset-token prediction from one invite, MD5 cracking |
-| [`fixed/java/.../A04FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a04/fixed/A04FixedExploitTest.java) | JUnit | the same attacks fail; bcrypt `$2a$12$` with distinct salts; tamper gives 401; tokens are digested and single-use; no start without a key |
+| [`fixed/java/.../A04FixedExploitTest.java`](fixed/java/src/test/java/dev/animesh/secobs/owasp/a04/fixed/A04FixedExploitTest.java) | JUnit | the same attacks fail; bcrypt `$2a$12$` with distinct salts; tamper gives 401; tokens are digested and single-use, also when sent four times at once; passwords over 72 bytes get 422; no start without a key |
 
 ## Failure modes
 

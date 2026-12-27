@@ -14,8 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,7 +30,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -40,6 +42,7 @@ class ExceptionalDefenceTest {
 
     @Autowired MockMvc mvc;
     @Autowired Pool pool;
+    @LocalServerPort int port;
     @MockitoSpyBean JdbcTemplate db;
 
     @AfterEach
@@ -63,13 +66,30 @@ class ExceptionalDefenceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"SLOW,503", "GARBAGE,503", "ERROR_500,503", "DROP,503", "NO_FIELD,401"})
+    @CsvSource({"SLOW,503", "DRIP,503", "GARBAGE,503", "ERROR_500,503", "DROP,503", "NO_FIELD,401"})
     void anyIntrospectionFailureDenies(StubIntrospection.Mode mode, int expected) throws Exception {
         StubIntrospection.mode = mode;
         long start = System.nanoTime();
         var r = report("expired").andExpect(status().is(expected));
         if (expected == 503) r.andExpect(header().string("Retry-After", "5"));
         assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(2_000);  // a slow dependency costs 0.5 s, not 3 s
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/reports/7", "/%72eports/7", "/reports%2F7", "/reports;x=1/7", "//reports/7", "/./reports/7", "/render/../reports/7"})
+    void everySpellingOfTheReportsPathNeedsAToken(String path) throws Exception {
+        try (var socket = new java.net.Socket("127.0.0.1", port)) {              // raw, so that no client tidies the path up
+            socket.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n").getBytes());
+            String answer = new String(socket.getInputStream().readAllBytes());
+            assertThat(answer).as(path).doesNotContain("revenue").doesNotContain("HTTP/1.1 200");
+        }
+    }
+
+    @Test
+    void aMalformedRequestIsTheClientsError() throws Exception {
+        mvc.perform(get("/reports/abc").header("Authorization", "Bearer good-token")).andExpect(status().isBadRequest());
+        mvc.perform(post("/imports").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isBadRequest());
+        transfer("[]").andExpect(status().isBadRequest());
     }
 
     @Test

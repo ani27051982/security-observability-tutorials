@@ -65,6 +65,23 @@ def test_shared_redis_bucket_holds_across_replicas(redis_url):
         assert 0 < redis.Redis.from_url(redis_url).ttl("rl:user:alice") <= 3  # idle buckets expire
 
 
+def test_a_replica_with_a_wrong_clock_shares_the_same_bucket(redis_url, monkeypatch):
+    """Refill time comes from Redis: with the replicas' clocks, 60 s of skew refilled the bucket on every switch."""
+    import importlib
+
+    import redis
+
+    from api_rate_limit import bucket
+
+    client, real = redis.Redis.from_url(redis_url), time.time
+    replicas = []
+    for skew in (0, 60):
+        monkeypatch.setattr(time, "time", lambda skew=skew: real() + skew)
+        replicas.append(importlib.reload(bucket).RedisTokenBucket(client, 10, 5.0, prefix="skew:"))
+    allowed = sum(replicas[i % 2].take("user:alice").allowed for i in range(40))
+    assert 10 <= allowed <= 12
+
+
 def test_per_process_buckets_multiply_the_limit():
     with serve_python("api_rate_limit.api:app", cwd=PY) as a, serve_python("api_rate_limit.api:app", cwd=PY) as b:
         assert alternate(a, b) == 20

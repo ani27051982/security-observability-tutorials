@@ -6,7 +6,8 @@ Author: Animesh Kumar Dubey
 * Shell: no shell. The host name is checked against the DNS grammar and passed as one argv element.
 * Template: a constant template, the name passed as a variable, in Jinja2's sandbox with autoescape.
 * LDAP: the user name escaped with RFC 4515 rules for the lookup, then a bind with the password
-  (the directory checks it; an empty password is refused because it would be an anonymous bind).
+  (the directory checks it; an empty password is refused, because a bind with a name and no
+  password is an "unauthenticated bind", which proves nothing and which a directory may accept).
 
 Each rejected input is logged as one ``security_event`` JSON line.
 """
@@ -18,6 +19,7 @@ import logging
 import os
 import re
 import subprocess
+import threading
 
 from fastapi import FastAPI, HTTPException, Request
 from jinja2.sandbox import SandboxedEnvironment
@@ -51,7 +53,7 @@ def create_app(database_url: str | None = None, passwords: dict[str, str] | None
     passwords = default_passwords(passwords)
     db = Database(database_url or os.environ.get("OWASP_A05_DATABASE_URL"), passwords)
     server = directory(passwords)
-    ldap = server.lesson_admin
+    ldap, ldap_lock = server.lesson_admin, threading.Lock()
     m = db.mark
     app = FastAPI(title="A05 fixed")
 
@@ -86,13 +88,15 @@ def create_app(database_url: str | None = None, passwords: dict[str, str] | None
 
     @app.post("/api/ldap/login")
     def ldap_login(body: Login) -> dict:
-        ldap.search(BASE_DN, f"(uid={escape_filter_chars(body.username)})", attributes=["uid"])
-        if len(ldap.entries) != 1 or not body.password:
+        with ldap_lock:  # ldap.entries belongs to the shared connection: the next search replaces it
+            ldap.search(BASE_DN, f"(uid={escape_filter_chars(body.username)})", attributes=["uid"])
+            found = [(e.entry_dn, str(e.uid)) for e in ldap.entries]
+        if len(found) != 1 or not body.password:
             raise HTTPException(401, "bad credentials")
-        user = Connection(server, user=ldap.entries[0].entry_dn, password=body.password, client_strategy=MOCK_SYNC)
-        if not user.bind():
+        dn, uid = found[0]
+        if not Connection(server, user=dn, password=body.password, client_strategy=MOCK_SYNC).bind():
             raise HTTPException(401, "bad credentials")
-        return {"user": str(ldap.entries[0].uid)}
+        return {"user": uid}
 
     return app
 

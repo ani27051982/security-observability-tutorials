@@ -7,11 +7,15 @@ The account endpoint reads a session cookie, the case where a CORS mistake turns
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import Cookie, FastAPI, HTTPException, Request as HttpRequest
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 
 from . import cors
 from .headers import API_SECURITY_HEADERS
+
+log = logging.getLogger("api_headers_cors")
 
 SESSIONS = {"lab-session-alice": {"email": "alice@example.test", "iban_last4": "4242", "balance_cents": 125_000}}
 
@@ -29,7 +33,11 @@ def create_app() -> FastAPI:
         if variant and req.preflight:
             response = Response(status_code=204)
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:  # left alone, a crash is answered outside this middleware, without the headers
+                log.exception("%s failed", request.method)
+                response = JSONResponse({"detail": "internal error"}, status_code=500)
         if variant == "vulnerable":
             response.headers.update(cors.vulnerable(req))
         elif variant == "fixed":

@@ -49,7 +49,14 @@ class ShopDefenceTest {
 
         @Override public ZoneId getZone() { return ZoneOffset.UTC; }
         @Override public Clock withZone(ZoneId zone) { return this; }
-        @Override public Instant instant() { return now; }
+        Runnable onRead = () -> {};
+
+        @Override public Instant instant() {
+            Runnable once = onRead;
+            onRead = () -> {};
+            once.run();
+            return now;
+        }
     }
 
     @TestConfiguration
@@ -142,7 +149,23 @@ class ShopDefenceTest {
         clock.now = clock.now.plus(Duration.ofDays(1));
         withdraw("alice", 3_000).andExpect(status().isOk());
         withdraw("alice", 10_001).andExpect(status().isPaymentRequired());
+        withdraw("alice", Long.MAX_VALUE).andExpect(status().isPaymentRequired());
         mvc.perform(get("/wallets/alice")).andExpect(jsonPath("$.balance").value(2_000));
+    }
+
+    @Test
+    void aWithdrawalThatLosesTheRaceForTheMoneyHearsAboutTheMoney() throws Exception {
+        jdbc.update("UPDATE wallets SET balance = 4000 WHERE owner = 'alice'");
+        clock.onRead = () -> {                  // runs after the second withdrawal has read the balance (4000)
+            try {
+                shop.withdraw("alice", 2_500);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        withdraw("alice", 2_500).andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.detail").value("insufficient funds"));
+        assertThat(shop.balance("alice")).isEqualTo(1_500);
     }
 
     @Test

@@ -48,7 +48,7 @@ public class LoggingController {
         boolean ok = MessageDigest.isEqual(c.password().getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8))
                 && users.containsKey(c.username());
         if (!ok) {
-            events.loginFailed(rid, c.username(), req.getRemoteAddr());                 // no password field
+            events.loginFailed(rid, c.username(), req.getRemoteAddr(), users.containsKey(c.username()));   // no password field
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "invalid username or password");
         }
         events.loginSucceeded(rid, c.username(), req.getRemoteAddr());
@@ -64,6 +64,7 @@ public class LoggingController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "admins only");
         }
         if (users.remove(name) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "unknown user");
+        events.forget(name);
         events.emit(Level.INFO, "user_deleted", rid, Map.of("user", actor, "target", name, "source_ip", req.getRemoteAddr()));
         return Map.of("deleted", name);
     }

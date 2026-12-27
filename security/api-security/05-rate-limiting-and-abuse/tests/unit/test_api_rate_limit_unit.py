@@ -3,12 +3,15 @@
 Author: Animesh Kumar Dubey
 """
 
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from fastapi.testclient import TestClient
 
 from api_rate_limit.api import create_app
 from api_rate_limit.bucket import TokenBucket
-from api_rate_limit.client_ip import leftmost_xff, trusted_client_ip
+from api_rate_limit.client_ip import leftmost_xff, limit_key, trusted_client_ip
 
 
 class Clock:
@@ -50,6 +53,34 @@ def test_keys_are_independent_and_costs_count():
         TokenBucket(0, 1)
 
 
+def test_parallel_requests_cannot_take_more_than_the_burst():
+    class SlowRead(dict):
+        def get(self, *args):                  # a thread switch between reading and writing the state
+            value = super().get(*args)
+            time.sleep(0.001)
+            return value
+
+    bucket = TokenBucket(capacity=5, rate=1, clock=Clock())
+    bucket.state = SlowRead()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert sum(d.allowed for d in pool.map(lambda _: bucket.take("k"), range(40))) == 5
+
+
+def test_a_bucket_that_is_full_again_is_forgotten():
+    clock = Clock()
+    bucket = TokenBucket(capacity=5, rate=1 / 12, clock=clock)       # full again after at most 60 s
+    for _ in range(100):
+        for i in range(100):
+            bucket.take(f"user:made-up-{clock.t}-{i}")
+        clock.t += 10
+    assert len(bucket.state) <= 1400
+    for _ in range(5):
+        assert bucket.take("victim").allowed
+    for _ in range(3):                                               # an unfinished bucket survives the clean-up
+        clock.t += 1
+        assert not bucket.take("victim").allowed
+
+
 # ------------------------------------------------------------------ client IP
 def test_leftmost_xff_is_whatever_the_client_wrote():
     assert leftmost_xff("10.0.0.1", "6.6.6.6, 203.0.113.9") == "6.6.6.6"
@@ -61,7 +92,8 @@ def test_leftmost_xff_is_whatever_the_client_wrote():
     ("10.0.0.1", "6.6.6.6, 203.0.113.9, 10.0.0.2", 2, "203.0.113.9"),  # two proxies (CDN + LB)
     ("198.51.100.7", "6.6.6.6", 1, "198.51.100.7"),             # not via a trusted proxy: the peer
     ("10.0.0.1", None, 1, "10.0.0.1"),
-    ("10.0.0.1", "garbage", 1, "garbage"),
+    ("10.0.0.1", "garbage", 1, "10.0.0.1"),                     # not an address: the peer, never a free key
+    ("10.0.0.1", "203.0.113.9:4711", 1, "10.0.0.1"),            # with a port, each connection would be a new key
     ("not-an-ip", "6.6.6.6", 1, "not-an-ip"),
 ])
 def test_trusted_client_ip(peer, xff, hops, expected):
@@ -70,6 +102,15 @@ def test_trusted_client_ip(peer, xff, hops, expected):
 
 def test_a_chain_of_only_proxies_falls_back_to_the_peer():
     assert trusted_client_ip("10.0.0.1", "10.0.0.3", ("10.0.0.0/8",), hops=3) == "10.0.0.1"
+
+
+@pytest.mark.parametrize("ip,key", [
+    ("203.0.113.9", "203.0.113.9"), ("::ffff:203.0.113.9", "203.0.113.9"),
+    ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"), ("2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64"),
+    ("testclient", "testclient"),
+])
+def test_ipv6_clients_are_limited_per_64(ip, key):
+    assert limit_key(ip) == key
 
 
 # ------------------------------------------------------------------ HTTP
@@ -84,6 +125,30 @@ def test_rotating_xff_defeats_the_vulnerable_limit(lab):
     assert codes.count(429) == 0 and app.state.stats["vulnerable_login_attempts"] == 200
     fixed = [attempt(client, "/fixed/login", xff=f"198.51.100.{i}").status_code for i in range(200)]
     assert fixed.count(401) == 5 and fixed.count(429) == 195
+
+
+def test_a_second_xff_header_line_does_not_hide_the_proxys_entry(lab):
+    """Some proxies append their entry as a new header line: all lines together are one list."""
+    _, _, client = lab
+    codes = []
+    for i in range(50):
+        lines = [("X-Forwarded-For", f"198.51.100.{i}"), ("X-Forwarded-For", "203.0.113.9")]
+        codes.append(client.post("/fixed/login", json={"username": f"user{i}", "password": "x"}, headers=lines).status_code)
+    assert codes.count(401) == 5 and codes.count(429) == 45
+
+
+def test_rotating_addresses_inside_one_ipv6_network_share_a_bucket(lab):
+    _, _, client = lab
+    codes = [attempt(client, "/fixed/login", user=f"user{i}", xff=f"2001:db8::{i:x}").status_code for i in range(50)]
+    assert codes.count(401) == 5 and codes.count(429) == 45
+
+
+@pytest.mark.parametrize("path", ["/vulnerable/login", "/fixed/login"])
+def test_unknown_users_and_odd_passwords_are_plain_401s(lab, path):
+    _, _, client = lab
+    assert attempt(client, path, user="mallory", password="\0").status_code == 401
+    assert attempt(client, path, user="mallory", password="").status_code == 401
+    assert attempt(client, path, user="alice", password="pässwörd").status_code == 401
 
 
 def test_spraying_many_accounts_from_one_ip_hits_the_ip_bucket(lab):
