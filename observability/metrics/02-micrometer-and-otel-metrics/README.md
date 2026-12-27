@@ -67,6 +67,7 @@ OpenTelemetry Micrometer bridge.
 
 - Five instrument kinds with units and semantic-convention attributes; histogram boundaries from the semconv advice
   (`0.005 ... 10` s).
+- A crash is recorded as a 500 with its `error.type`; a client that hangs up leaves no order in flight.
 - Cumulative export reports running totals (2, then 3); delta reports increments (2, then 1).
 - `prometheus_name()` implements the translation, including no double suffix (`..._bytes` + `By`) and `/` units.
 - Java: Prometheus text uses Micrometer's names (`orders_placed_total`, `network_io_bytes_total`,
@@ -94,6 +95,13 @@ PeriodicExportingMetricReader(OTLPMetricExporter(endpoint=endpoint, preferred_te
 The endpoint is Prometheus itself (`/api/v1/otlp/v1/metrics`, enabled with `--web.enable-otlp-receiver`); in production
 it is usually the Collector, which can also convert deltas (`deltatocumulative` processor).
 
+**Failures are measurements too** ([app.py](python/metrics_otel/app.py)). A handler that raises never returns a
+response to the middleware, so the duration is recorded in a `finally`: a crash gets `http.response.status_code` 500
+and `error.type` with the exception's class, as the semantic conventions ask. A client that hangs up while sending its
+body gets only `error.type="ClientDisconnect"`, because no status was sent and it is not the service's error. The
+decrement of `orders.in_flight` is in a `finally` for the same reason: an up-down counter that misses one decrement
+stays one too high until the process restarts.
+
 **Java: one registry, two exports.** With `micrometer-registry-prometheus` and `micrometer-registry-otlp` on the
 classpath, Spring Boot creates both and a composite in front of them. One trap, found while building this lesson: in
 Spring Boot 4 the OTLP registry is only auto-configured when the `spring-boot-opentelemetry` module is present
@@ -120,7 +128,7 @@ make test && make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_otel_metrics_unit.py](tests/unit/test_otel_metrics_unit.py) | unit | instruments, units, attributes and boundaries; cumulative vs delta values; the naming rules |
+| [test_otel_metrics_unit.py](tests/unit/test_otel_metrics_unit.py) | unit | instruments, units, attributes and boundaries; cumulative vs delta values; the naming rules; crashes and client disconnects |
 | [test_otel_metrics_regression.py](tests/regression/test_otel_metrics_regression.py) | regression | the naming table for 11 instruments ([prometheus_names.json](tests/regression/golden/prometheus_names.json)) |
 | [test_otel_metrics_integration.py](tests/integration/test_otel_metrics_integration.py) | integration | Prometheus stores every pushed instrument under the predicted name; delta is dropped; the jar pushes and serves the same counter |
 | [OtelMetricsTest.java](java/src/test/java/dev/animesh/secobs/metrics/otel/OtelMetricsTest.java) | Java | Micrometer's Prometheus names; the OTLP registry's protobuf to a local HTTP server carries dotted names and the service name |
@@ -130,6 +138,7 @@ make test && make java
 | What breaks | How the lesson shows it | Fix |
 |---|---|---|
 | Delta temporality into Prometheus | `checkout-delta` has no counter or histogram | cumulative for Prometheus, or the Collector's `deltatocumulative` |
+| Failures that raise are not recorded | without the `finally` the crash test finds no duration, and one hang-up leaves `orders.in_flight` at 1 | record and decrement in a `finally` |
 | Dashboards for one naming convention | Micrometer `queue_utilization` vs OTLP `queue_utilization_ratio` | pick one convention per organisation; Micrometer can follow OTel semconv via the OTLP path |
 | OTLP registry silently absent (Spring Boot 4) | condition report: missing `OpenTelemetryProperties` | add `spring-boot-opentelemetry` (or the starter) |
 | Unit annotations in names | `{order}` is dropped, never appended | units for physics (`s`, `By`), annotations for counted things |

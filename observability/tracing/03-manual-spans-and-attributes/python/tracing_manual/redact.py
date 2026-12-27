@@ -10,6 +10,10 @@ one attribute puts that backend in PCI DSS scope. These rules catch the common l
 * by value: card numbers (13 to 19 digits that pass the Luhn check, so order ids do not trip it),
   JWTs, AWS access key ids, e-mail addresses.
 
+Each rule replaces its group ``secret`` and reads a text once, however it was crafted. The e-mail rule takes a whole run
+of address characters at a time and the JWT rule stops at the first ``eyJ`` of a run: a rule that starts again at every
+character costs the square of the length (0.8 s for 32,000 characters of ``a.a.a.``) for text that a caller chose.
+
 ``RedactingExporter`` wraps any exporter and rewrites spans on their way out. It is the in-process
 line of defence; the Collector's ``redaction`` processor is the second one (see collector.yaml).
 """
@@ -25,9 +29,10 @@ from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 
 KEY_RULE = re.compile(r"(?i)(authorization|cookie|password|passwd|secret|api[_.-]?key|card\.number|cvv|ssn)")
 VALUE_RULES = {
-    "jwt": re.compile(r"eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+"),
-    "aws_key_id": re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"),
-    "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
+    "jwt": re.compile(r"(?<![A-Za-z0-9_-])(?>[A-Za-z0-9_-]*?(?=eyJ))"
+                      r"(?P<secret>eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+)"),
+    "aws_key_id": re.compile(r"\b(?P<secret>(AKIA|ASIA)[0-9A-Z]{16})\b"),
+    "email": re.compile(r"(?P<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|[A-Za-z0-9._%+-]++"),
 }
 PAN = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
 
@@ -53,6 +58,16 @@ def _mask_pans(text: str, hits: list[str]) -> str:
     return PAN.sub(repl, text)
 
 
+def _mask(name: str, text: str, hits: list[str]) -> str:
+    def repl(m: re.Match) -> str:
+        if m["secret"] is None:  # the pattern only read past this, for example a word that is not an address
+            return m[0]
+        hits.append(name)
+        return m[0][:m.start("secret") - m.start()] + f"[REDACTED:{name}]"
+
+    return VALUE_RULES[name].sub(repl, text)
+
+
 def redact_value(key: str, value: Any) -> tuple[Any, list[str]]:
     """The value to export and the names of the rules that fired."""
     if KEY_RULE.search(key):
@@ -68,9 +83,8 @@ def redact_value(key: str, value: Any) -> tuple[Any, list[str]]:
         return value, []
     hits: list[str] = []
     text = _mask_pans(value, hits)
-    for name, rule in VALUE_RULES.items():
-        text, n = rule.subn(f"[REDACTED:{name}]", text)
-        hits += [name] * n
+    for name in VALUE_RULES:
+        text = _mask(name, text, hits)
     return text, hits
 
 

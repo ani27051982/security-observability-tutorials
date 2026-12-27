@@ -4,6 +4,7 @@ Author: Animesh Kumar Dubey
 
 * A middleware continues the caller's trace from the W3C ``traceparent`` header (or starts one), makes the
   server span current for the whole request, and returns ``x-trace-id`` so a support ticket can quote it.
+  Every request ends with one ``request.completed`` line, a crashed or cancelled one too (status 500).
 * ``POST /checkout`` logs, calls payments with ``traceparent`` injected, then runs a fraud check on a
   thread pool. ``POST /checkout?pool=naive`` submits that work with ``loop.run_in_executor``, which does not
   copy context variables: the fraud check's lines lose the trace id and the request id.
@@ -22,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import structlog
 from fastapi import FastAPI, Request
+from fastapi.responses import PlainTextResponse
 from opentelemetry import propagate, trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.trace import SpanKind, Status, StatusCode
@@ -60,13 +62,30 @@ def create_app(service: str, provider: TracerProvider, payments: httpx.AsyncClie
         # in-process call (a test client, an ASGI sub-app) would then log the callee's request id afterwards.
         with tracer.start_as_current_span(f"{request.method} {route}", context=parent, kind=SpanKind.SERVER) as span, \
                 structlog.contextvars.bound_contextvars(request_id=request_id):
-            response = await call_next(request)
-            span.set_attribute("http.response.status_code", response.status_code)
-            if response.status_code >= 500:
-                span.set_status(Status(StatusCode.ERROR))
-            response.headers["x-trace-id"] = format(span.get_span_context().trace_id, "032x")
-            log.info("request.completed", method=request.method, path=route, status=response.status_code)
-            return response
+            trace_id = request.state.trace_id = format(span.get_span_context().trace_id, "032x")
+            status, crash = 500, None  # what the client gets when no response comes back
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                response.headers["x-trace-id"] = trace_id
+                return response
+            except BaseException as exc:  # a cancelled request (shutdown) as well
+                crash = exc
+                raise
+            finally:  # not after the call: an exception would skip it, and the worst requests would have no line
+                span.set_attribute("http.response.status_code", status)
+                if status >= 500:
+                    span.set_status(Status(StatusCode.ERROR))
+                fields = {"method": request.method, "path": route, "status": status}
+                if crash is None:
+                    log.info("request.completed", **fields)
+                else:  # the server logs the traceback again, but after the span has ended: without a trace id
+                    log.error("request.completed", **fields, error=type(crash).__name__, exc_info=crash)
+
+    @app.exception_handler(Exception)
+    async def crashed(request: Request, _exc: Exception) -> PlainTextResponse:
+        """The 500 of a crash is written outside the middleware, so it needs the header here."""
+        return PlainTextResponse("Internal Server Error", 500, {"x-trace-id": request.state.trace_id})
 
     @app.get("/healthz")
     def healthz() -> dict:

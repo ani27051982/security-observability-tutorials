@@ -164,7 +164,14 @@ second log line. Redaction from `tests/regression/golden/redaction_cases.json` (
 | note | `card [REDACTED-PAN], exp 12/30` | `card [CARD], exp 12/30` |
 | note | `order 4111111111111112 is not a card (Luhn)` | unchanged |
 | note | `Authorization: Bearer abc.def.ghi` | `Authorization: Bearer [REDACTED]` |
+| note | `export bob@example.com_2026.csv for a@b.com.x@c.com` | `export [EMAIL]_2026.csv for [EMAIL][EMAIL]` |
 | password, client_secret, X-Api-Key | anything | `[REDACTED]` |
+
+The formatter runs inside the request, on text the caller chose, so its patterns must not backtrack. The first version
+started again at every word boundary: 32,000 characters of `a.a.a.` cost 0.8 s of CPU in Python and 3.8 s in Java for
+one field. The patterns now take a whole run of characters at a time (possessive `++`, an atomic group), which costs
+less than 5 ms in Python for the worst text of that length, without a length limit that would let longer values through. Lesson
+[04-pii-redaction](../../observability/logging/04-pii-redaction/) explains the technique.
 
 **Metrics with exemplars.** Python: `Histogram.observe(seconds, exemplar={"trace_id": ...})` and
 `/metrics` serves OpenMetrics when the scraper asks. Java: a Micrometer `Timer` with fixed SLO buckets;
@@ -218,13 +225,14 @@ make down
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_capstone_unit.py` | unit | the validator refuses 11 kinds of bad token with the right reason; leeway; JWKS rotation and its refresh limit; redaction; the guard's window; parameterised SQL; bounded routes; the app with real attacks and faults in-process: headers, JSON logs with trace ids and no PII, span tree, RED metrics and exemplars, every attack blocked and recorded, scopes and roles, generic 500s; both CLIs |
+| `tests/unit/test_capstone_unit.py` | unit | the validator refuses 11 kinds of bad token with the right reason; leeway; JWKS rotation and its refresh limit; redaction, also of crafted text (less than 15 times the cost of ordinary text) and compared with slow reference patterns on 20,000 generated strings; the guard's window; parameterised SQL; bounded routes; the app with real attacks and faults in-process: headers, JSON logs with trace ids and no PII, span tree, RED metrics and exemplars, every attack blocked and recorded, scopes and roles, generic 500s; both CLIs |
 | `tests/unit/test_capstone_configs.py` | unit | promtool tests of the SLO rules; the Python image's pins equal the repository's; the realm has brute-force protection, the audience mapper and only demo passwords; Compose publishes only on 127.0.0.1 with pinned images |
 | `prometheus/orders-slo-rules.test.yaml` | unit (promtool) | errors page for the faulty service only; slow burn; latency; an attack's 401s do not page availability but open a security ticket |
 | `tests/regression/test_capstone_regression.py` | regression | the attack report, the security event counts by reason, response headers, the span tree, the metric series and the redaction cases |
 | `tests/integration/test_capstone_stack.py` | integration | in Compose, for both services: Keycloak tokens work; 50% errors fire `OrdersAvailabilityFastBurn` for that service only and leave error spans in Jaeger; 400 ms latency fires `OrdersLatencyFastBurn` and a Prometheus exemplar's trace id finds a slow trace with a `fault.latency` span; the attack script's 19 attacks are blocked; Loki has every security event with no e-mail, token or password, and an event's trace id finds its trace; Keycloak locked the guessed account |
 | `java/.../OrdersApiTest.java` | Java unit | the same attacks as Python against MockMvc with a real JWKS endpoint; reasons; headers; redacted logs with trace ids; faults; RED metrics; OpenMetrics exemplars |
 | `java/.../UnitsTest.java` | Java unit | redaction equals the Python golden cases; JSON escaping; the guard; signatures; reasons |
+| `java/.../RedactorCraftedTextTest.java` | Java unit | the same cost bound for crafted text and the same comparison with the slow patterns, for the Java regex engine |
 
 ## Failure modes
 
@@ -235,6 +243,7 @@ make down
 | 403 for other users' orders | the attacker learns which ids exist | 404 for both, and count the attempts |
 | Unbounded JWKS refresh | random `kid`s make every request a call to Keycloak | refetch at most every 30 s |
 | PII in logs | e-mail and bearer tokens reach Loki, which more people can read than the database | redact in the formatter, by key and by pattern; the integration test greps Loki |
+| A redaction pattern that backtracks | one field of 32,000 crafted characters holds a request for seconds | read each run of characters once; a timing test per pattern |
 | Log forging | a newline in input writes a fake log line | structured JSON logs; reject control characters |
 | A lockout that locks everyone | all clients behind one NAT or proxy share an IP; the integration test's whole host is locked after 12 guessed tokens | key on the user where you can, use the real client IP from a trusted proxy header, keep the lock short |
 | Handled 5xx not marked as errors (Java) | the alert fires but Jaeger shows no error traces | mark the span in the filter (`span.error`) |

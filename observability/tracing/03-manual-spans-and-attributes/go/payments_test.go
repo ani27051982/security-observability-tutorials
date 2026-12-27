@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -179,6 +180,18 @@ func TestRedactionRules(t *testing.T) {
 		if out != c.out || (c.hit == "" && len(hits) != 0) || (c.hit != "" && (len(hits) != 1 || hits[0] != c.hit)) {
 			t.Errorf("%s: got %q %v", c.key, out, hits)
 		}
+	}
+	// The rules Python and Java share: every address counts, also when two are glued together. Go's regexp package
+	// reads a text in linear time whatever the pattern, so the patterns can stay the obvious ones.
+	out, hits := RedactValue("app.file", "ana@shop.example_2026 a@b.com.x@c.com session-eyJhbGciOi.eyJzdWIi.c2ln")
+	if out != "[REDACTED:email]_2026 [REDACTED:email][REDACTED:email] session-[REDACTED:jwt]" ||
+		!reflect.DeepEqual(hits, []string{"jwt", "email", "email", "email"}) {
+		t.Errorf("got %q %v", out, hits)
+	}
+	start := time.Now()
+	RedactValue("app.note", strings.Repeat("a.", 16_000))
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("32,000 crafted characters took %v", took)
 	}
 	r := NewRedactingExporter(tracetest.NewInMemoryExporter())
 	got := redactAttrs([]attribute.KeyValue{attribute.Int("n", 7), attribute.Int("cvv", 123)}, r.Hits)

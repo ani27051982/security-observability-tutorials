@@ -41,7 +41,11 @@ class OrdersController {
     }
 
     @PostMapping("/orders/{orderId}/pay")
-    Map<String, Object> pay(@PathVariable String orderId, @RequestParam(defaultValue = "false") boolean fail) {
+    Map<String, Object> pay(@PathVariable String orderId, @RequestParam(defaultValue = "false") boolean fail,
+            @RequestParam(defaultValue = "false") boolean crash) {
+        if (crash) {
+            throw new IllegalStateException("payment client crashed"); // nobody handles it: Micrometer still counts a 500
+        }
         if (fail) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "payment provider error");
         }

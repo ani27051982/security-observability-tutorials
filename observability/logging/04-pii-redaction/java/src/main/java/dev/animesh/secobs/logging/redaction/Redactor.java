@@ -1,7 +1,9 @@
 /*
  * The same rules as the Python redact.py: secret keys are masked whole; inside any string, e-mails keep their
  * first letter and domain, Luhn-valid card numbers their last four digits, and JWTs, bearer tokens, URL
- * credentials and secret query parameters are masked.
+ * credentials and secret query parameters are masked. Every pattern reads a text once, however it was crafted, and
+ * none has a length limit (a value longer than the limit would reach the log). E-mails, JWTs and URLs need no word
+ * boundary at their edges, because jane@example.com_x has none.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.logging.redaction;
@@ -17,11 +19,16 @@ public final class Redactor {
             + "|refresh_token|id_token|api[_-]?key|authorization|proxy-authorization|cookie|set-cookie|session|ssn"
             + "|card_?number|cardNumber|cvv|cvc|pin)$", Pattern.CASE_INSENSITIVE);
     static final Set<String> SAFE_KEYS = Set.of("trace_id", "span_id", "request_id", "@timestamp");
-    static final Pattern EMAIL = Pattern.compile("\\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\\.[A-Za-z]{2,})\\b");
+    /** Tried once per run of address characters (the lookbehind); the domain may be the start of the next address. */
+    static final Pattern EMAIL = Pattern.compile("(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@"
+            + "(?=[A-Za-z0-9.-]+\\.[A-Za-z]{2,})");
     static final Pattern CARD = Pattern.compile("(?<![\\w-])(?:\\d[ -]?){12,18}\\d(?![\\w-])");
-    static final Pattern JWT = Pattern.compile("\\beyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]*");
+    /** The atomic group (?>...) stops at the first eyJ of a run and never goes back to try a later one. */
+    static final Pattern JWT = Pattern.compile("(?<![A-Za-z0-9_-])(?>([A-Za-z0-9_-]*?)eyJ)[A-Za-z0-9_-]{5,}"
+            + "\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]*");
     static final Pattern BEARER = Pattern.compile("(?i)\\b(bearer|basic)\\s+[A-Za-z0-9._~+/=-]{8,}");
-    static final Pattern URL_CREDENTIALS = Pattern.compile("(?i)\\b([a-z][a-z0-9+.-]*://)[^\\s:/@]+:[^\\s@/]+@");
+    /** The user name may be empty: redis://:password@host. */
+    static final Pattern URL_CREDENTIALS = Pattern.compile("(://)[^\\s:/@]*:[^\\s@/]+@");
     static final Pattern QUERY_SECRET = Pattern.compile(
             "(?i)([?&](?:password|token|access_token|api_key|apikey|secret|session|code)=)[^&\\s\"']+");
 
@@ -50,11 +57,11 @@ public final class Redactor {
         if (text == null) {
             return null;
         }
-        text = JWT.matcher(text).replaceAll("[REDACTED_JWT]");
+        text = JWT.matcher(text).replaceAll("$1[REDACTED_JWT]");
         text = BEARER.matcher(text).replaceAll("$1 " + Matcher.quoteReplacement(MASK));
         text = URL_CREDENTIALS.matcher(text).replaceAll("$1" + Matcher.quoteReplacement(MASK) + "@");
         text = QUERY_SECRET.matcher(text).replaceAll("$1" + Matcher.quoteReplacement(MASK));
-        text = EMAIL.matcher(text).replaceAll("$1***@$2");
+        text = EMAIL.matcher(text).replaceAll("$1***@");
         return CARD.matcher(text).replaceAll(m -> {
             String digits = m.group().replaceAll("[ -]", "");
             return Matcher.quoteReplacement(luhn(digits) ? "[CARD ****" + digits.substring(digits.length() - 4) + "]" : m.group());

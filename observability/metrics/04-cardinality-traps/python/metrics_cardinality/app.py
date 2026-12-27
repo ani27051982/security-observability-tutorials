@@ -68,12 +68,16 @@ def create_app(mode: str = "fixed", registry: CollectorRegistry | None = None, t
 
     @app.middleware("http")
     async def measure(request: Request, call_next):
-        response = await call_next(request)
-        if request.url.path not in ("/metrics", "/healthz"):
-            route = request.scope.get("route")
-            record(request.url.path, route.path if route else "UNKNOWN", request.headers.get("x-user-id", ""),
-                   request.headers.get("x-tenant", "none"), response.status_code)
-        return response
+        status = 500  # what the client gets when the handler crashes and there is no response to read it from
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            if request.url.path not in ("/metrics", "/healthz"):
+                route = request.scope.get("route")
+                record(request.url.path, route.path if route else "UNKNOWN", request.headers.get("x-user-id", ""),
+                       request.headers.get("x-tenant", "none"), status)
 
     @app.get("/healthz")
     def healthz() -> dict:

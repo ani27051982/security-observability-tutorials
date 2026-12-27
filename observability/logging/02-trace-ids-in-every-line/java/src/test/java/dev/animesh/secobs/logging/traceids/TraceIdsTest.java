@@ -14,8 +14,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.data.EventData;
 import io.opentelemetry.sdk.trace.data.SpanData;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -103,6 +106,30 @@ class TraceIdsTest {
         assertThat(fraud.path("request_id").isMissingNode()).isTrue();
         Set<String> traces = spans.getFinishedSpanItems().stream().map(SpanData::getTraceId).collect(Collectors.toSet());
         assertThat(traces).hasSize(2);
+    }
+
+    @Test
+    void aCrashedRequestIsLoggedAndItsSpanSaysSo(CapturedOutput out) throws Exception {
+        System.setProperty("payments.url", "http://127.0.0.1:1"); // nobody listens there: the RestClient throws
+        try {
+            HttpResponse<String> r = post("/checkout", "00-" + TRACE + "-" + PARENT + "-01");
+            assertThat(r.statusCode()).isEqualTo(500);
+            assertThat(r.headers().firstValue("x-trace-id")).contains(TRACE);
+        } finally {
+            System.clearProperty("payments.url");
+        }
+        List<JsonNode> completed = events(out, "request.completed");
+        assertThat(completed).hasSize(1);
+        JsonNode line = completed.getFirst();
+        assertThat(line.path("status").asInt()).isEqualTo(500);
+        assertThat(line.path("trace_id").asString()).isEqualTo(TRACE);
+        assertThat(line.path("log").path("level").asString()).isEqualTo("ERROR");
+        assertThat(line.path("error").path("stack_trace").asString()).contains("ResourceAccessException");
+        SpanData server = spans.getFinishedSpanItems().stream().filter(s -> s.getKind() == SpanKind.SERVER).findFirst()
+                .orElseThrow();
+        assertThat(server.getStatus().getStatusCode()).isEqualTo(StatusCode.ERROR);
+        assertThat(server.getAttributes().get(AttributeKey.longKey("http.response.status_code"))).isEqualTo(500);
+        assertThat(server.getEvents()).extracting(EventData::getName).containsExactly("exception");
     }
 
     @Test

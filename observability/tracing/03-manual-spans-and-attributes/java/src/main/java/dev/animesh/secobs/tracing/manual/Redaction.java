@@ -1,5 +1,6 @@
 /*
  * Redaction rules: by attribute key, and by value (Luhn-checked card numbers, JWTs, AWS key ids, e-mails).
+ * Each value rule replaces its group "secret" and reads a text once, however it was crafted.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.tracing.manual;
@@ -17,9 +18,13 @@ public final class Redaction {
     static final Map<String, Pattern> VALUE_RULES = new LinkedHashMap<>();
 
     static {
-        VALUE_RULES.put("jwt", Pattern.compile("eyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]+"));
-        VALUE_RULES.put("aws_key_id", Pattern.compile("\\b(AKIA|ASIA)[0-9A-Z]{16}\\b"));
-        VALUE_RULES.put("email", Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"));
+        // the first eyJ of a run of token characters; the atomic group (?>...) never goes back for a later one
+        VALUE_RULES.put("jwt", Pattern.compile("(?<![A-Za-z0-9_-])(?>[A-Za-z0-9_-]*?(?=eyJ))"
+                + "(?<secret>eyJ[A-Za-z0-9_-]{5,}\\.eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]+)"));
+        VALUE_RULES.put("aws_key_id", Pattern.compile("\\b(?<secret>(AKIA|ASIA)[0-9A-Z]{16})\\b"));
+        // a whole run of address characters at a time: a secret when a domain follows, otherwise only read past
+        VALUE_RULES.put("email", Pattern.compile("(?<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})"
+                + "|[A-Za-z0-9._%+-]++"));
     }
 
     public record Result(String value, List<String> hits) {
@@ -57,11 +62,14 @@ public final class Redaction {
         m.appendTail(sb);
         String out = sb.toString();
         for (var rule : VALUE_RULES.entrySet()) {
-            Matcher r = rule.getValue().matcher(out);
-            while (r.find()) {
+            out = rule.getValue().matcher(out).replaceAll(r -> {
+                if (r.group("secret") == null) {
+                    return Matcher.quoteReplacement(r.group());
+                }
                 hits.add(rule.getKey());
-            }
-            out = rule.getValue().matcher(out).replaceAll("[REDACTED:" + rule.getKey() + "]");
+                String before = r.group().substring(0, r.start("secret") - r.start());
+                return Matcher.quoteReplacement(before + "[REDACTED:" + rule.getKey() + "]");
+            });
         }
         return new Result(out, hits);
     }

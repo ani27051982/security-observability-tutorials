@@ -3,9 +3,11 @@ thread pool loses it.
 
 Author: Animesh Kumar Dubey
 """
+import asyncio
 import json
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -79,6 +81,53 @@ def test_unsampled_trace_still_logs_ids_but_exports_no_spans():
     events = lines(out)
     assert all(e["trace_id"] == TRACE and e["trace_sampled"] is False for e in events)
     assert exporter.get_finished_spans() == ()
+
+
+def test_a_crashed_request_is_logged_and_its_span_says_so():
+    _, out, exporter = harness()
+    app = create_app("checkout", make_tracer_provider("checkout", exporter))
+
+    def refused(_request):
+        raise httpx.ConnectError("payments is down")
+
+    app.state.payments = httpx.AsyncClient(transport=httpx.MockTransport(refused), base_url="http://payments")
+    client = TestClient(app, raise_server_exceptions=False)  # as over the network: the exception stays in the server
+    r = client.post("/checkout", headers={"traceparent": f"00-{TRACE}-{PARENT}-01", "x-request-id": "r-1"})
+    assert r.status_code == 500 and r.headers["x-trace-id"] == TRACE  # the id a support ticket would quote
+    (completed,) = [e for e in lines(out) if e["event"] == "request.completed"]
+    assert completed["status"] == 500 and completed["error"] == "ConnectError" and completed["level"] == "error"
+    assert completed["trace_id"] == TRACE and completed["request_id"] == "r-1"
+    assert completed["exception"].endswith("httpx.ConnectError: payments is down")  # the traceback has the ids too
+    server = next(s for s in exporter.get_finished_spans() if s.kind.name == "SERVER")
+    assert server.attributes["http.response.status_code"] == 500 and server.status.status_code.name == "ERROR"
+    with pytest.raises(httpx.ConnectError):  # still raised: the server's own error handling sees it
+        TestClient(app).post("/checkout")
+
+
+def test_a_cancelled_request_is_logged_too():
+    """uvicorn cancels running requests when its shutdown grace period ends; CancelledError is not an Exception."""
+    _, out, exporter = harness()
+    app = create_app("checkout", make_tracer_provider("checkout", exporter))
+    entered = asyncio.Event()
+
+    async def never(_request):
+        entered.set()
+        await asyncio.Event().wait()
+
+    app.state.payments = httpx.AsyncClient(transport=httpx.MockTransport(never), base_url="http://payments")
+
+    async def cancel_one():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://shop") as client:
+            request = asyncio.create_task(client.post("/checkout"))
+            await entered.wait()
+            request.cancel()
+            await asyncio.gather(request, return_exceptions=True)
+
+    asyncio.run(cancel_one())
+    (completed,) = [e for e in lines(out) if e["event"] == "request.completed"]
+    assert completed["status"] == 500 and completed["error"] == "CancelledError"
+    server = next(s for s in exporter.get_finished_spans() if s.kind.name == "SERVER")
+    assert server.status.status_code.name == "ERROR"
 
 
 def test_lines_outside_any_span_have_no_trace_fields():

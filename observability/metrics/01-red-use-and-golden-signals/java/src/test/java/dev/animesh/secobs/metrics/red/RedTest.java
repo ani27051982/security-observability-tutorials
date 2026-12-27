@@ -78,6 +78,23 @@ class RedTest {
     }
 
     @Test
+    void aCrashIsCountedAsA500AndFreesThePool() throws Exception {
+        for (int i = 0; i < 2; i++) { // MockMvc rethrows what Tomcat turns into a 500
+            assertThatThrownBy(() -> mvc.perform(post("/orders/o-1/pay").param("crash", "true")))
+                    .hasRootCauseInstanceOf(IllegalStateException.class);
+        }
+        String crashes = scrape().lines().filter(l -> l.startsWith("http_server_requests_seconds_count{"))
+                .filter(l -> l.contains("exception=\"IllegalStateException\"")).findFirst().orElseThrow();
+        assertThat(crashes).contains("method=\"POST\"", "outcome=\"SERVER_ERROR\"", "status=\"500\"",
+                "uri=\"/orders/{orderId}/pay\"").endsWith(" 2");
+        assertThatThrownBy(() -> pool.withConnection(() -> {
+            throw new IllegalStateException("query failed");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(pool.active.get()).isZero();
+        assertThat(pool.slots().availablePermits()).isEqualTo(1);
+    }
+
+    @Test
     void useGaugesUnderContention() throws Exception {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         ConnectionPool p = new ConnectionPool(registry, 1, 2_000);

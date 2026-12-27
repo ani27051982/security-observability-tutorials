@@ -28,6 +28,8 @@ REDACTION_CASES = [
     {"key": "note", "value": "order 4111111111111112 is not a card (Luhn)"},
     {"key": "note", "value": "Authorization: Bearer abc.def.ghi"},
     {"key": "note", "value": "token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJl leaked"},
+    {"key": "note", "value": "export bob@example.com_2026.csv for a@b.com.x@c.com"},
+    {"key": "note", "value": "session_eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJl"},
     {"key": "password", "value": "hunter2"},
     {"key": "client_secret", "value": "s3cr3t"},
     {"key": "X-Api-Key", "value": "k-123"},

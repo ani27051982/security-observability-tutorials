@@ -1,6 +1,7 @@
 /*
  * Continues the caller's trace from the W3C traceparent header (or starts one), keeps the server span current
- * for the whole request, puts request_id in the MDC, and returns x-trace-id to the client.
+ * for the whole request, puts request_id in the MDC, and returns x-trace-id to the client. Every request ends with
+ * one request.completed line, a crashed one too: status 500, the stack trace, and the span marked as an error.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.logging.traceids;
@@ -26,6 +27,7 @@ import io.opentelemetry.context.propagation.TextMapGetter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.slf4j.event.Level;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -62,15 +64,27 @@ class TracingFilter extends OncePerRequestFilter {
                 .setParent(parent).setSpanKind(SpanKind.SERVER).startSpan();
         String header = request.getHeader("x-request-id");
         MDC.put("request_id", header != null ? header : UUID.randomUUID().toString().substring(0, 12));
+        int status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR; // what Tomcat answers when the chain throws
+        Throwable crash = null;
         try (Scope ignored = span.makeCurrent()) {
             response.setHeader("x-trace-id", span.getSpanContext().getTraceId());
-            chain.doFilter(request, response);
-            if (response.getStatus() >= 500) {
-                span.setStatus(StatusCode.ERROR);
+            try {
+                chain.doFilter(request, response);
+                status = response.getStatus();
+            } catch (Throwable e) {
+                crash = e;
+                span.recordException(e);
+                throw e;
+            } finally { // not after the call: an exception would skip it, and the worst requests would have no line
+                span.setAttribute("http.response.status_code", status);
+                if (status >= 500) {
+                    span.setStatus(StatusCode.ERROR);
+                }
+                // Tomcat logs the stack trace again, but after the span has ended: without a trace id
+                log.atLevel(crash == null ? Level.INFO : Level.ERROR).setCause(crash)
+                        .addKeyValue("method", request.getMethod()).addKeyValue("path", request.getRequestURI())
+                        .addKeyValue("status", status).log("request.completed");
             }
-            span.setAttribute("http.response.status_code", response.getStatus());
-            log.atInfo().addKeyValue("method", request.getMethod()).addKeyValue("path", request.getRequestURI())
-                    .addKeyValue("status", response.getStatus()).log("request.completed");
         } finally {
             span.end();
             MDC.remove("request_id");

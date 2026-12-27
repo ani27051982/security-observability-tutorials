@@ -25,6 +25,16 @@
     "value": "token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJl leaked"
   },
   {
+    "key": "note",
+    "redacted": "export [EMAIL]_2026.csv for [EMAIL][EMAIL]",
+    "value": "export bob@example.com_2026.csv for a@b.com.x@c.com"
+  },
+  {
+    "key": "note",
+    "redacted": "session_[JWT]",
+    "value": "session_eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJl"
+  },
+  {
     "key": "password",
     "redacted": "[REDACTED]",
     "value": "hunter2"

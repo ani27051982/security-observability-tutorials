@@ -2,6 +2,10 @@
 
 Author: Animesh Kumar Dubey
 """
+import random
+import re
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace import TracerProvider
@@ -9,7 +13,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from tracing_manual import payments
-from tracing_manual.redact import RedactingExporter, luhn, redact_attributes, redact_value
+from tracing_manual.redact import VALUE_RULES, RedactingExporter, luhn, redact_attributes, redact_value
 
 CARD = "4111 1111 1111 1111"  # the public Visa test number; passes the Luhn check
 ORDER_ID = "4111111111111112"  # 16 digits, fails Luhn: must not be treated as a card
@@ -114,11 +118,45 @@ def test_the_redacting_exporter_removes_them(traced):
     ("http.request.header.authorization", "Bearer abc", "[REDACTED:key]", ["key"]),
     ("app.token", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhIn0.c2ln", "[REDACTED:jwt]", ["jwt"]),
     ("app.cfg", "key=AKIAIOSFODNN7EXAMPLE", "key=[REDACTED:aws_key_id]", ["aws_key_id"]),
+    ("app.file", "ana@shop.example_2026 a@b.com.x@c.com", "[REDACTED:email]_2026 [REDACTED:email][REDACTED:email]",
+     ["email"] * 3),
+    ("app.note", "session-eyJhbGciOi.eyJzdWIi.c2ln user@host", "session-[REDACTED:jwt] user@host", ["jwt"]),
     ("app.count", 7, 7, []),
     ("app.list", ("a@b.example", "x"), ("[REDACTED:email]", "x"), ["email"]),
 ])
 def test_redaction_rules(key, value, expected, hits):
     assert redact_value(key, value) == (expected, hits)
+
+
+@pytest.mark.parametrize("piece", ["a.", "a@a.", "eyJaaaaa-", "eyJaaaaa.", "1 1-"])
+def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
+    """An exception message or a debug attribute can carry text the caller chose; no rule may start again at every piece."""
+    def text(unit):
+        return (unit * (32_000 // len(unit) + 1))[:32_000]
+
+    best = {}
+    for _ in range(3):
+        for kind, value in (("crafted", text(piece)), ("ordinary", text("order o-17 for ana@shop.example, "))):
+            start = time.perf_counter()
+            redact_value("app.note", value)
+            best[kind] = min(best.get(kind, 1e9), time.perf_counter() - start)
+    assert best["crafted"] < 15 * best["ordinary"], best
+
+
+def test_the_rules_find_exactly_what_the_slow_and_obvious_ones_do():
+    """The reference (the first version of the two rules) starts again at every character: the square of the length."""
+    slow = {"jwt": re.compile(r"eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+"),
+            "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")}
+    pieces = ["a", "Z", "7", ".", "-", "_", "+", "@", "@", ":", " ", "\u00e9", "jane.doe", "example.com", ".com", "a@b.co",
+              "eyJ", "eyJabcde", ".abcde", ".eyJabcde", ".sig"]
+    rng, found = random.Random(20261227), {"jwt": 0, "email": 0}
+    for _ in range(20_000):
+        text = "".join(rng.choices(pieces, k=rng.randint(2, 12)))
+        for name, reference in slow.items():
+            expected = [m.span() for m in reference.finditer(text)]
+            found[name] += bool(expected)
+            assert [m.span("secret") for m in VALUE_RULES[name].finditer(text) if m["secret"]] == expected, (name, text)
+    assert min(found.values()) > 100, found
 
 
 def test_luhn_and_bulk_redaction():

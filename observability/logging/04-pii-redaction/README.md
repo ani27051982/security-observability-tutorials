@@ -61,10 +61,12 @@ read (an e-mail to count distinct users), log a keyed hash (HMAC with a secret k
 - Values of secret-named keys (`password`, `token`, `api_key`, `authorization`, `cookie`, `card_number`, ...) are
   replaced, at any depth of nested dicts and lists.
 - Inside any string: e-mails keep their first character and domain; Luhn-valid 13 to 19 digit card numbers keep their
-  last four digits; JWTs, bearer/basic credentials, `user:password@` in URLs and secret query parameters are masked.
+  last four digits; JWTs, bearer/basic credentials, `user:password@` and `:password@` in URLs and secret query
+  parameters are masked, also when other text touches them (`jane@example.com_x.csv`).
 - Look-alikes stay readable: a 16-digit order number that fails the Luhn check, timestamps, trace ids, and our own id
   fields (`trace_id`, `span_id`, `request_id`) which are never scanned.
 - Tracebacks, third-party standard-library lines and objects' string forms are scanned too.
+- Matching time grows linearly with the length of a value, whatever the value is, and no value escapes by being long.
 - Redaction costs well under 500 microseconds per line (the test's bound, generous for shared CI runners; about 7 microseconds for a signup event on the machine this was written on).
 
 **Non-functional (integration and regression tests)**
@@ -108,6 +110,40 @@ def _card(match):
     return f"[CARD ****{digits[-4:]}]" if luhn_ok(digits) else match.group(0)
 ```
 
+**Patterns that read the text once.** A log line carries text that callers chose, and the redactor runs inside their
+request. The first version of these patterns started again at every word boundary: `a.a.a.a...` has one at every
+character, each start read to the end of the text before it failed, and the cost grew with the square of the length.
+CPU time per pattern for one string of its worst shape (Python 3.13; the time in Java 21 has the same growth):
+
+| pattern, worst text | before: 8,000 / 16,000 / 32,000 characters | now: 32,000 characters | Java at 32,000, before and now |
+|---|---|---|---|
+| e-mail, `a.a.a.` | 51 / 203 / 825 ms | 0.5 ms | 6,887 ms, 0.8 ms |
+| URL credentials, `a.a.a.` | 115 / 454 / 1,815 ms | 0.4 ms | 1,989 ms, 0.4 ms |
+| JWT, `eyJaaaaa-eyJaaaaa-` | 5.7 / 23 / 136 ms | 1.3 ms | 547 ms, 0.6 ms |
+| bearer, query parameter, card | at most 1.5 ms at 32,000, linear | unchanged | at most 1.5 ms, linear |
+
+The fix gives each run of characters one start instead of many. For e-mails a lookbehind does it; for JWTs an atomic
+group finds the first possible start and never goes back for a later one, which would need the same text after it
+anyway; URL credentials start at the literal `://`, because nothing before it decides whether there is a password:
+
+```python
+EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@(?=[A-Za-z0-9.-]+\.[A-Za-z]{2,})")
+JWT = re.compile(r"(?<![A-Za-z0-9_-])(?>([A-Za-z0-9_-]*?)eyJ)[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
+URL_CREDENTIALS = re.compile(r"(://)[^\s:/@]*:[^\s@/]+@")  # the user name may be empty: redis://:password@host
+```
+
+The tempting fix is a length limit, such as 64 characters before the `@` as in RFC 5321. In a redactor that is a leak:
+a longer local part no longer matches and is logged in full. The domain is only looked at (`(?=...)`), because in
+`a@b.com.x@c.com` it is also the start of the next address. The unit tests keep the slow patterns as a reference and
+check on 30,000 generated strings that every character they mask is masked.
+
+**No word boundary at the edges.** `\b` around a pattern looks tidy and leaks: letters, digits and `_` are all word
+characters, so there is no boundary between `.com` and `_x`, and `jane@example.com_x.csv`, `jane@example.com1` and
+`session_eyJ...` were logged in full by the first version. In the same way it asked for a user name in front of a URL
+password, which Redis URLs usually do not have (`redis://:password@host`). The patterns now rely on the characters that
+make a value recognisable (`@` and a dot, `eyJ` twice, `://` and `@`). The price is small: `tool@3.0.rc1` now reads as an
+address and is logged as `t***@3.0.rc1`; `lodash@4.17.21`, `user@host` and `git@sha256:...` stay as they are.
+
 **Java: a value processor on the structured log writer.** Spring Boot 4's `JsonWriter` lets a customizer process
 every value it writes, with the member's path, which gives "by key" for free
 ([RedactingJsonCustomizer](java/src/main/java/dev/animesh/secobs/logging/redaction/RedactingJsonCustomizer.java)):
@@ -136,10 +172,11 @@ make test && make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_redaction_unit.py](tests/unit/test_redaction_unit.py) | unit | all 7 generated values leak through 8 paths without redaction and none with it; masked fields keep their useful part; look-alikes survive; overhead bound |
+| [test_redaction_unit.py](tests/unit/test_redaction_unit.py) | unit | all 7 generated values leak through 8 paths without redaction and none with it; masked fields keep their useful part; look-alikes survive; values glued to other text are masked; an address or URL password is, whatever stands next to it (20,000 generated neighbours); overhead bound; crafted text costs less than 15 times ordinary text of the same length; everything the earlier, quadratic patterns masked is still masked, up to 10,000 characters |
 | [test_redaction_regression.py](tests/regression/test_redaction_regression.py) | regression | every redacted line ([redacted_lines.json](tests/regression/golden/redacted_lines.json)) and the pattern table ([pattern_table.json](tests/regression/golden/pattern_table.json)) |
 | [test_redaction_integration.py](tests/integration/test_redaction_integration.py) | integration | the real uvicorn process (access log included) and the real jar leak nothing; with `REDACT=0` uvicorn leaks everything |
 | [RedactionTest.java](java/src/test/java/dev/animesh/secobs/logging/redaction/RedactionTest.java) | Java | the same paths over MockMvc with generated secrets; the stack trace, headers and SDK message are redacted; look-alikes stay |
+| [RedactorCraftedTextTest.java](java/src/test/java/dev/animesh/secobs/logging/redaction/RedactorCraftedTextTest.java) | Java | the same bounds, the same comparison with the slow patterns and the same glued values for the Java regex engine |
 
 ## Failure modes
 
@@ -148,7 +185,9 @@ make test && make java
 | Redaction before `format_exc_info` | the traceback would carry the card number | redact last, after every formatter step |
 | Only our loggers are redacted | uvicorn's access line with `?token=` | redact in the formatter shared by all loggers |
 | An object logged whole | `User(...)` repr with the e-mail | stringify unknown objects, then scan |
+| A word boundary in the pattern | `jane@example.com_x.csv` and `redis://:password@host` passed through the first version | match on what the value looks like, not on what surrounds it |
 | Over-masking | `order 1234567890123456` stays (Luhn) | validate candidates (Luhn), exempt our own id fields |
+| A crafted value makes a pattern backtrack | 32,000 characters of `a.a.a.` cost 2.6 s in Python with the first version of the patterns | one start per run of characters (lookbehind, atomic group, a literal to start at), no length limits, a timing test per pattern |
 | Processor breaks the JSON | Java writer objects turned into strings (fixed, tested by parsing every line) | only transform scalar values |
 | New secret shapes (a vendor's key format) | not covered by the patterns | add the pattern and a corpus entry; secret scanners' rule sets (gitleaks) are a good source |
 

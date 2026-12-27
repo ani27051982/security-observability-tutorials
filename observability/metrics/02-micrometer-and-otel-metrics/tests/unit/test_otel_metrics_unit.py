@@ -2,9 +2,13 @@
 
 Author: Animesh Kumar Dubey
 """
+import asyncio
+
+import pytest
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.metrics import Counter, Histogram
 from opentelemetry.sdk.metrics.export import AggregationTemporality, InMemoryMetricReader
+from starlette.requests import ClientDisconnect
 
 from metrics_otel.app import create_app
 from metrics_otel.naming import prometheus_name, unit_suffix
@@ -43,6 +47,43 @@ def test_instruments_units_and_attributes():
     assert duration.explicit_bounds[:3] == (0.005, 0.01, 0.025) and duration.count == 3
     assert dict(duration.attributes) == {"http.request.method": "POST", "http.route": "/checkout",
                                          "http.response.status_code": 200}
+
+
+def durations(reader) -> list[dict]:
+    return [dict(p.attributes) for p in collect(reader)["http.server.request.duration"].data.data_points]
+
+
+def test_a_crash_is_recorded_as_a_500_with_its_error_type():
+    reader = InMemoryMetricReader()
+    app = create_app(make_provider("checkout-otel", reader))
+
+    @app.get("/crash")
+    def crash():
+        raise RuntimeError("bug")
+
+    assert TestClient(app, raise_server_exceptions=False).get("/crash").status_code == 500
+    assert durations(reader) == [{"http.request.method": "GET", "http.route": "/crash", "http.response.status_code": 500,
+                                  "error.type": "RuntimeError"}]
+
+
+def test_a_client_that_hangs_up_is_recorded_without_a_status_and_leaves_no_order_in_flight():
+    reader = InMemoryMetricReader()
+    app = create_app(make_provider("checkout-otel", reader))
+    incoming = [{"type": "http.request", "body": b"half an ord", "more_body": True}, {"type": "http.disconnect"}]
+    sent = []
+
+    async def receive():
+        return incoming.pop(0)
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "method": "POST", "path": "/checkout", "query_string": b"", "headers": [], "app": app,
+             "http_version": "1.1", "scheme": "http", "server": ("test", 80), "client": ("127.0.0.1", 5000), "root_path": ""}
+    with pytest.raises(ClientDisconnect):
+        asyncio.run(app(scope, receive, send))
+    assert collect(reader)["orders.in_flight"].data.data_points[0].value == 0
+    assert durations(reader) == [{"http.request.method": "POST", "http.route": "/checkout", "error.type": "ClientDisconnect"}]
 
 
 def test_delta_temporality_resets_every_collection_and_cumulative_does_not():

@@ -14,6 +14,7 @@ import time
 
 from fastapi import FastAPI, Request
 from opentelemetry.sdk.metrics import MeterProvider
+from starlette.requests import ClientDisconnect
 
 from .telemetry import instruments, make_provider
 
@@ -25,13 +26,21 @@ def create_app(provider: MeterProvider) -> FastAPI:
 
     @app.middleware("http")
     async def measure(request: Request, call_next):
-        start = time.perf_counter()
-        response = await call_next(request)
-        route = request.scope.get("route")
-        inst.duration.record(time.perf_counter() - start, {
-            "http.request.method": request.method, "http.route": route.path if route else "UNKNOWN",
-            "http.response.status_code": response.status_code})
-        return response
+        start, result = time.perf_counter(), {}
+        try:
+            response = await call_next(request)
+            result = {"http.response.status_code": response.status_code}
+            return response
+        except ClientDisconnect as e:  # the caller hung up: no status was sent, and it is not our error
+            result = {"error.type": type(e).__name__}
+            raise
+        except BaseException as e:  # a crash or a cancelled request: the server answers 500
+            result = {"http.response.status_code": 500, "error.type": type(e).__name__}
+            raise
+        finally:
+            route = request.scope.get("route")
+            inst.duration.record(time.perf_counter() - start, {
+                "http.request.method": request.method, "http.route": route.path if route else "UNKNOWN", **result})
 
     @app.get("/healthz")
     def healthz() -> dict:
@@ -40,10 +49,12 @@ def create_app(provider: MeterProvider) -> FastAPI:
     @app.post("/checkout")
     async def checkout(request: Request, items: int = 1) -> dict:
         inst.in_flight.add(1)
-        inst.network.add(len(await request.body()) + 200)
-        inst.queue_depth[0] = min(100, inst.queue_depth[0] + items)
-        inst.placed.add(1, {"payment.method": "card"})
-        inst.in_flight.add(-1)
+        try:
+            inst.network.add(len(await request.body()) + 200)  # raises if the client hangs up while sending
+            inst.queue_depth[0] = min(100, inst.queue_depth[0] + items)
+            inst.placed.add(1, {"payment.method": "card"})
+        finally:
+            inst.in_flight.add(-1)  # or the gauge counts this order as in flight until the next restart
         return {"placed": True}
 
     return app

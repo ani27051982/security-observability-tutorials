@@ -57,7 +57,7 @@ per-tenant detail in a system built for it (logs, a billing pipeline).
 - Naive series grow linearly with users (800 for 100 users, 3,200 for 400); fixed series are 168 regardless.
 - `CardinalityGuard(2)` passes the first two distinct values and reports the rest as `__other__`, counting overflows.
 - The fixed labels are the route template, the status class (`2xx`, `4xx`) and the guarded tenant; unknown paths share
-  `route="UNKNOWN"`.
+  `route="UNKNOWN"`, and a request that crashes is counted as a 500 (`5xx`).
 
 **Non-functional (integration, regression and Java tests)**
 
@@ -112,7 +112,7 @@ make test && make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_cardinality_unit.py](tests/unit/test_cardinality_unit.py) | unit | linear growth naive, constant fixed; the guard; template and class labels |
+| [test_cardinality_unit.py](tests/unit/test_cardinality_unit.py) | unit | linear growth naive, constant fixed; the guard; template and class labels; crashes counted as 500 |
 | [test_cardinality_regression.py](tests/regression/test_cardinality_regression.py) | regression | the table above |
 | [test_cardinality_integration.py](tests/integration/test_cardinality_integration.py) | integration | Prometheus 3.17's `sample_limit` fails the naive scrape (`up == 0`, `sample limit exceeded`) and keeps the fixed one; 2,400 series stored without the limit |
 | [CardinalityTest.java](java/src/test/java/dev/animesh/secobs/metrics/cardinality/CardinalityTest.java) | Java | 2,000 meters per-user vs 20 capped tenants; the `uri` tag is a template |

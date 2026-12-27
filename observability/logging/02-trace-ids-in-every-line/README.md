@@ -67,6 +67,8 @@ for the whole run, or every line of a three-hour job shares one id.
 - Every line written inside a span has `trace_id` (32 lower-case hex), `span_id` (16 hex) and `trace_sampled`;
   lines outside any span have none of them.
 - An incoming `traceparent` is continued; without one a new trace starts; the response carries `x-trace-id`.
+- Every request ends with one `request.completed` line and a status on its server span. A crashed request (or one
+  cancelled at shutdown) has status 500, the stack trace and the same ids, and its answer carries `x-trace-id` too.
 - The outgoing call injects `traceparent` of the client span, so the downstream server span is its child and the
   downstream service's lines carry the same trace id with their own span ids.
 - Work handed to a thread pool keeps the trace id and the request id; the naive version measurably does not.
@@ -115,6 +117,26 @@ with tracer.start_as_current_span("POST /payments/charge", kind=SpanKind.CLIENT)
     reply = await app.state.payments.post("/payments/charge", ..., headers=headers)
 ```
 
+**Log the crash while its span is still current.** The first version wrote `request.completed` after `call_next`
+(in Java after `chain.doFilter`). When a handler raises, that line is skipped: the request nobody can explain is the
+one without a line, and its span had no status code (in Java it was not even marked as an error). The server does log
+the traceback, but outside the middleware, when the span has ended, so that line has no trace id. Now a `finally`
+writes the line, and the 500 carries the id a user can quote. Starlette builds that answer outside the middleware,
+which is why the header is set in an exception handler; Tomcat keeps the header the filter set at the start:
+
+```python
+status, crash = 500, None                     # what the client gets when no response comes back
+try:
+    response = await call_next(request)
+    ...
+except BaseException as exc:                  # a cancelled request (shutdown) as well
+    crash = exc
+    raise
+finally:
+    span.set_attribute("http.response.status_code", status)
+    ...log.error("request.completed", ..., status=status, error=type(crash).__name__, exc_info=crash)
+```
+
 **Carry the context into threads.** Python copies the whole `contextvars` context (span and structlog fields);
 Java wraps the task with OpenTelemetry's `Context.current().wrap(...)` and a copy of the MDC
 ([CheckoutController](java/src/main/java/dev/animesh/secobs/logging/traceids/CheckoutController.java)):
@@ -141,6 +163,7 @@ make run-python                       # checkout and payments in one process on 
 curl -si -XPOST 'localhost:8000/checkout?order_id=o-1' \
      -H 'traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'
 make run-java                         # the same on :8080
+PAYMENTS_URL=http://127.0.0.1:1 make run-python   # payments is down: a 500 with x-trace-id, and its line in the log
 make test                             # unit, regression, and the Jaeger integration test (needs Docker)
 make java
 ```
@@ -149,10 +172,10 @@ make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_trace_ids_unit.py](tests/unit/test_trace_ids_unit.py) | unit | continuation from `traceparent`, parent/child spans across the payments call, the naive pool's orphan trace and missing request id, unsampled ids, no ids outside a span |
+| [test_trace_ids_unit.py](tests/unit/test_trace_ids_unit.py) | unit | continuation from `traceparent`, parent/child spans across the payments call, the naive pool's orphan trace and missing request id, unsampled ids, no ids outside a span; a crashed and a cancelled request end with one line and an error span |
 | [test_trace_ids_regression.py](tests/regression/test_trace_ids_regression.py) | regression | the span every line of one checkout was written in ([copy](tests/regression/golden/one_checkout_copy.json), [naive](tests/regression/golden/one_checkout_naive.json)); the correlation table above ([correlation_rate.json](tests/regression/golden/correlation_rate.json)) |
-| [test_trace_ids_integration.py](tests/integration/test_trace_ids_integration.py) | integration | two uvicorn processes export to Jaeger 2.23; the trace id from a log line returns the trace, and every logged span id is in it, from the right service |
-| [TraceIdsTest.java](java/src/test/java/dev/animesh/secobs/logging/traceids/TraceIdsTest.java) | Java | the same five behaviours over real HTTP (random port), spans checked with the SDK's in-memory exporter |
+| [test_trace_ids_integration.py](tests/integration/test_trace_ids_integration.py) | integration | two uvicorn processes export to Jaeger 2.23; the trace id from a log line returns the trace, and every logged span id is in it, from the right service; with payments down, the id in the 500 finds the crash's line and its error span |
+| [TraceIdsTest.java](java/src/test/java/dev/animesh/secobs/logging/traceids/TraceIdsTest.java) | Java | the same behaviours over real HTTP, the crash included (random port), spans checked with the SDK's in-memory exporter |
 
 ## Failure modes
 
@@ -160,6 +183,7 @@ make java
 |---|---|---|
 | Executor or `run_in_executor` drops the context | 100 / 120 correlated lines, 40 traces instead of 20 | copy the context (`copy_context().run`, `Context.wrap`, `ContextPropagatingTaskDecorator`) |
 | Ids copied once at request start | the payments line would show the server span of checkout | read the current span when the line is written |
+| The line after `call_next` / `chain.doFilter` | a crashed request had no `request.completed` line and no status on its span | write it in a `finally`, with 500 and the stack trace |
 | Middleware clears context variables | `test_clear_contextvars_clobbers_the_caller_and_bound_contextvars_restores_it` | `bound_contextvars` / restore on exit |
 | Readiness probes create traces | the integration test filters `/healthz` lines | do not trace health checks (or sample them at 0) |
 | Unsampled trace ids link to nothing | `trace_sampled: false` on the line | let the log UI hide the trace link when the flag is false |

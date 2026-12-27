@@ -6,6 +6,8 @@ Author: Animesh Kumar Dubey
 
 import json
 import logging
+import random
+import re
 import time
 
 import httpx
@@ -19,7 +21,7 @@ from capstone_orders import attack, fault_injector, logs
 from capstone_orders.app import SECURITY_HEADERS, create_app
 from capstone_orders.auth import AuthError, JwksCache, TokenValidator, http_jwks
 from capstone_orders.guard import AbuseGuard, injection_signatures
-from capstone_orders.redact import luhn_ok, redact, redact_text
+from capstone_orders.redact import EMAIL, JWT, luhn_ok, redact, redact_text
 from capstone_orders.settings import Settings
 from capstone_orders.store import OrderStore
 from capstone_orders.telemetry import route_of, tracer_provider
@@ -144,6 +146,46 @@ def test_redaction_by_key_and_by_pattern():
     assert redact_text("Bearer abc.def") == "Bearer [REDACTED]"
     assert redact(["eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln", 7]) == ["[JWT]", 7]
     assert luhn_ok("79927398713") and not luhn_ok("79927398710")
+
+
+def test_a_value_glued_to_other_text_is_redacted_too():
+    assert redact_text("export bob@example.com_2026.csv") == "export [EMAIL]_2026.csv"
+    assert redact_text("bob@example.com1") == "[EMAIL]1"
+    assert redact_text("session_eyJhbGciOiJI.eyJzdWIiOiJ1.c2ln") == "session_[JWT]"
+    assert redact_text("a@b.com.x@c.com") == "[EMAIL][EMAIL]"
+    for ordinary in ("user@host", "lodash@4.17.21", "image@sha256:4bf92f35", "KeyJournal.append.now", "a.b.c @ 10:30"):
+        assert redact_text(ordinary) == ordinary
+
+
+@pytest.mark.parametrize("piece", ["a.", "a@a.", "eyJaaaaa-", "eyJaaaaa.", "bearer ", "1 1-"])
+def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
+    """The formatter runs inside the request, on text the caller chose: no pattern may start again at every piece."""
+    def text(unit):
+        return (unit * (32_000 // len(unit) + 1))[:32_000]
+
+    best = {}
+    for _ in range(3):
+        for kind, value in (("crafted", text(piece)), ("ordinary", text("order o-17 for bob@example.com, "))):
+            start = time.perf_counter()
+            redact_text(value)
+            best[kind] = min(best.get(kind, 1e9), time.perf_counter() - start)
+    assert best["crafted"] < 15 * best["ordinary"], best
+
+
+def test_the_patterns_redact_exactly_what_the_slow_and_obvious_ones_do():
+    """The reference costs the square of the length, because it starts again at every character."""
+    slow_jwt = re.compile(r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
+    slow_email = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+    pieces = ["a", "Z", "7", ".", "-", "_", "+", "@", "@", ":", " ", "\u00e9", "jane.doe", "example.com", ".com", "a@b.co",
+              "eyJ", "eyJabcde", ".abcde", ".eyJabcde", ".sig"]
+    rng, found = random.Random(20261227), {"jwt": 0, "email": 0}
+    for _ in range(20_000):
+        text = "".join(rng.choices(pieces, k=rng.randint(2, 12)))
+        for name, slow, fast in (("jwt", slow_jwt, JWT), ("email", slow_email, EMAIL)):
+            expected = [m.span() for m in slow.finditer(text)]
+            found[name] += bool(expected)
+            assert [m.span("secret") for m in fast.finditer(text) if m["secret"]] == expected, (name, text)
+    assert min(found.values()) > 100, found
 
 
 # ----------------------------------------------------------------------- guard and signatures

@@ -35,6 +35,20 @@ def test_fixed_labels_are_templates_and_classes():
     assert series_count(registry) == 16 and status_class(503) == "5xx"
 
 
+@pytest.mark.parametrize("mode, labels", [("naive", {"path": "/crash", "user_id": "u-1", "status": "500"}),
+                                          ("fixed", {"route": "/crash", "status_class": "5xx", "tenant": "none"})])
+def test_a_crash_is_counted_as_a_500(mode, labels):
+    registry = CollectorRegistry()
+    app = create_app(mode, registry)
+
+    @app.get("/crash")
+    def crash():
+        raise RuntimeError("bug")
+
+    assert TestClient(app, raise_server_exceptions=False).get("/crash", headers={"x-user-id": "u-1"}).status_code == 500
+    assert registry.get_sample_value("http_requests_seconds_count", labels) == 1
+
+
 def test_mode_is_validated():
     with pytest.raises(ValueError):
         create_app("clever")

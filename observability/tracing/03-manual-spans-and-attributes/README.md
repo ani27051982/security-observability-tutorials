@@ -115,6 +115,16 @@ return new DelegatingSpanData(span) { public Attributes getAttributes() { return
 Card numbers are matched as 13 to 19 digits (with spaces or dashes) **and** a passing Luhn check,
 which is what keeps order ids and timestamps out of the false positives.
 
+The value rules read a text once. An exception message can carry text the caller chose, and the first version of the
+e-mail rule started again at every character of it: 32,000 characters of `a.a.a.` took 0.8 s in Python. The rules now
+take a whole run of characters at a time (possessive `++`, an atomic group) and find exactly what the slow ones
+found. Go keeps the plain patterns, because its `regexp` package matches in linear time by design. Lesson
+[04-pii-redaction](../../logging/04-pii-redaction/) explains the technique.
+
+```python
+"email": re.compile(r"(?P<secret>[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|[A-Za-z0-9._%+-]++"),
+```
+
 Links and limits:
 
 ```python
@@ -136,7 +146,7 @@ make run                            # payments on :8000; PAYMENTS_DEBUG_BODY=1 t
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_manual_spans_unit.py` | unit | attributes, event, one exception event, statuses, links across traces, the leak without redaction and its removal with it, seven redaction rules, span limits (256 chars, 32 kept, 9 dropped) |
+| `tests/unit/test_manual_spans_unit.py` | unit | attributes, event, one exception event, statuses, links across traces, the leak without redaction and its removal with it, nine redaction cases, crafted text costs less than 15 times ordinary text, the rules find what slow reference patterns find on 20,000 generated strings, span limits (256 chars, 32 kept, 9 dropped) |
 | `tests/regression/test_manual_spans_regression.py` | regression | every exported span (attributes, events, statuses) for authorized, timeout and blocked payments, with the debug body redacted |
 | `tests/integration/test_manual_spans_integration.py` | integration | with SDK redaction off, the Collector's redaction processor masks the card and the e-mail in span and event attributes |
 | `go/payments_test.go` | Go | the same tree, statuses, links, limits and redaction rules in Go (99.2% coverage) |
@@ -150,6 +160,7 @@ make run                            # payments on :8000; PAYMENTS_DEBUG_BODY=1 t
 | `record_exception` plus the default handler | two exception events, doubled error counts in span-metrics | record once, `record_exception=False` on the context manager |
 | Business outcomes as ERROR | error-rate SLOs burn on fraud declines | outcome attribute, status UNSET |
 | A batch job as the child of one request | one giant trace, or the other requests lose their link | new root plus links |
+| A redaction rule that backtracks | one crafted attribute holds the exporting thread for a second | read each run of characters once; a timing test per rule |
 | No span limits | multi-KB spans, exporter timeouts, dropped batches | `SpanLimits` / `OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT` |
 | Regex-only card detection | order ids masked, real cards with spaces missed | digits with separators plus Luhn, as here |
 

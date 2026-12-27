@@ -4,10 +4,12 @@ Author: Animesh Kumar Dubey
 
 checkout and payments run as separate uvicorn processes, each with its own log file. The test takes the
 trace id from checkout's log line, asks Jaeger for that trace, and checks that every span id written in
-either service's log lines is a span of that trace, from the right service.
+either service's log lines is a span of that trace, from the right service. A checkout that crashes because
+payments is down leaves its line and an error span too.
 """
 from pathlib import Path
 
+import httpx
 import pytest
 from logging_testlib import json_lines, wait_until
 from testkit import free_port, http, serve_python, wait_http, docker_run
@@ -57,3 +59,23 @@ def test_log_trace_id_opens_the_trace_in_jaeger(jaeger, tmp_path):
     for e in checkout_lines + payment_lines:
         assert span_service[e["span_id"]] == e["service"], e
     assert set(span_service.values()) == {"checkout", "payments"}
+
+
+def test_a_crashed_checkout_can_be_found_by_the_id_in_its_answer(jaeger, tmp_path):
+    log_file = tmp_path / "checkout.log"
+    with serve_python("logs_trace_ids.app:app", cwd=LESSON / "python",
+                      env={"OTEL_EXPORTER_OTLP_ENDPOINT": jaeger["otlp"], "SERVICE_NAME": "checkout",
+                           "PAYMENTS_URL": f"http://127.0.0.1:{free_port()}", "LOG_FILE": str(log_file)}) as checkout:
+        answer = httpx.post(checkout + "/checkout")
+    assert answer.status_code == 500
+    trace_id = answer.headers["x-trace-id"]
+    (line,) = [e for e in json_lines(log_file)[0] if e["event"] == "request.completed" and e["trace_id"] == trace_id]
+    assert line["status"] == 500 and "ConnectError" in line["exception"]
+
+    def server_span():
+        code, data = http("GET", f"{jaeger['query']}/api/v3/traces/{trace_id}")
+        spans = [s for rs in data["result"]["resourceSpans"] for scope in rs["scopeSpans"] for s in scope["spans"]] \
+            if code == 200 else []
+        return next((s for s in spans if s["spanId"] == line["span_id"]), None)
+
+    assert wait_until(server_span, timeout=60, what="the crashed request's span")["status"]["code"] == 2  # ERROR

@@ -2,9 +2,12 @@
 
 Author: Animesh Kumar Dubey
 """
+import asyncio
 import threading
 import time
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 from prometheus_client import CollectorRegistry
 from prometheus_client.parser import text_string_to_metric_families
@@ -101,6 +104,51 @@ def test_exhausted_pool_answers_503_and_counts_the_timeout():
     assert r.status_code == 503
     assert sample(registry, "db_pool_connections_timeout_total") == 1
     assert sample(registry, "http_server_requests_seconds_count", outcome="SERVER_ERROR", status="503") == 1
+
+
+def test_a_crash_is_counted_as_a_500_with_its_duration_and_frees_the_pool():
+    registry, clock = CollectorRegistry(), FakeClock()
+    app = create_app(registry, clock=clock, fail_ms=5)
+
+    @app.get("/orders/{order_id}/invoice")
+    def invoice(order_id: str):
+        with app.state.pool.connection():
+            clock.sleep(0.03)
+            raise RuntimeError("template not found")
+
+    c = TestClient(app, raise_server_exceptions=False)
+    assert c.post("/orders/o-1/pay", params={"crash": True}).status_code == 500  # what the client sees
+    assert c.get("/orders/o-1/invoice").status_code == 500
+    labels = {"status": "500", "outcome": "SERVER_ERROR"}
+    pay, inv = "/orders/{order_id}/pay", "/orders/{order_id}/invoice"
+    assert sample(registry, "http_server_requests_seconds_count", uri=pay, method="POST", **labels) == 1
+    assert sample(registry, "http_server_requests_seconds_count", uri=inv, method="GET", **labels) == 1
+    assert round(mean_latency(registry, uri=pay), 4) == 0.005 and round(mean_latency(registry, uri=inv), 4) == 0.03
+    assert sample(registry, "db_pool_connections_active") == 0  # the crash gave its connection back
+
+
+def test_a_cancelled_request_is_counted_once_as_a_500():
+    """uvicorn cancels requests that outlive its graceful shutdown; their clients get a 500."""
+    registry = CollectorRegistry()
+    app = create_app(registry, clock=FakeClock())
+    started = asyncio.Event()
+
+    @app.get("/slow")
+    async def slow():
+        started.set()
+        await asyncio.sleep(60)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+            request = asyncio.create_task(c.get("/slow"))
+            await started.wait()
+            request.cancel()
+            with pytest.raises(asyncio.CancelledError):  # recorded, not swallowed
+                await request
+
+    asyncio.run(run())
+    assert sample(registry, "http_server_requests_seconds_count") == 1
+    assert sample(registry, "http_server_requests_seconds_count", uri="/slow", status="500") == 1
 
 
 def test_helpers_and_defaults():

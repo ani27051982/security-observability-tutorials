@@ -66,7 +66,8 @@ recording rules compute the same budget as the library.
 **Functional**
 
 - An SLI is good events / valid events. Health checks and scrapes (`/healthz`, `/metrics`) are not valid
-  events; 4xx answers are valid and good (the client's fault); 5xx are bad for availability; a non-error
+  events; 4xx answers are valid and good (the client's fault); 5xx are bad for availability, and so is a request
+  whose handler crashes (its user got a 500); a non-error
   answer slower than 300 ms is bad for latency (an error is not counted twice).
 - Requests fold into minute buckets; any trailing window sum is O(1) from prefix sums.
 - The report gives events, bad events, SLI, allowed bad events, budget consumed and remaining, burn rates
@@ -170,7 +171,7 @@ make run           # FAULT_ERROR_EVERY=50 make run, then curl 127.0.0.1:8080/v1/
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_slo_budget_unit.py` | unit | SLO validation; buckets exclude probes and never count an error as slow; burn = ratio / budget; window edges; a hand-made day's report; every policy rule and its order; the generator's rate is exact to 0.005%; the app's counters, `/v1/budget`, input validation; promtool tests of the recording rules |
+| `tests/unit/test_slo_budget_unit.py` | unit | SLO validation; buckets exclude probes and never count an error as slow; burn = ratio / budget; window edges; a hand-made day's report; every policy rule and its order; the generator's rate is exact to 0.005%; the app's counters (crashes included), `/v1/budget`, input validation; promtool tests of the recording rules |
 | `prometheus/slo-recording-rules.test.yaml` | unit (promtool) | 0.1% errors leaves 0 of the budget; 0.5% slow leaves half of a 1% latency budget |
 | `tests/regression/test_slo_budget_regression.py` | regression | the 75-day daily table and decision changes, and full reports at five moments, against golden files |
 | `tests/integration/test_slo_budget_prometheus.py` | integration | a real Prometheus scraping the running app computes the same remaining budget (-19.0) as the library |
@@ -184,6 +185,7 @@ make run           # FAULT_ERROR_EVERY=50 make run, then curl 127.0.0.1:8080/v1/
 |---|---|---|
 | Health checks counted as traffic | `to_buckets` would count `/healthz`; a probe every second adds 86,400 good events a day and hides real errors | exclude them from valid events (`EXCLUDED_PATHS`); the unit test sends one and checks it is ignored |
 | The error series does not exist until the first error | `rate(errors) / rate(total)` returns nothing, not 0; recording rules and alerts are silently empty | export every label value at 0 at start-up (`requests_total.labels(outcome)`); tested by `test_metrics_export_both_outcomes_before_any_traffic` |
+| Crashes are not counted | code after `call_next` never runs when the handler raises, so an unhandled exception would spend no budget at all | count in a `finally`, as a 500; tested by `test_a_crash_spends_the_error_budget` |
 | `1 - 0.999` in floating point | burn rates off in the 6th decimal, Java and Python disagree | round the budget ratio; round reports half-even on the exact value |
 | A rolling window forgets | the freeze lifts on day 68 with nothing fixed | write the end date of each incident's cost in the postmortem; the policy's `slow-down` band catches the cliff |
 | Slow burns never page | the 3-day leak spent 30% of the budget at burn 3 | a ticket rule on the 6h burn, and the 3-day/1x ticket alert from the workbook ([lesson 02](../02-multi-window-burn-rate-alerts/)) |

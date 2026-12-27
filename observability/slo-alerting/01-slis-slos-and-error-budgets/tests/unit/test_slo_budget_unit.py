@@ -141,6 +141,23 @@ def test_app_counts_errors_and_excludes_probes(client):
     assert live["decision"] == "freeze"
 
 
+def test_a_crash_spends_the_error_budget():
+    app = create_app(error_every=0)
+
+    @app.get("/orders/{order_id}/invoice")
+    def invoice(order_id: int):
+        raise RuntimeError("template not found")
+
+    client = TestClient(app, raise_server_exceptions=False)
+    assert client.get("/orders/1").status_code == 200
+    assert client.get("/orders/1/invoice").status_code == 500
+    metrics = client.get("/metrics").text
+    assert 'orders_requests_total{outcome="error"} 1.0' in metrics and 'orders_requests_total{outcome="ok"} 1.0' in metrics
+    assert "orders_request_duration_seconds_count 2.0" in metrics
+    live = client.get("/v1/budget/live").json()
+    assert (live["events"], live["bad"]) == (2, 1)
+
+
 def test_metrics_export_both_outcomes_before_any_traffic():
     metrics = TestClient(create_app(error_every=0)).get("/metrics").text
     assert 'orders_requests_total{outcome="error"} 0.0' in metrics

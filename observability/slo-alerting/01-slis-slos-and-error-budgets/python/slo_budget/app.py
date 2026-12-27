@@ -64,16 +64,19 @@ def create_app(policy: Policy | None = None, error_every: int | None = None) -> 
 
     @app.middleware("http")
     async def record(request: HttpRequest, call_next):
-        start = time.perf_counter()
-        response = await call_next(request)
-        elapsed = time.perf_counter() - start
-        r = Request(time.time(), response.status_code, elapsed * 1000, request.url.path)
-        with lock:
-            seen.append(r)
-        if request.url.path.startswith("/orders"):
-            requests_total.labels("error" if response.status_code >= 500 else "ok").inc()
-            duration.observe(elapsed)
-        return response
+        start, status = time.perf_counter(), 500  # a crash has no response to read: the user gets a 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:  # crashes spend the budget too
+            elapsed = time.perf_counter() - start
+            r = Request(time.time(), status, elapsed * 1000, request.url.path)
+            with lock:
+                seen.append(r)
+            if request.url.path.startswith("/orders"):
+                requests_total.labels("error" if status >= 500 else "ok").inc()
+                duration.observe(elapsed)
 
     @app.get("/healthz")
     def healthz():

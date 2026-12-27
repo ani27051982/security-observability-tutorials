@@ -13,6 +13,11 @@ Two kinds of rule, applied to every value of every event, nested dicts and lists
 What is kept is chosen so the line is still useful: an e-mail keeps its first letter and domain
 (``j***@example.com``), a card its last four digits. Objects that are not JSON types are turned into strings
 first, so a ``repr`` that contains an e-mail is scanned too.
+
+Every pattern reads a text once, whatever is in it: log lines carry text that callers chose, and a pattern that
+retries from every word boundary turns a long crafted value into seconds of CPU inside the request. There are no
+length limits in the patterns, because a value longer than the limit would reach the log. For the same reason an
+e-mail, a JWT or a URL needs no word boundary (``\\b``) at its edge: ``jane@example.com_x`` has none.
 """
 
 from __future__ import annotations
@@ -27,12 +32,16 @@ SECRET_KEYS = re.compile(
     r"authorization|proxy-authorization|cookie|set-cookie|session|ssn|card_?number|cvv|cvc|pin)$",
     re.IGNORECASE,
 )
-EMAIL = re.compile(r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
+# Tried once per run of address characters (the lookbehind), not at every word boundary inside it. The domain is only
+# looked at, not consumed: in a@b.com.x@c.com it is also the start of the next address.
+EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@(?=[A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 CARD = re.compile(r"(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])")  # a digit run on its own, not inside an id
 SAFE_KEYS = {"trace_id", "span_id", "request_id", "timestamp"}  # ids we generate: never masked, never scanned
-JWT = re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
+# (?>...) is an atomic group: it stops at the first eyJ of a run and never goes back to try a later one. A later start
+# would need the same text after it, so it could not match either.
+JWT = re.compile(r"(?<![A-Za-z0-9_-])(?>([A-Za-z0-9_-]*?)eyJ)[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
 BEARER = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}")
-URL_CREDENTIALS = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^\s:/@]+:[^\s@/]+@")
+URL_CREDENTIALS = re.compile(r"(://)[^\s:/@]*:[^\s@/]+@")  # the user name may be empty: redis://:password@host
 QUERY_SECRET = re.compile(
     r"(?i)([?&](?:password|token|access_token|api_key|apikey|secret|session|code)=)[^&\s\"']+"
 )
@@ -57,11 +66,11 @@ def _card(match: re.Match) -> str:
 
 
 def redact_text(text: str) -> str:
-    text = JWT.sub("[REDACTED_JWT]", text)
+    text = JWT.sub(lambda m: f"{m.group(1)}[REDACTED_JWT]", text)
     text = BEARER.sub(lambda m: f"{m.group(1)} {MASK}", text)
     text = URL_CREDENTIALS.sub(lambda m: f"{m.group(1)}{MASK}@", text)
     text = QUERY_SECRET.sub(lambda m: f"{m.group(1)}{MASK}", text)
-    text = EMAIL.sub(lambda m: f"{m.group(1)}***@{m.group(2)}", text)
+    text = EMAIL.sub(lambda m: f"{m.group(1)}***@", text)
     return CARD.sub(_card, text)
 
 

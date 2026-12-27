@@ -70,6 +70,8 @@ service can be green on RED while nobody can check out because the price API ret
   `/orders/o-17`), status and outcome; unmatched paths share `uri="UNKNOWN"`; `/metrics` is not counted.
 - The pool exposes `db_pool_connections_active`, `_max`, `_pending` and `_timeout_total`, which move under contention:
   2 of 2 active and 1 pending while 3 threads compete, then one timeout.
+- A request whose handler crashes, or that is cancelled at shutdown, is counted once as a 500 with its duration, and
+  gives its pool connection back.
 - An exhausted pool answers 503, counted as `SERVER_ERROR` and as a pool timeout.
 
 **Non-functional (regression, Java and integration tests)**
@@ -87,10 +89,24 @@ service can be green on RED while nobody can check out because the price API ret
 requests = Histogram("http_server_requests_seconds", "HTTP server requests",
                      ["method", "uri", "status", "outcome"], buckets=BUCKETS, registry=registry)
 ...
-route = request.scope.get("route")
-uri = route.path if route is not None else "UNKNOWN"   # the template, never the raw path
-requests.labels(request.method, uri, str(response.status_code), outcome(response.status_code)).observe(...)
+start, status = clock.now(), 500        # a crash or a cancelled request has no response: the server answers 500
+try:
+    response = await call_next(request)
+    status = response.status_code
+    return response
+finally:
+    route = request.scope.get("route")
+    uri = route.path if route is not None else "UNKNOWN"   # the template, never the raw path
+    requests.labels(request.method, uri, str(status), outcome(status)).observe(clock.now() - start)
 ```
+
+The `finally` matters more than it looks. When a handler raises, `call_next` raises too, and a line after it never
+runs: the client gets a 500 from the server's outer error handler, and the counter has nothing. The error rate then
+shows only the failures somebody expected and turned into a response, and a deploy that crashes every checkout looks
+like a drop in traffic. `POST /orders/{order_id}/pay?crash=true` does it in both apps, and the integration test counts
+those requests in Prometheus. Micrometer's filter already does the same: it sets the status to 500, keeps
+`outcome="SERVER_ERROR"` and adds the exception's class as a label. A client that hangs up does not stop the handler
+in uvicorn, so that request is counted with the status it would have received.
 
 `disable_created_metrics()` switches off prometheus_client's `*_created` series: they double the series count and
 Micrometer has none, so the two apps would differ.
@@ -127,6 +143,7 @@ for you; the hand-written pool shows what those numbers mean.
 make run-python                # :8000, /metrics
 make run-java                  # :8080, /actuator/prometheus
 curl -s localhost:8000/orders/o-1; curl -s -XPOST 'localhost:8000/orders/o-1/pay?fail=true'
+curl -s -XPOST 'localhost:8000/orders/o-1/pay?crash=true'      # a traceback in the app, one more 500 in the metric
 curl -s localhost:8000/metrics | grep http_server_requests_seconds_count
 make test && make java
 ```
@@ -135,16 +152,17 @@ make test && make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_red_unit.py](tests/unit/test_red_unit.py) | unit | route-template labels and outcomes; the mean-latency illusion (200 ms to 151.2 ms with a quarter of requests failing fast); pool gauges under contention; 503 on exhaustion |
+| [test_red_unit.py](tests/unit/test_red_unit.py) | unit | route-template labels and outcomes; the mean-latency illusion (200 ms to 151.2 ms with a quarter of requests failing fast); pool gauges under contention; 503 on exhaustion; a crash and a cancelled request counted as a 500 |
 | [test_red_regression.py](tests/regression/test_red_regression.py) | regression | the metric contract ([metric_contract.json](tests/regression/golden/metric_contract.json)), the six queries, the outage table |
-| [test_red_integration.py](tests/integration/test_red_integration.py) | integration | Prometheus 3.17 scrapes the uvicorn app and the jar; the same queries answer by job; error ratio and p99 as sent |
-| [RedTest.java](java/src/test/java/dev/animesh/secobs/metrics/red/RedTest.java) | Java | the Java scrape satisfies the Python contract; 503 and a timeout on an exhausted pool; USE gauges under contention |
+| [test_red_integration.py](tests/integration/test_red_integration.py) | integration | Prometheus 3.17 scrapes the uvicorn app and the jar; the same queries answer by job; error ratio and p99 as sent; every failure sent is counted, half of them crashes |
+| [RedTest.java](java/src/test/java/dev/animesh/secobs/metrics/red/RedTest.java) | Java | the Java scrape satisfies the Python contract; 503 and a timeout on an exhausted pool; USE gauges under contention; a crash is counted as a 500 and frees its connection |
 
 ## Failure modes
 
 | What breaks | How the lesson shows it | Fix |
 |---|---|---|
 | Mean latency over all outcomes | 200 ms becomes 24.5 ms at 90% errors | quantiles on `outcome="SUCCESS"`; alert on errors separately |
+| Crashes missing from the error rate | an exception skips the code after `call_next`; without the `finally` the crash tests find no series | record in a `finally`, with 500 as the status when there is no response |
 | Raw paths as labels | `uri="UNKNOWN"` for 404s; templates for the rest | label by route template (lesson [04](../04-cardinality-traps/) measures the explosion) |
 | Names differ per language | the Java test fails if any family of the Python contract is missing | one naming convention (Micrometer's or OTel semantic conventions) for every service |
 | Saturation not measured | `pending` and `timeout_total` move before latency does | instrument every bounded resource |
