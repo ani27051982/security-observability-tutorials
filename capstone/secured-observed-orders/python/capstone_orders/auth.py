@@ -64,15 +64,16 @@ class JwksCache:
         self.keys, self.failed, self.next_fetch = keys, False, time.monotonic() + self.min_refresh_s
 
     def get(self, kid: str):
+        known = self.keys.get(kid)      # without the lock: a known key never waits for a slow issuer
+        if known is not None:
+            return known
         with self.lock:
-            if kid in self.keys:
-                return self.keys[kid]
-            if time.monotonic() >= self.next_fetch:
+            if kid not in self.keys and time.monotonic() >= self.next_fetch:
                 try:
                     self._refresh()
-                except (httpx.HTTPError, ValueError):
+                except Exception:       # no answer, or an answer that is not a key set
                     self.failed, self.next_fetch = True, time.monotonic() + self.RETRY_S
-            if self.failed:
+            if kid not in self.keys and self.failed:
                 raise AuthError("jwks_unavailable")
             return self.keys.get(kid)
 

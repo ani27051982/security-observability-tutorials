@@ -141,7 +141,9 @@ JWT = re.compile(r"(?<![A-Za-z0-9_-])(?>([A-Za-z0-9_-]*?)eyJ)[A-Za-z0-9_-]{5,}\.
 URL_CREDENTIALS = re.compile(r"(://)(?:[^\s:/@]*:[^\s@/]+|[^\s:/?#@]+)@")  # redis://:password@host, https://<token>@host
 ```
 
-(In the code every character class of `EMAIL` also has `\u0080-\U0010ffff`.)
+(In the code every character class of `EMAIL` also has `\u0080-\U0010ffff`. That is every character above ASCII, not only the
+letters: a dash like `—`, a no-break space or a whole Chinese sentence in front of an address is hidden with it. The other
+mistake would show half a name.)
 
 The tempting fix is a length limit, such as 64 characters before the `@` as in RFC 5321. In a redactor that is a leak:
 a longer local part no longer matches and is logged in full. The domain is only looked at (`(?=...)`), because in
@@ -154,6 +156,10 @@ characters, so there is no boundary between `.com` and `_x`, and `jane@example.c
 password, which Redis URLs usually do not have (`redis://:password@host`). The patterns now rely on the characters that
 make a value recognisable (`@` and a dot, `eyJ` twice, `://` and `@`). The price is small: `tool@3.0.rc1` now reads as an
 address and is logged as `t***@3.0.rc1`; `lodash@4.17.21`, `user@host` and `git@sha256:...` stay as they are.
+
+Python has a trap of its own here: its `\w` and `\b` count the letters of every alphabet, those of Java and Go only
+ASCII. `卡号4111111111111111` ("card number" in Chinese, which has no spaces) looked like one long id and was logged in
+full, in Python only. The card and bearer rules now name the characters they mean.
 
 **Java: a value processor on the structured log writer.** Spring Boot 4's `JsonWriter` lets a customizer process
 every value it writes, with the member's path, which gives "by key" for free
@@ -191,7 +197,7 @@ make test && make java
 
 | Test | Level | Proves |
 |---|---|---|
-| [test_redaction_unit.py](tests/unit/test_redaction_unit.py) | unit | all 7 generated values leak through 8 paths without redaction and none with it; masked fields keep their useful part; look-alikes survive; values glued to other text are masked; so are addresses with letters outside ASCII or `%40`, a token in front of a host, and a card next to another number; an address or URL password is, whatever stands next to it (20,000 generated neighbours); overhead bound; crafted text costs less than 15 times ordinary text of the same length; everything the earlier, quadratic patterns masked is still masked, up to 10,000 characters |
+| [test_redaction_unit.py](tests/unit/test_redaction_unit.py) | unit | all 7 generated values leak through 8 paths without redaction and none with it; masked fields keep their useful part; look-alikes survive; values glued to other text are masked; so are addresses with letters outside ASCII or `%40`, a token in front of a host, and a card next to another number; an address or URL password is, whatever stands next to it (20,000 generated neighbours); overhead bound; crafted text costs less than 15 times ordinary text of the same length, and 32 times the digits about 32 times the time; everything the earlier, quadratic patterns masked is still masked, up to 10,000 characters |
 | [test_redaction_regression.py](tests/regression/test_redaction_regression.py) | regression | every redacted line ([redacted_lines.json](tests/regression/golden/redacted_lines.json)) and the pattern table ([pattern_table.json](tests/regression/golden/pattern_table.json)) |
 | [test_redaction_integration.py](tests/integration/test_redaction_integration.py) | integration | the real uvicorn process (access log included, `@` sent as `%40`) and the real jar leak nothing; with `REDACT=0` uvicorn leaks everything |
 | [RedactionTest.java](java/src/test/java/dev/animesh/secobs/logging/redaction/RedactionTest.java) | Java | the same paths over MockMvc with generated secrets; the stack trace, headers and SDK message are redacted; look-alikes stay |

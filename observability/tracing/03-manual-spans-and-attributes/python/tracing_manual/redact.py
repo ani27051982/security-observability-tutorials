@@ -38,10 +38,12 @@ _DOMAIN = r"[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,}"
 VALUE_RULES = {
     "jwt": re.compile(r"(?<![A-Za-z0-9_-])(?>[A-Za-z0-9_-]*?(?=eyJ))"
                       r"(?P<secret>eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+)"),
-    "aws_key_id": re.compile(r"\b(?P<secret>(AKIA|ASIA)[0-9A-Z]{16})\b"),
+    "aws_key_id": re.compile(r"(?<![A-Za-z0-9_])(?P<secret>(AKIA|ASIA)[0-9A-Z]{16})(?![A-Za-z0-9_])"),
     "email": re.compile(f"(?P<secret>{_LOCAL}++@{_DOMAIN}|{_LOCAL}*?%40{_DOMAIN})|{_LOCAL}++"),
 }
-DIGITS = re.compile(r"\b(?=\d(?:[ -]?\d){12})\d++\b(?:[ -]\d++\b)*+")  # groups of digits, 13 or more in all
+# Groups of digits, 13 or more in all. Not \b: Python counts the letters of every alphabet as word characters, so there
+# is no boundary between the letters and the card in "卡号4111 ...".
+DIGITS = re.compile(r"(?<![A-Za-z0-9_])(?=\d(?:[ -]?\d){12})\d++(?![A-Za-z0-9_])(?:[ -]\d++(?![A-Za-z0-9_]))*+")
 
 
 def luhn(digits: str) -> bool:

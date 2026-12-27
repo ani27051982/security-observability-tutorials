@@ -8,7 +8,9 @@ import json
 import logging
 import random
 import re
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
@@ -144,6 +146,38 @@ def test_an_issuer_that_does_not_answer_is_asked_once_a_second_at_most(issuer):
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("answer", [[], {"keys": ["k"]}, {"keys": [{"kty": "RSA", "kid": "k", "n": "?"}]}])
+def test_an_answer_that_is_not_a_key_set_counts_as_no_answer(issuer, answer):
+    calls = []
+    v = TokenValidator(JwksCache(lambda: calls.append(1) or answer), ISSUER, AUDIENCE)
+    for _ in range(3):
+        with pytest.raises(AuthError) as e:
+            v.validate(issuer.token())
+        assert e.value.reason == "jwks_unavailable"
+    assert len(calls) == 1
+
+
+def test_a_known_key_does_not_wait_for_an_issuer_that_is_slow(issuer):
+    asked, answer = threading.Event(), threading.Event()
+
+    def fetch():
+        if cache.keys:
+            asked.set()
+            answer.wait(30)
+        return issuer.jwks()
+    cache = JwksCache(fetch, min_refresh_s=0)
+    assert cache.get("test-key-1") is not None
+    with ThreadPoolExecutor(2) as pool:
+        unknown = pool.submit(cache.get, "somebody-else")
+        try:
+            assert asked.wait(30)
+            assert pool.submit(cache.get, "test-key-1").result(timeout=10) is not None
+            assert not unknown.done()
+        finally:
+            answer.set()
+        assert unknown.result(timeout=30) is None
+
+
 def test_http_jwks_fetches_with_httpx(issuer, monkeypatch):
     monkeypatch.setattr(httpx, "get", lambda url, timeout: httpx.Response(200, json=issuer.jwks(),
                                                                           request=httpx.Request("GET", url)))
@@ -179,12 +213,13 @@ def test_a_value_glued_to_other_text_is_redacted_too():
     ("4111111111111111 3 times", "[CARD] 3 times"), ("2026-12-27-4111-1111-1111-1111-9", "2026-12-27-[CARD]-9"),
     ("3782 822463 10005 0", "[CARD] 0"), ("4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1", "[CARD]"),
     ("4111111111111112 12/27", "4111111111111112 12/27"),
+    ("\u5361\u53f74111111111111111", "\u5361\u53f7[CARD]"), ("\u53f7Bearer abc", "\u53f7Bearer [REDACTED]"),  # no space between words
 ])
 def test_other_ways_to_write_a_value_are_redacted_too(text, expected):
     assert redact_text(text) == expected
 
 
-@pytest.mark.parametrize("piece", ["a.", "a@a.", "a%40a.", "eyJaaaaa-", "eyJaaaaa.", "bearer ", "1 1-", "1234 "])
+@pytest.mark.parametrize("piece", ["a.", "a@a.", "a%40a.", "eyJaaaaa-", "eyJaaaaa.", "bearer "])
 def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
     """The formatter runs inside the request, on text the caller chose: no pattern may start again at every piece."""
     def text(unit):
@@ -197,6 +232,21 @@ def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
             redact_text(value)
             best[kind] = min(best.get(kind, 1e9), time.perf_counter() - start)
     assert best["crafted"] < 15 * best["ordinary"], best
+
+
+@pytest.mark.parametrize("piece", ["1 1-", "1234 "])
+def test_the_cost_of_the_card_rule_grows_with_the_length_and_not_with_its_square(piece):
+    """It tries each group of digits with the four after it, which costs more than reading past ordinary words: compare it
+    with itself. 32 times the text takes about 33 times as long; a rule that tried every later group would take 1,000."""
+    def cost(length):
+        text, best = (piece * length)[:length], float("inf")
+        for _ in range(5):
+            start = time.perf_counter()
+            redact_text(text)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    assert cost(32_000) < 320 * cost(1_000)
 
 
 def test_the_patterns_redact_exactly_what_the_slow_and_obvious_ones_do():

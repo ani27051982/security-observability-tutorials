@@ -125,6 +125,7 @@ def test_the_redacting_exporter_removes_them(traced):
     ("app.note", f"{CARD} 12/27", "[REDACTED:card_number] 12/27", ["card_number"]),  # the expiry must not hide the card
     ("app.note", "2026-12-27-4111-1111-1111-1111-9", "2026-12-27-[REDACTED:card_number]-9", ["card_number"]),
     ("app.note", f"{ORDER_ID} 12/27", f"{ORDER_ID} 12/27", []),
+    ("app.note", "\u5361\u53f74111111111111111", "\u5361\u53f7[REDACTED:card_number]", ["card_number"]),  # no space in between
     ("app.count", 7, 7, []),
     ("app.list", ("a@b.example", "x"), ("[REDACTED:email]", "x"), ["email"]),
 ])
@@ -132,7 +133,7 @@ def test_redaction_rules(key, value, expected, hits):
     assert redact_value(key, value) == (expected, hits)
 
 
-@pytest.mark.parametrize("piece", ["a.", "a@a.", "a%40a.", "eyJaaaaa-", "eyJaaaaa.", "1 1-", "1234 "])
+@pytest.mark.parametrize("piece", ["a.", "a@a.", "a%40a.", "eyJaaaaa-", "eyJaaaaa."])
 def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
     """An exception message or a debug attribute can carry text the caller chose; no rule may start again at every piece."""
     def text(unit):
@@ -145,6 +146,21 @@ def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
             redact_value("app.note", value)
             best[kind] = min(best.get(kind, 1e9), time.perf_counter() - start)
     assert best["crafted"] < 15 * best["ordinary"], best
+
+
+@pytest.mark.parametrize("piece", ["1 1-", "1234 "])
+def test_the_cost_of_the_card_rule_grows_with_the_length_and_not_with_its_square(piece):
+    """It tries each group of digits with the four after it, which costs more than reading past ordinary words: compare it
+    with itself. 32 times the text takes about 33 times as long; a rule that tried every later group would take 1,000."""
+    def cost(length):
+        text, best = (piece * length)[:length], float("inf")
+        for _ in range(5):
+            start = time.perf_counter()
+            redact_value("app.note", text)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    assert cost(32_000) < 320 * cost(1_000)
 
 
 def test_the_rules_find_exactly_what_the_slow_and_obvious_ones_do():

@@ -51,7 +51,7 @@ class RedactorCraftedTextTest {
             "?to=a%40b.com%2Cbob%40c.com, ?to=[EMAIL][EMAIL]", "4111 1111 1111 1111 12/27, [CARD] 12/27",
             "4111111111111111 3 times, [CARD] 3 times", "2026-12-27-4111-1111-1111-1111-9, 2026-12-27-[CARD]-9",
             "3782 822463 10005 0, [CARD] 0", "4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1, [CARD]",
-            "4111111111111112 12/27, 4111111111111112 12/27"})
+            "4111111111111112 12/27, 4111111111111112 12/27", "\u5361\u53f74111111111111111, \u5361\u53f7[CARD]"})
     void otherWaysToWriteAValueAreRedactedToo(String text, String expected) {
         assertThat(Redactor.text(text)).isEqualTo(expected);
     }

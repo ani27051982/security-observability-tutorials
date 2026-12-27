@@ -38,13 +38,15 @@ SECRET_KEYS = re.compile(
 EMAIL = re.compile(r"(?<![A-Za-z0-9._%+\u0080-\U0010ffff-])([A-Za-z0-9._%+\u0080-\U0010ffff-])"
                    r"[A-Za-z0-9._%+\u0080-\U0010ffff-]*(@|%40)"
                    r"(?=[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,})")
-# 13 or more digits in groups of their own, not inside an id.
-DIGITS = re.compile(r"(?<![\w-])(?=\d(?:[ -]?\d){12})\d++(?:-\d++)*+(?![\w-])(?: \d++(?:-\d++)*+(?![\w-]))*+")
+# 13 or more digits in groups of their own, not inside an id. _ID instead of \w, which in Python is every letter: in
+# "卡号4111 ..." the card would count as part of the word in front of it.
+_ID = "[A-Za-z0-9_-]"
+DIGITS = re.compile(rf"(?<!{_ID})(?=\d(?:[ -]?\d){{12}})\d++(?:-\d++)*+(?!{_ID})(?: \d++(?:-\d++)*+(?!{_ID}))*+")
 SAFE_KEYS = {"trace_id", "span_id", "request_id", "timestamp"}  # ids we generate: never masked, never scanned
 # (?>...) is an atomic group: it stops at the first eyJ of a run and never goes back to try a later one. A later start
 # would need the same text after it, so it could not match either.
 JWT = re.compile(r"(?<![A-Za-z0-9_-])(?>([A-Za-z0-9_-]*?)eyJ)[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
-BEARER = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}")
+BEARER = re.compile(r"(?i)(?<![A-Za-z0-9_])(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}")
 # The user name may be empty (redis://:password@host), and a token may stand alone (https://<token>@github.com).
 URL_CREDENTIALS = re.compile(r"(://)(?:[^\s:/@]*:[^\s@/]+|[^\s:/?#@]+)@")
 QUERY_SECRET = re.compile(

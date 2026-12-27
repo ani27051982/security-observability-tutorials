@@ -190,4 +190,4 @@ make run         # then: curl -X PUT 127.0.0.1:8080/fault -d '{"error_ratio":0.0
   cheaper as `avg_over_time` of the recorded 5m ratio at very high cardinality, but that is an
   approximation: it weighs a quiet hour as much as a busy one.
 - Burn-rate alerts are per SLO, not per instance: aggregate before dividing. With one ratio per pod, a
-  pod that failed 1 of 10 requests pages while users lost nothing, and one outage sends fifty alerts.
+  pod that failed 1 of 10 requests pages although users lost one request, and one outage sends fifty alerts.

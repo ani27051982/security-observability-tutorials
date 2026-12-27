@@ -101,7 +101,7 @@ def test_headers_metrics_and_span_tree_match_golden():
             name, rest = line.split("{", 1)
             labels = sorted(kv.split("=")[0] for kv in rest.split("}")[0].split(","))
             families.add(f"{name}{{{','.join(labels)}}}")
-        families = sorted(families)
+        families = sorted(f for f in families if "_created{" not in f)  # a switch for the whole process, which other lessons turn off
         golden(__file__, "metric_series.json", families)
     finally:
         logging.getLogger().removeHandler(collect)

@@ -25,22 +25,33 @@ final class IssuerKeys implements JWKSource<SecurityContext> {
     private static final int MAX_BYTES = 200_000;
 
     private final URI uri;
-    private JWKSet keys = new JWKSet();
+    private final long refreshNs;
+    private volatile JWKSet keys = new JWKSet();
     private long nextFetch = System.nanoTime();
     private Exception failure;
 
     IssuerKeys(String uri) {
+        this(uri, REFRESH_NS);
+    }
+
+    IssuerKeys(String uri, long refreshNs) {
         this.uri = URI.create(uri);
+        this.refreshNs = refreshNs;
     }
 
     @Override
-    public synchronized List<JWK> get(JWKSelector selector, SecurityContext context) throws KeySourceException {
-        List<JWK> found = selector.select(keys);
+    public List<JWK> get(JWKSelector selector, SecurityContext context) throws KeySourceException {
+        List<JWK> found = selector.select(keys);   // without the lock: a known key never waits for a slow issuer
+        return found.isEmpty() ? fetched(selector) : found;
+    }
+
+    private synchronized List<JWK> fetched(JWKSelector selector) throws KeySourceException {
+        List<JWK> found = selector.select(keys);   // another request may have fetched them while this one waited
         if (found.isEmpty() && System.nanoTime() - nextFetch >= 0) {
             try {
                 keys = JWKSet.load(uri.toURL(), TIMEOUT_MS, TIMEOUT_MS, MAX_BYTES);
                 failure = null;
-                nextFetch = System.nanoTime() + REFRESH_NS;
+                nextFetch = System.nanoTime() + refreshNs;
             } catch (Exception e) {
                 failure = e;
                 nextFetch = System.nanoTime() + RETRY_NS;

@@ -29,6 +29,7 @@ def test_verdicts_per_failure_mode_match_golden():
 def test_prober_metric_names_match_golden():
     text = ProberMetrics(["orders-health"]).text().decode()
     names = sorted({line.split("{")[0].split(" ")[0] for line in text.splitlines() if not line.startswith("#")})
+    names = [n for n in names if not n.endswith("_created")]  # a switch for the whole process, which other lessons turn off
     golden(__file__, "prober_metric_names.json", names)
 
 

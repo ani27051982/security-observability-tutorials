@@ -196,6 +196,7 @@ func TestRedactionRules(t *testing.T) {
 		"4111111111111112 12/27":                          "4111111111111112 12/27",
 		"3782 822463 10005 0, 4222222222222 1":            "[REDACTED:card_number] 0, [REDACTED:card_number] 1",
 		"4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1":                 "[REDACTED:card_number]",
+		"\u5361\u53f74111111111111111":                    "\u5361\u53f7[REDACTED:card_number]",
 	} {
 		if got, _ := RedactValue("app.note", in); got != want {
 			t.Errorf("%q: got %q", in, got)

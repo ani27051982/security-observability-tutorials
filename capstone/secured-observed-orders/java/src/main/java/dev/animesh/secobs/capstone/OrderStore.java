@@ -6,6 +6,12 @@ package dev.animesh.secobs.capstone;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
@@ -31,8 +37,33 @@ public class OrderStore {
     }
 
     private <T> T db(String name, String operation, java.util.function.Supplier<T> work) {
-        return Observation.createNotStarted(name, observations).lowCardinalityKeyValue("db.system", "h2")
-                .lowCardinalityKeyValue("db.operation", operation).observe(work);
+        Observation observation = Observation.createNotStarted(name, observations).lowCardinalityKeyValue("db.system", "h2")
+                .lowCardinalityKeyValue("db.operation", operation).start();
+        Observation.Scope scope = observation.openScope();
+        try {
+            return work.get();
+        } catch (RuntimeException e) {
+            observation.getContext().setError(e);   // the "error" tag of the db metrics: only the type
+            record(e);
+            throw e;
+        } finally {
+            scope.close();
+            observation.stop();
+        }
+    }
+
+    /**
+     * Marks the span and records the exception, redacted. observe() would record it as it is, and H2 writes the value
+     * it refused into the message: "Value too long for column ...: 'bob@example.com...'".
+     */
+    private static void record(RuntimeException e) {
+        StringWriter stack = new StringWriter();
+        e.printStackTrace(new PrintWriter(stack));
+        Span span = Span.current();
+        span.recordException(e, Attributes.of(
+                AttributeKey.stringKey("exception.message"), Redactor.text(String.valueOf(e.getMessage())),
+                AttributeKey.stringKey("exception.stacktrace"), Redactor.text(stack.toString())));
+        span.setStatus(StatusCode.ERROR, e.getClass().getSimpleName());
     }
 
     public Map<String, Object> create(String owner, String sku, int quantity, String note, String email) {

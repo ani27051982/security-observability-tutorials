@@ -163,7 +163,7 @@ make run                            # payments on :8000; PAYMENTS_DEBUG_BODY=1 t
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_manual_spans_unit.py` | unit | attributes, event, one exception event, statuses, links across traces, a payment that arrives during a settlement, the leak without redaction and its removal with it, fourteen redaction cases, a secret at the 256-character edge, the text of an error status, crafted text costs less than 15 times ordinary text, the rules find what slow reference patterns find on 20,000 generated strings, limits (256 chars, 32 kept, 9 dropped, the counts still in the redacted copy) |
+| `tests/unit/test_manual_spans_unit.py` | unit | attributes, event, one exception event, statuses, links across traces, a payment that arrives during a settlement, the leak without redaction and its removal with it, fifteen redaction cases, a secret at the 256-character edge, the text of an error status, crafted text costs less than 15 times ordinary text (and 32 times the digits about 32 times the time), the rules find what slow reference patterns find on 20,000 generated strings, limits (256 chars, 32 kept, 9 dropped, the counts still in the redacted copy) |
 | `tests/regression/test_manual_spans_regression.py` | regression | every exported span (attributes, events, statuses) for authorized, timeout and blocked payments, with the debug body redacted |
 | `tests/integration/test_manual_spans_integration.py` | integration | with SDK redaction off, the Collector's redaction processor masks the cards (with and without separators) and the e-mail (also with `%40`) in span and event attributes |
 | `go/payments_test.go` | Go | the same tree, statuses, links, limits and redaction rules in Go (100% coverage) |

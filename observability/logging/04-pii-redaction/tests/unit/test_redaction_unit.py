@@ -105,6 +105,7 @@ def test_other_ways_to_write_a_value_are_masked_too(text, expected):
                                                                  "7 [CARD ****4444] 8 [CARD ****1111]"),
     ("3782 822463 10005 0", "[CARD ****0005] 0"), ("4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1", "[CARD ****1111]"),
     ("1234567890123456 12/27", "1234567890123456 12/27"),
+    ("\u5361\u53f74111111111111111", "\u5361\u53f7[CARD ****1111]"),  # no space between words, and still not an id
     ("4111 1111 1111 1111 12a", "[CARD ****1111] 12a"), ("order-4111111111111111", "order-4111111111111111"), ("2026-12-19 10 20 30 40 50 60", "2026-12-19 10 20 30 40 50 60"),
 ])
 def test_a_number_next_to_a_card_does_not_hide_it(text, expected):
@@ -144,8 +145,6 @@ CRAFTED = {  # repeated pieces that make a backtracking pattern start again at e
     "bearer: the word again and again": "bearer ",
     "URL: many schemes": "a://a:",
     "query: many parameters": "?code=",
-    "card: digits and separators": "1 1-",
-    "card: one group of four after the other": "1234 ",
 }
 
 
@@ -160,6 +159,21 @@ def test_crafted_text_costs_about_as_much_as_ordinary_text(piece):
             redact_text(text)
             best[kind] = min(best[kind], time.perf_counter() - start)
     assert best["crafted"] < 15 * best["ordinary"], best
+
+
+@pytest.mark.parametrize("piece", ["1 1-", "1234 "])
+def test_the_cost_of_the_card_rule_grows_with_the_length_and_not_with_its_square(piece):
+    """It tries each group of digits with the four after it, which costs more than reading past ordinary words: compare it
+    with itself. 32 times the text takes about 33 times as long; a rule that tried every later group would take 1,000."""
+    def cost(length):
+        text, best = (piece * length)[:length], float("inf")
+        for _ in range(5):
+            start = time.perf_counter()
+            redact_text(text)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    assert cost(32_000) < 320 * cost(1_000)
 
 
 @pytest.mark.parametrize("n", [1, 64, 65, 255, 10_000])

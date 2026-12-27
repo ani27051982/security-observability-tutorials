@@ -136,7 +136,9 @@ decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtTimestampVal
 The JWKS cache's refresh limit matters: without it, a stream of tokens with random `kid`s turns the
 service into a request amplifier against Keycloak (`test_jwks_is_refetched_for_a_new_kid_but_not_more_often_than_allowed`).
 When the keys cannot be fetched at all, the answer is a 503: a 401 would hide the outage from the availability SLO and
-lock out clients whose tokens are fine.
+lock out clients whose tokens are fine. The fetch runs under a lock, so that a hundred requests do not fetch at once, but
+a key that is already known is read without it: otherwise one token with a random `kid`, sent while Keycloak hangs, would
+make every other request wait for the 5-second timeout.
 
 **IDOR without an oracle** (`app.py` `read`, `OrdersController.read`): the owner check runs after the
 lookup, and both "not yours" and "does not exist" answer `404 {"error": "not found"}`. A 403 would tell
@@ -228,14 +230,14 @@ make down
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_capstone_unit.py` | unit | the validator refuses 11 kinds of bad token with the right reason; leeway; JWKS rotation and its refresh limit; an unreachable issuer; redaction, also of crafted text (less than 15 times the cost of ordinary text) and compared with slow reference patterns on 20,000 generated strings; the guard's window; parameterised SQL; bounded routes; the app with real attacks and faults in-process: headers, JSON logs with trace ids and no PII, span tree, RED metrics and exemplars, every attack blocked and recorded, scopes and roles, generic 500s; both CLIs |
+| `tests/unit/test_capstone_unit.py` | unit | the validator refuses 11 kinds of bad token with the right reason; leeway; JWKS rotation and its refresh limit; an issuer that is unreachable, slow or answers nonsense; redaction, also of crafted text (less than 15 times the cost of ordinary text; 32 times the digits cost about 32 times the time) and compared with slow reference patterns on 20,000 generated strings; the guard's window; parameterised SQL; bounded routes; the app with real attacks and faults in-process: headers, JSON logs with trace ids and no PII, span tree, RED metrics and exemplars, every attack blocked and recorded, scopes and roles, generic 500s; both CLIs |
 | `tests/unit/test_capstone_configs.py` | unit | promtool tests of the SLO rules; the Python image's pins equal the repository's; the realm has brute-force protection, the audience mapper and only demo passwords; Compose publishes only on 127.0.0.1 with pinned images |
 | `prometheus/orders-slo-rules.test.yaml` | unit (promtool) | errors page for the faulty service only; slow burn; latency; an error ratio of 0 before the first 5xx; an attack's 401s do not page availability but open a security ticket |
 | `tests/regression/test_capstone_regression.py` | regression | the attack report, the security event counts by reason, response headers, the span tree, the metric series and the redaction cases |
 | `tests/integration/test_capstone_stack.py` | integration | in Compose, for both services: Keycloak tokens work; 50% errors fire `OrdersAvailabilityFastBurn` for that service only and leave error spans in Jaeger; 400 ms latency fires `OrdersLatencyFastBurn` and a Prometheus exemplar's trace id finds a slow trace with a `fault.latency` span; the attack script's 19 attacks are blocked; Loki has every security event with no e-mail, token or password, and an event's trace id finds its trace; Keycloak locked the guessed account |
 | `java/.../OrdersApiTest.java` | Java unit | the same attacks as Python against MockMvc with a real JWKS endpoint; reasons; headers; redacted logs with trace ids; faults; RED metrics; OpenMetrics exemplars |
 | `java/.../UnitsTest.java` | Java unit | redaction equals the Python golden cases; JSON escaping; the guard; signatures; reasons |
-| `java/.../IssuerAndSpansTest.java` | Java unit | 20 random `kid`s cause no extra fetch; an issuer that is down is a 503, counted as an error and not against the client; no e-mail in a span's URL |
+| `java/.../IssuerAndSpansTest.java` | Java unit | 20 random `kid`s cause no extra fetch; an issuer that is down is a 503, counted as an error and not against the client; a slow one delays no known key; no e-mail in a span's URL or in the recorded database error |
 | `java/.../RedactorCraftedTextTest.java` | Java unit | the same cost bound for crafted text and the same comparison with the slow patterns, for the Java regex engine |
 
 ## Failure modes
@@ -248,7 +250,7 @@ make down
 | Unbounded JWKS refresh | random `kid`s make every request a call to Keycloak | refetch at most every 30 s |
 | The issuer is down | every token is "invalid": 401s that no SLO counts, and after 10 of them the client is locked | answer 503 and leave the abuse guard alone; retry the fetch once a second |
 | PII in logs | e-mail and bearer tokens reach Loki, which more people can read than the database | redact in the formatter, by key and by pattern; the integration test greps Loki |
-| PII in spans | `GET /orders/bob@example.com` puts the address in the span's URL | redact the path before it becomes an attribute (`url.path`, Java's `http.url`) |
+| PII in spans | `GET /orders/bob@example.com` puts the address in the span's URL; H2 writes the value it refused into the exception's message (`Value too long for column ...: 'bob@example.com...'`) | redact the path before it becomes an attribute (`url.path`, Java's `http.url`), and an exception's message and stack trace before they are recorded |
 | A redaction pattern that backtracks | one field of 32,000 crafted characters holds a request for seconds | read each run of characters once; a timing test per pattern |
 | Log forging | a newline in input writes a fake log line | structured JSON logs; reject control characters |
 | A lockout that locks everyone | all clients behind one NAT or proxy share an IP; the integration test's whole host is locked after 12 guessed tokens | key on the user where you can, use the real client IP from a trusted proxy header, keep the lock short |

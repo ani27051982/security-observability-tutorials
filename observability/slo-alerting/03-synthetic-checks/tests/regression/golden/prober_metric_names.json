@@ -1,9 +1,7 @@
 [
   "synthetic_probe_duration_seconds_bucket",
   "synthetic_probe_duration_seconds_count",
-  "synthetic_probe_duration_seconds_created",
   "synthetic_probe_duration_seconds_sum",
   "synthetic_probe_success",
-  "synthetic_probes_created",
   "synthetic_probes_total"
 ]

@@ -20,11 +20,13 @@ from typing import Any
 SECRET_KEYS = re.compile(r"pass(word|wd)?|secret|token|authorization|cookie|api[_-]?key|card|cvv|ssn", re.I)
 JWT = re.compile(r"(?<![A-Za-z0-9_-])(?>[A-Za-z0-9_-]*?(?<![A-Za-z0-9])(?=eyJ))"
                  r"(?P<secret>eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*)")
-BEARER = re.compile(r"\b(Bearer)\s+\S+", re.I)
+BEARER = re.compile(r"(?<![A-Za-z0-9_])(Bearer)\s+\S+", re.I)
 _LOCAL = r"[A-Za-z0-9._%+\u0080-\U0010ffff-]"
 _DOMAIN = r"[A-Za-z0-9.\u0080-\U0010ffff-]+\.[A-Za-z\u0080-\U0010ffff]{2,}"
 EMAIL = re.compile(f"(?P<secret>{_LOCAL}++@{_DOMAIN}|{_LOCAL}*?%40{_DOMAIN})|{_LOCAL}++")
-DIGITS = re.compile(r"\b(?=\d(?:[ -]?\d){12})\d++\b(?:[ -]\d++\b)*+")  # groups of digits, 13 or more in all
+# Groups of digits, 13 or more in all. Not \b: Python counts the letters of every alphabet as word characters, so there
+# is no boundary between the letters and the card in "卡号4111 ...".
+DIGITS = re.compile(r"(?<![A-Za-z0-9_])(?=\d(?:[ -]?\d){12})\d++(?![A-Za-z0-9_])(?:[ -]\d++(?![A-Za-z0-9_]))*+")
 
 
 def luhn_ok(digits: str) -> bool:
