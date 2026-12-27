@@ -142,7 +142,7 @@ make run       # mini token service on :8406 (POST /token)
 |---|---|---|
 | Rotation without reuse detection | a stolen token keeps working as long as the thief refreshes first | revoke the family on reuse |
 | Network retry of a refresh | the client's own retry looks like reuse: user logged out | a short grace window, or idempotent refresh by request id |
-| Two tabs refreshing at once (SPA) | same as above | one refresh at a time per session (a lock in the BFF, lesson 08), or a grace window |
+| Two tabs refreshing at once (SPA) | same as above | one refresh at a time: a lock per session in the BFF ([lesson 08](../08-bff-and-mtls/)), `navigator.locks` between tabs, or a grace window |
 | Refresh tokens stored in plaintext | a database dump is a set of live sessions | store hashes |
 | Token relay instead of exchange | inventory accepts tokens meant for orders | exchange per hop, audience per service |
 | Exchange without the audience check | any service can turn any token it sees into one for any other | "subject token issued to the requester", as both servers enforce |

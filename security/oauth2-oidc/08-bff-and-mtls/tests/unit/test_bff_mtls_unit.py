@@ -3,6 +3,8 @@
 Author: Animesh Kumar Dubey
 """
 
+import asyncio
+
 import httpx
 import jwt
 import pytest
@@ -35,11 +37,29 @@ class Upstream:
         return httpx.AsyncClient(transport=httpx.MockTransport(handle))
 
 
+class RoundTrip(httpx.AsyncBaseTransport):
+    """An in-process provider answers without ever yielding; a real one takes a round trip, and other requests run.
+    ``outage`` is what happens instead of an answer: an exception, or a status code from the load balancer in front."""
+
+    def __init__(self, inner):
+        self.inner, self.outage, self.failed = inner, None, 0
+
+    async def handle_async_request(self, request):
+        await asyncio.sleep(0.02)
+        if self.outage is not None:
+            self.failed += 1
+            if isinstance(self.outage, Exception):
+                raise self.outage
+            return httpx.Response(self.outage, text="<html>try later</html>")
+        return await self.inner.handle_async_request(request)
+
+
 def make(upstream=None, clock=None):
     op = FakeOP(ISSUER, client_id="orders-bff", client_secret="bff-secret")
     cfg = BffConfig(ISSUER, "orders-bff", "bff-secret", "https://testserver/bff/callback", ORIGIN, "https://orders.test")
     up = upstream or Upstream()
-    app = create_app(cfg, idp=op.transport(), upstream=up.client(), **({"clock": clock} if clock else {}))
+    op.network = RoundTrip(op.transport())
+    app = create_app(cfg, idp=op.network, upstream=up.client(), **({"clock": clock} if clock else {}))
     return op, up, TestClient(app, base_url="https://testserver")
 
 
@@ -81,6 +101,57 @@ def test_the_access_token_is_refreshed_30_s_before_expiry_and_rotation_is_kept()
     assert up.tokens[0] != up.tokens[1]
 
 
+def in_parallel(browser, paths):
+    """The same browser session, several requests at once (two tabs, or one page that loads three lists)."""
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=browser.app), base_url="https://testserver",
+                                     cookies={SESSION_COOKIE: browser.cookies[SESSION_COOKIE]}) as tab:
+            return await asyncio.gather(*(tab.get(p) for p in paths))
+    return asyncio.run(run())
+
+
+def test_parallel_requests_share_one_refresh():
+    """A rotated refresh token works once: a second refresh with it is reuse, and the provider ends the session."""
+    clock = Clock()
+    op, up, browser = make(clock=clock)
+    sign_in(op, browser)
+    clock.now += 400  # expired for every tab at once
+    answers = in_parallel(browser, ["/bff/api/orders"] * 5)
+    assert [a.status_code for a in answers] == [200] * 5
+    assert [r["grant_type"] for r in op.token_requests] == ["authorization_code", "refresh_token"]
+    s = next(iter(browser.app.state.sessions.values()))
+    assert set(up.tokens) == {f"Bearer {s['access_token']}"}  # every request used the new token
+    assert browser.get("/bff/me").status_code == 200
+
+
+def test_parallel_requests_do_not_retry_a_refresh_that_failed():
+    clock = Clock()
+    op, up, browser = make(clock=clock)
+    sign_in(op, browser)
+    op.refresh_tokens.clear()  # revoked at the IdP
+    clock.now += 400
+    assert [a.status_code for a in in_parallel(browser, ["/bff/api/orders"] * 5)] == [401] * 5
+    assert [r["grant_type"] for r in op.token_requests] == ["authorization_code", "refresh_token"] and up.tokens == []
+
+
+def test_sessions_do_not_wait_for_each_other():
+    clock = Clock()
+    op, up, browser = make(clock=clock)
+    sign_in(op, browser)
+    first = next(iter(browser.app.state.sessions.values()))
+    other = TestClient(browser.app, base_url="https://testserver")
+    sign_in(op, other)
+    clock.now += 400
+
+    async def run():
+        async with first["lock"]:  # the first session's refresh hangs at the provider
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=browser.app), base_url="https://testserver",
+                                         cookies={SESSION_COOKIE: other.cookies[SESSION_COOKIE]}) as tab:
+                return await asyncio.wait_for(tab.get("/bff/api/orders"), 5)
+
+    assert asyncio.run(run()).status_code == 200
+
+
 def test_a_failed_refresh_ends_the_session():
     clock = Clock()
     op, _, browser = make(clock=clock)
@@ -89,6 +160,52 @@ def test_a_failed_refresh_ends_the_session():
     clock.now += 400
     assert browser.get("/bff/api/orders").status_code == 401
     assert browser.get("/bff/me").status_code == 401
+
+
+@pytest.mark.parametrize("outage", [httpx.ConnectError("refused"), httpx.ReadTimeout("no answer"), 503, 429, 401, 400],
+                         ids=["refused", "timeout", "503", "429", "401: our own client secret is wrong", "400 without invalid_grant"])
+def test_an_unavailable_provider_is_a_503_and_the_session_survives(outage):
+    """Only invalid_grant says that the session is over. Anything else says nothing about the user."""
+    clock = Clock()
+    op, up, browser = make(clock=clock)
+    sign_in(op, browser)
+    clock.now += 400
+    op.network.outage = outage
+    page = TestClient(browser.app, base_url="https://testserver", cookies=dict(browser.cookies), raise_server_exceptions=False)
+    r = page.get("/bff/api/orders")
+    assert r.status_code == 503 and r.headers["retry-after"] == "5"
+    assert r.json()["error"] == "identity provider unavailable, try again"
+    assert page.get("/bff/me").status_code == 200 and up.tokens == []
+    op.network.outage = None
+    assert page.get("/bff/api/orders").status_code == 200  # nobody had to sign in again
+
+
+def test_parallel_requests_do_not_wait_one_after_another_for_a_provider_that_is_down():
+    clock = Clock()
+    op, _, browser = make(clock=clock)
+    sign_in(op, browser)
+    clock.now += 400
+    op.network.outage = httpx.ConnectTimeout("no answer")
+    answers = in_parallel(browser, ["/bff/api/orders"] * 5)
+    assert [a.status_code for a in answers] == [503] * 5
+    assert op.network.failed == 1  # one timeout for all five, not five in a row
+    assert browser.get("/bff/api/orders").status_code == 503
+    assert op.network.failed == 2  # a request that comes later tries again
+
+
+@pytest.mark.parametrize("path", ["/token", "/certs"])
+def test_a_provider_that_goes_away_during_the_login_is_a_503(path):
+    op, _, browser = make()
+
+    async def half_up(request):
+        if request.url.path.endswith(path):
+            raise httpx.ConnectError("refused")
+        return await op.transport().handle_async_request(request)
+
+    op.network.inner = httpx.MockTransport(half_up)
+    page = TestClient(browser.app, base_url="https://testserver", raise_server_exceptions=False)
+    assert sign_in(op, page)[1].status_code == 503
+    assert browser.app.state.sessions == {}
 
 
 def test_upstream_failures_are_502():

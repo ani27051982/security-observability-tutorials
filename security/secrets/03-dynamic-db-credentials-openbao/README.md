@@ -6,7 +6,7 @@ Author: Animesh Kumar Dubey
 
 Third lesson of [security/secrets](../). Builds on [02-config-and-twelve-factor](../02-config-and-twelve-factor/) (a static password loaded safely) and removes the static password altogether. Postgres roles and grants: [engineering-tutorials sql/security](https://github.com/ani27051982/engineering-tutorials/tree/main/databases/sql/security); pooling, which rotation has to respect: [connection-pooling](https://github.com/ani27051982/engineering-tutorials/tree/main/system-design/scalability/connection-pooling).
 
-![The app's LeaseKeeper asks OpenBao for credentials; OpenBao creates a Postgres role with VALID UNTIL; the keeper renews the lease and, when max_ttl caps it, gets a new user; at expiry or revocation OpenBao terminates the role's sessions and drops it](docs/architecture.png)
+![The app's LeaseKeeper asks OpenBao for credentials; OpenBao creates a Postgres role with VALID UNTIL; the keeper renews the lease and, when max_ttl caps it or the lease is gone, gets a new user; at expiry or revocation OpenBao terminates the role's sessions and drops it](docs/architecture.png)
 
 *Rendered by `tools/render_diagrams.py` from [docs/architecture.yaml](docs/architecture.yaml) ([SVG](docs/architecture.svg)).*
 
@@ -22,6 +22,10 @@ sequenceDiagram
   B-->>A: granted less than asked (max_ttl 12s reached)
   A->>B: read new creds (at 80% of the last TTL), switch, revoke old lease
   B->>P: pg_terminate_backend, then DROP ROLE old user
+  Note over A,B: OpenBao unreachable: retry after 1, 2, 4 ... 30 s while the lease lives
+  A->>B: renew lease
+  B-->>A: 400 lease not found (it expired, or somebody revoked it)
+  A->>B: read new creds, switch
 ```
 
 ## The problem
@@ -58,11 +62,13 @@ Production uses hours, not seconds (`default_ttl 1h`, `max_ttl 24h`), but the me
 - A lease that is not renewed expires; OpenBao drops the role and the password stops working.
 - Renewals extend the lease up to `max_ttl` and no further.
 - `LeaseKeeper` renews at 2/3 of the TTL; when a renewal is capped it gets a new user at 80% of the remaining TTL, switches, and revokes the old lease; on shutdown it revokes the current lease.
+- When OpenBao is unreachable the keeper keeps the user and tries again until the lease runs out. When the lease is gone (expired in an outage, revoked, not renewable) it asks for a new user, and until it has one the app opens no connection with the dead one.
 - The Python and Java apps write every row as the current dynamic user and keep working through rotations.
 
 **Non-functional**
 
 - No password in any `repr`/`toString`, log line or config file. The only long-lived secret is how the app authenticates to OpenBao (a dev token here; Kubernetes or AppRole auth in production).
+- Failed calls back off from 1 to 30 seconds with random jitter, so many instances do not return to a recovering OpenBao in the same second.
 - Revocation ends open sessions (`pg_terminate_backend`), so a revoked user cannot keep working on a pooled connection.
 
 ## How it works
@@ -91,18 +97,23 @@ def tick(self):
     if now < self.next_action_at():          # 2/3 of TTL, or 80% of it once capped
         return "wait"
     if self.capped:                          # max_ttl reached: new user, switch, revoke old
-        old = self.current
-        self.current, self.capped = self.manager.issue(), False
-        self.on_rotate(self.current)
-        self.manager.revoke(old)
-        return "rotated"
-    renewed = self.manager.renew(self.current, self.increment)
+        return self._replace("rotated")
+    if now >= self.current.expires_at():     # the lease is gone, for example after an outage
+        return self._replace("reissued")
+    try:
+        renewed = self.manager.renew(self.current, self.increment)
+    except LeaseRefused:                     # HTTP 400, "lease not found": no retry brings it back
+        return self._replace("reissued")
     self.capped = renewed.ttl < self.increment   # OpenBao granted less: we hit max_ttl
 ```
 
+(shortened: in the file `tick` also counts, logs and backs off when a call fails.)
+
 Over 180 simulated seconds with `ttl 30s, max_ttl 90s` it renews at 20, 40 and 60 s, gets only 10 s at 80 s, switches users at 88 s (2 s before the old one expires), and repeats ([golden/keeper_timeline.json](tests/regression/golden/keeper_timeline.json)). Python and Java produce the same timeline.
 
-Connections are opened as whoever the keeper holds now: Python's `connect(keeper, ...)`, Java's `RotatingDataSource.getConnection()`. The Spring app renews from a `@Scheduled` method and revokes in the keeper bean's `destroyMethod`.
+A failed renewal has two causes that need opposite answers. If OpenBao cannot be reached, the lease is still good: keep the user, try again, slower each time, but never sleep past the expiry. If OpenBao answers `400 lease not found`, or the lease has run out by the app's own clock, retrying can never help: ask for a new user. A keeper that treats both as "try again" looks fine in every test without an outage. Run through a 60-second outage in the simulation, such a keeper was still renewing the dead lease nine minutes later, one failed call per tick, while no query could log in. A `400` is not always the end of the lease, though: OpenBao 2.7.4 also answers `400 failed to renew entry` when Postgres is down. So the keeper gives up the old user only once the new one is in hand, and renews again if creating one fails too.
+
+Connections are opened as whoever the keeper holds now: Python's `connect(keeper, ...)`, Java's `RotatingDataSource.getConnection()`. Both ask `keeper.live()`, which raises when the lease has run out instead of sending a dead login to Postgres. Sessions still open as the dead user end as at any rotation: OpenBao's revocation SQL terminates them, at the latest when it is back. The Spring app renews from a `@Scheduled` method and revokes in the keeper bean's `destroyMethod`.
 
 ## Run it
 
@@ -119,10 +130,10 @@ make unit regression integration java
 
 | Level | File | Proves |
 |---|---|---|
-| unit | [tests/unit/test_dyndb_leases_unit.py](tests/unit/test_dyndb_leases_unit.py) | against a fake OpenBao with max_ttl rules: renew at 2/3, capped renewal, rotation before expiry, old lease revoked, thread loop survives errors, stop revokes; bootstrap calls in order; the app writes as the current user and revokes on shutdown; no password in reprs or logs |
+| unit | [tests/unit/test_dyndb_leases_unit.py](tests/unit/test_dyndb_leases_unit.py) | against a fake OpenBao with max_ttl rules: renew at 2/3, capped renewal, rotation before expiry, old lease revoked, thread loop survives errors, stop revokes; an outage shorter than the lease keeps the user, a longer one ends with exactly one new user; a revoked lease is replaced; 200 keepers do not retry in the same second; bootstrap calls in order; the app writes as the current user and revokes on shutdown; no password in reprs or logs |
 | regression | [tests/regression/test_dyndb_timeline.py](tests/regression/test_dyndb_timeline.py) | the keeper's decisions over 180 simulated seconds and the role SQL vs [golden](tests/regression/golden) |
-| integration | [tests/integration/test_dyndb_openbao.py](tests/integration/test_dyndb_openbao.py) | real OpenBao and Postgres: root rotated away; user is `v-...` with `VALID UNTIL` and no `DELETE`; an unrenewed user is dropped and refused; renewals capped at max_ttl; revoke kills an open session; keeper rotates with no failed query; the app serves 16 s of writes across rotations and its last user is revoked on shutdown |
-| java | [LeaseKeeperTest.java](java/src/test/java/dev/animesh/secobs/secrets/dyndb/LeaseKeeperTest.java), [DyndbContainersTest.java](java/src/test/java/dev/animesh/secobs/secrets/dyndb/DyndbContainersTest.java) | the same keeper timeline against an in-process fake; Spring Boot against Testcontainers OpenBao + Postgres: writes as ≥2 dynamic users, an unrenewed user stops working |
+| integration | [tests/integration/test_dyndb_openbao.py](tests/integration/test_dyndb_openbao.py) | real OpenBao and Postgres: root rotated away; user is `v-...` with `VALID UNTIL` and no `DELETE`; an unrenewed user is dropped and refused; renewals capped at max_ttl; revoke kills an open session; keeper rotates with no failed query; with OpenBao paused for longer than the TTL the keeper ends up on a new, working user, and the same after an operator revokes the lease; the app serves 16 s of writes across rotations and its last user is revoked on shutdown |
+| java | [LeaseKeeperTest.java](java/src/test/java/dev/animesh/secobs/secrets/dyndb/LeaseKeeperTest.java), [DyndbContainersTest.java](java/src/test/java/dev/animesh/secobs/secrets/dyndb/DyndbContainersTest.java) | the same keeper timeline and outages against an in-process fake; Spring Boot against Testcontainers OpenBao + Postgres: writes as ≥2 dynamic users, writes again as a new user after OpenBao was paused for 8 s, an unrenewed user stops working |
 
 ## Failure modes
 
@@ -131,7 +142,8 @@ make unit regression integration java
 | App keeps using an expired user | without the keeper the user is dropped in seconds | renew at 2/3 TTL, rotate when capped |
 | Renewal "works" but the lease still dies | capped renewal returns less than asked | compare granted with requested; switch users before expiry |
 | Revoked user keeps working on pooled connections | `DROP ROLE` alone leaves sessions | `pg_terminate_backend` in revocation SQL; evict the pool on rotation |
-| OpenBao down at renewal time | keeper logs and retries each tick | TTL long enough to ride out an outage (hours), alerts on renewal failures |
+| OpenBao down at renewal time | keeper logs and retries after 1, 2, 4 ... 30 s with jitter, the user keeps working | TTL long enough to ride out an outage (hours; the renewal at 2/3 leaves a third of the TTL), alerts on renewal failures |
+| Outage longer than the lease, or an operator revoked it | renewing answers `400 lease not found` for ever | tell "unreachable" from "gone"; for a gone lease ask for a new user |
 | Admin password still known to people | it worked until `rotate-root` | rotate root right after setup; break-glass through OpenBao |
 | `CREATE ROLE` storm | per-request credentials | one user per instance |
 | Objects owned by a dynamic user block `DROP ROLE` | the role only gets DML grants | migrations run as a separate owner role; or `REASSIGN OWNED` in revocation |

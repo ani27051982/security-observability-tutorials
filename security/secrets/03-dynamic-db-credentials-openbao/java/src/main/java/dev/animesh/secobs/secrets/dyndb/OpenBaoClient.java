@@ -17,6 +17,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 public class OpenBaoClient {
 
+    /** OpenBao answered and will not extend this lease (HTTP 400), for example "lease not found". */
+    public static class LeaseRefused extends IllegalStateException {
+        LeaseRefused(String message) {
+            super(message);
+        }
+    }
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final String addr;
@@ -30,15 +37,17 @@ public class OpenBaoClient {
     }
 
     public Credentials issue(String role) {
+        long askedAt = clock.getAsLong();       // before the request: never think a lease lives longer than it does
         JsonNode r = call("GET", "/v1/database/creds/" + role, null);
         return new Credentials(r.path("data").path("username").asString(), r.path("data").path("password").asString(),
-                r.path("lease_id").asString(), r.path("lease_duration").asLong(), clock.getAsLong());
+                r.path("lease_id").asString(), r.path("lease_duration").asLong(), askedAt);
     }
 
     public Credentials renew(Credentials c, long increment) {
+        long askedAt = clock.getAsLong();
         JsonNode r = call("PUT", "/v1/sys/leases/renew", Map.of("lease_id", c.leaseId(), "increment", increment));
         return new Credentials(c.username(), c.password(), c.leaseId(), r.path("lease_duration").asLong(),
-                clock.getAsLong());
+                askedAt);
     }
 
     public void revoke(Credentials c) {
@@ -56,6 +65,9 @@ public class OpenBaoClient {
                 : HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
         try {
             HttpResponse<String> resp = http.send(req.build(), HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() == 400 && path.equals("/v1/sys/leases/renew")) {
+                throw new LeaseRefused(resp.body());
+            }
             if (resp.statusCode() >= 300) {
                 throw new IllegalStateException("OpenBao " + method + " " + path + " -> " + resp.statusCode()
                         + " " + resp.body());

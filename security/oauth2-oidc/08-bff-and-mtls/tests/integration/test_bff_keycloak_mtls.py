@@ -6,12 +6,17 @@ The orders service (mTLS, in the test process) checks the BFF's certificate and 
 Keycloak token against the realm's JWKS. The browser only ever holds the BFF's session cookie.
 """
 
+import asyncio
+import time
 from pathlib import Path
 
+import httpx
 import jwt
 import pytest
+from fastapi.testclient import TestClient
 
-from oauth_testkit import browser_login, new_browser, query_of, serve_java
+from oauth_testkit import browser_login, client_secret, new_browser, query_of, serve_java
+from oauth_bff_mtls.bff import BffConfig, create_app
 from oauth_bff_mtls.certs import Ca
 from oauth_bff_mtls.mtls import MtlsOrdersServer, server_context
 from testkit import serve_python
@@ -65,6 +70,32 @@ def test_alice_reads_orders_through_the_bff_and_never_sees_a_token(bff, orders):
         assert r.status_code == 200 and r.json()["caller"] == "spiffe://secobs.test/bff" and r.json()["user"] == "alice"
         assert "eyJ" not in cb.text + r.text + str(cb.headers) + str(r.headers)
     assert orders.seen[-1]["caller"] == "spiffe://secobs.test/bff"
+
+
+def test_parallel_requests_with_an_expired_token_keep_the_session(keycloak):
+    """The realm rotates refresh tokens and allows no reuse: two refreshes with one token would end alice's session."""
+    now = [time.time()]
+    cfg = BffConfig(keycloak.issuer, "orders-bff", client_secret("orders-bff"), REDIRECT, "http://127.0.0.1",
+                    "https://orders.test")
+    upstream = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"orders": []})))
+    app = create_app(cfg, upstream=upstream, clock=lambda: now[0])
+
+    async def twice_five_at_once(sid):  # the second five fail if the first ones tripped Keycloak's reuse detection
+        answers = []
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://127.0.0.1", timeout=30,
+                                     cookies={"__Host-bff": sid}) as tab:
+            for _ in range(2):
+                now[0] += 290  # 10 s left: under the margin
+                answers += await asyncio.gather(*(tab.get("/bff/api/orders") for _ in range(5)))
+        return [r.status_code for r in answers]
+
+    with TestClient(app, base_url="https://127.0.0.1") as tab, new_browser() as browser:
+        to_keycloak = tab.get("/bff/login", follow_redirects=False)
+        back = browser_login(browser, to_keycloak.headers["location"], "alice", stop_prefix=REDIRECT)
+        assert tab.get("/bff/callback", params=query_of(back.headers["location"]), follow_redirects=False).status_code == 302
+        (sid, session), = app.state.sessions.items()
+        assert asyncio.run(twice_five_at_once(sid)) == [200] * 10
+        assert session["refreshes"] == 2
 
 
 def test_the_bff_without_a_session_gets_nothing(bff):

@@ -35,6 +35,7 @@ final class FakeOp implements AutoCloseable {
     final HttpServer server;
     final String issuer;
     final List<Map<String, String>> tokenRequests = new CopyOnWriteArrayList<>();
+    /** The answer to a token request; null breaks the connection instead. */
     volatile Function<Map<String, String>, Map<String, Object>> tokenResponse = form -> Map.of("error", "invalid_grant");
     volatile Map<String, Object> userinfo = Map.of();
 
@@ -47,6 +48,10 @@ final class FakeOp implements AutoCloseable {
             Map<String, String> form = parse(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             tokenRequests.add(form);
             Map<String, Object> body = tokenResponse.apply(form);
+            if (body == null) {
+                ex.close(); // the connection breaks before an answer
+                return;
+            }
             send(ex, body.containsKey("error") ? 400 : 200, body);
         });
         server.createContext(oidc + "/certs", ex -> send(ex, 200, new JWKSet(key.toPublicJWK()).toJSONObject()));

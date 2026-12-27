@@ -22,4 +22,5 @@ app:
     issuer: http://127.0.0.1:8080/realms/oauth2-oidc
     client-id: orders-bff
     client-secret: dev-only-not-a-secret-orders-bff
+    timeout: 10s # for a refresh; a login uses Spring's defaults
   orders-url: https://127.0.0.1:8448

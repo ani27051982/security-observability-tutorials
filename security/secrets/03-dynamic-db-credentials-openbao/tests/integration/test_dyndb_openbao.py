@@ -15,11 +15,12 @@ import time
 import hvac
 import psycopg
 import pytest
+import requests
 from testkit import http, need, serve_python, sh
 
 import secrets_testlib as lib
 from secrets_dyndb import bootstrap
-from secrets_dyndb.leases import LeaseKeeper, LeaseManager
+from secrets_dyndb.leases import LeaseKeeper, LeaseManager, LeaseRefused, NoLiveCredentials
 
 
 def psql(pg, sql: str) -> str:
@@ -119,6 +120,46 @@ def test_keeper_rotates_before_expiry(stack):
     assert not role_exists(stack, first)  # the old user was revoked at rotation
     keeper.stop(revoke=True)
     assert not role_exists(stack, keeper.current.username)
+
+
+def test_keeper_gets_a_new_user_after_an_outage_longer_than_the_lease(stack):
+    client = hvac.Client(url=stack["bao"]["url"], token=stack["bao"]["token"], timeout=1)
+    keeper = LeaseKeeper(LeaseManager(client), increment=4, max_backoff=2)
+    first, open_conn = keeper.current, connect(stack, keeper.current)
+
+    def tick():
+        try:
+            return keeper.tick()
+        except requests.exceptions.RequestException:
+            return "unreachable"
+
+    sh(["docker", "pause", stack["bao"]["name"]])
+    try:
+        assert wait_until(lambda: tick() == "unreachable")
+        assert keeper.current == first  # unreachable does not mean gone: keep the user, keep trying
+        assert wait_until(lambda: tick() == "unreachable" and time.monotonic() > first.expires_at() + 1)
+        with pytest.raises(NoLiveCredentials):
+            keeper.live()
+    finally:
+        sh(["docker", "unpause", stack["bao"]["name"]])
+    assert wait_until(lambda: tick() == "reissued", timeout=10)
+    with connect(stack, keeper.live()) as conn:
+        assert conn.execute("SELECT current_user").fetchone()[0] == keeper.current.username != first.username
+    assert wait_until(lambda: not role_exists(stack, first.username))
+    with pytest.raises(psycopg.OperationalError):
+        open_conn.execute("SELECT 1")  # the dead user's open session was terminated, as at a normal rotation
+    keeper.stop(revoke=True)
+
+
+def test_keeper_replaces_a_lease_that_an_operator_revoked(stack):
+    keeper = LeaseKeeper(LeaseManager(stack["client"]), increment=4)
+    first = keeper.current
+    stack["client"].sys.revoke_lease(lease_id=first.lease_id)
+    with pytest.raises(LeaseRefused, match="lease not found"):
+        keeper.manager.renew(first, 4)
+    assert wait_until(lambda: keeper.tick() == "reissued", timeout=5)
+    connect(stack, keeper.live()).close()
+    keeper.stop(revoke=True)
 
 
 def test_app_serves_through_rotations_and_revokes_on_shutdown(stack, lesson):

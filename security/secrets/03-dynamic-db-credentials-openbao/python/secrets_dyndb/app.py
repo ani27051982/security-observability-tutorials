@@ -19,7 +19,7 @@ from .leases import LeaseKeeper, LeaseManager
 def connect(keeper: LeaseKeeper, host: str, port: int, dbname: str):
     import psycopg
 
-    return psycopg.connect(keeper.current.dsn(host, port, dbname), connect_timeout=5)
+    return psycopg.connect(keeper.live().dsn(host, port, dbname), connect_timeout=5)
 
 
 def create_app(keeper_factory=None, connector=connect) -> FastAPI:

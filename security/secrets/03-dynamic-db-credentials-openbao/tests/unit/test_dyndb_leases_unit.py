@@ -11,13 +11,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from hvac.exceptions import InternalServerError, InvalidRequest
 
 sys.path.insert(0, str(Path(__file__).parent))
 from dyndb_fakebao import Clock, FakeBao  # noqa: E402
 
 from secrets_dyndb import app as app_mod  # noqa: E402
 from secrets_dyndb import bootstrap  # noqa: E402
-from secrets_dyndb.leases import Credentials, LeaseKeeper, LeaseManager  # noqa: E402
+from secrets_dyndb.leases import Credentials, LeaseKeeper, LeaseManager, NoLiveCredentials  # noqa: E402
 
 
 @pytest.fixture()
@@ -70,6 +71,105 @@ def test_rotation_happens_before_the_old_user_expires(bao, clock):
         clock.now += 1
         keeper.tick()
     assert clock.now < old.expires_at()  # switched with 20% of the last TTL to spare
+
+
+def run(keeper, clock, seconds, bao=None, up_at=None):
+    """One tick per simulated second; returns the actions, with failed ticks as "failed"."""
+    actions = []
+    for _ in range(seconds):
+        clock.now += 1
+        if up_at is not None and clock.now >= up_at:
+            bao.down = False
+        try:
+            actions.append(keeper.tick())
+        except Exception:
+            actions.append("failed")
+    return actions
+
+
+def calls(bao, kind):
+    return [args for name, args in bao.calls if name == kind]
+
+
+def test_outage_longer_than_the_lease_ends_with_a_new_user(bao, clock):
+    rotated = []
+    keeper = LeaseKeeper(LeaseManager(bao, clock=clock), increment=30, on_rotate=rotated.append)
+    start, first = clock.now, keeper.current
+    bao.down = True
+    actions = run(keeper, clock, 60)
+    assert set(actions) == {"wait", "failed"} and keeper.current == first
+    assert calls(bao, "renew") and max(calls(bao, "renew")) < start + 30  # renewing stops when the lease is dead
+    assert start + 30 in calls(bao, "issue")  # from that second on it asks for a new user
+    with pytest.raises(NoLiveCredentials, match="v-token-orders-app-1"):
+        keeper.live()  # nobody logs in with the dead user
+    bao.down = False
+    actions = [a for a in run(keeper, clock, 60) if a != "wait"]
+    assert actions[0] == "reissued" and "failed" not in actions
+    assert keeper.live().username == "v-token-orders-app-2" and rotated[0].username == "v-token-orders-app-2"
+    assert keeper.rotations == 1 and len(bao.leases) == 2  # one new user, not one per retry
+
+
+def test_outage_shorter_than_the_lease_keeps_the_user(bao, clock):
+    keeper = LeaseKeeper(LeaseManager(bao, clock=clock), increment=30)
+    bao.down = True
+    actions = run(keeper, clock, 40, bao, up_at=clock.now + 25)  # renewal due at 20 s, lease good until 30 s
+    assert "failed" in actions and "renewed" in actions and "reissued" not in actions
+    assert keeper.live().username == "v-token-orders-app-1" and len(bao.leases) == 1
+
+
+def test_lease_revoked_by_somebody_else_is_replaced_at_the_next_renewal(bao, clock):
+    keeper = LeaseKeeper(LeaseManager(bao, clock=clock), increment=30)
+    bao.sys.revoke_lease(lease_id=keeper.current.lease_id)
+    assert [a for a in run(keeper, clock, 21) if a != "wait"] == ["reissued"]
+    assert keeper.live().username == "v-token-orders-app-2" and keeper.renewals == 0
+
+
+def test_refused_renewal_keeps_the_live_user_until_a_new_one_is_in_hand(bao, clock):
+    """With Postgres down OpenBao answers a renewal with 400 too, and cannot create a user either."""
+    keeper = LeaseKeeper(LeaseManager(bao, clock=clock), increment=30)
+    generate, renew = bao.secrets.database.generate_credentials, bao.sys.renew_lease
+
+    def refuse(**kw):
+        raise InvalidRequest("failed to renew entry: failed to connect to orders-db")
+
+    def fail(**kw):
+        raise InternalServerError("unable to start transaction")
+
+    bao.sys.renew_lease, bao.secrets.database.generate_credentials = refuse, fail
+    assert "failed" in run(keeper, clock, 24)
+    assert keeper.live().username == "v-token-orders-app-1"
+    bao.sys.renew_lease, bao.secrets.database.generate_credentials = renew, generate
+    assert [a for a in run(keeper, clock, 6) if a != "wait"] == ["renewed"]  # Postgres is back in time: same user
+
+
+def test_a_failed_revoke_does_not_undo_the_switch(bao, clock, caplog):
+    keeper = LeaseKeeper(LeaseManager(bao, clock=clock), increment=30)
+
+    def fail(**kw):
+        raise ConnectionError("openbao unreachable")
+
+    bao.sys.revoke_lease = fail
+    actions = [a for a in run(keeper, clock, 100) if a != "wait"]
+    assert actions[-1] == "rotated" and keeper.live().username == "v-token-orders-app-2"
+    assert "could not revoke v-token-orders-app-1" in caplog.text
+
+
+def test_retries_slow_down_and_many_apps_do_not_retry_together(bao, clock):
+    keepers = [LeaseKeeper(LeaseManager(bao, clock=clock), increment=30) for _ in range(200)]
+    bao.down = True
+    bao.calls.clear()
+    per_keeper = [0] * len(keepers)
+    for _ in range(300):
+        clock.now += 1
+        for i, keeper in enumerate(keepers):
+            try:
+                keeper.tick()
+            except ConnectionError:
+                per_keeper[i] += 1
+    # 280 s of outage after the first failure: 1 try per second would be 280, a fixed 30 s would be about 10
+    assert 12 <= min(per_keeper) and max(per_keeper) <= 28
+    seconds = [t for _, t in bao.calls if t > clock.now - 30]  # each keeper retries at least once in here
+    assert max(seconds.count(t) for t in set(seconds)) < 60  # not all 200 in the same second
 
 
 def test_keeper_thread_runs_and_stop_revokes(bao, clock):
@@ -167,7 +267,11 @@ def test_default_keeper_and_connect_read_the_environment(monkeypatch, bao):
         keeper = client.app.state.keeper
         assert keeper.increment == 45
         app_mod.connect(keeper, "db", 5432, "orders")
-    assert seen["dsn"].startswith("host=db port=5432 dbname=orders user=v-token-orders-app-1 password=")
+        assert seen.pop("dsn").startswith("host=db port=5432 dbname=orders user=v-token-orders-app-1 password=")
+        keeper.manager.clock = lambda: keeper.current.expires_at()
+        with pytest.raises(NoLiveCredentials):
+            app_mod.connect(keeper, "db", 5432, "orders")
+    assert not seen  # the dead user never reached Postgres
 
 
 def test_credentials_are_immutable():

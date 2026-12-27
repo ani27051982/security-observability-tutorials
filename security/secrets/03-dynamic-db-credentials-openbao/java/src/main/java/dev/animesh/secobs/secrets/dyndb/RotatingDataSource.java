@@ -26,7 +26,7 @@ public class RotatingDataSource extends AbstractDataSource {
 
     @Override
     public Connection getConnection() throws SQLException {
-        Credentials c = keeper.current();
+        Credentials c = keeper.live();
         return DriverManager.getConnection(jdbcUrl, c.username(), c.password());
     }
 

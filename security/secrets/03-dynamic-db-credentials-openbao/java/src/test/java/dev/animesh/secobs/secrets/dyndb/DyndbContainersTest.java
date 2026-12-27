@@ -1,6 +1,6 @@
 /*
  * The Spring Boot app against a real OpenBao and Postgres (Testcontainers): it writes as a dynamic user,
- * keeps working across rotations, and an unrenewed user stops working.
+ * keeps working across rotations and after an outage longer than its lease, and an unrenewed user stops working.
  * Author: Animesh Kumar Dubey
  */
 package dev.animesh.secobs.secrets.dyndb;
@@ -89,6 +89,31 @@ class DyndbContainersTest {
         assertThat(users).hasSizeGreaterThanOrEqualTo(2).allMatch(u -> u.startsWith("v-"));
         String info = mvc.perform(get("/db-user")).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(info).get("rotations").asInt()).isPositive();
+    }
+
+    @Test
+    void appGetsANewUserAfterAnOutageLongerThanItsLease() throws Exception {
+        JsonMapper json = JsonMapper.builder().build();
+        String before = json.readTree(mvc.perform(get("/db-user")).andReturn().getResponse().getContentAsString())
+                .get("username").asString();
+        var docker = BAO.getDockerClient();
+        docker.pauseContainerCmd(BAO.getContainerId()).exec();
+        try {
+            Thread.sleep(8_000);                // twice the TTL
+        } finally {
+            docker.unpauseContainerCmd(BAO.getContainerId()).exec();
+        }
+        String user = null;
+        long end = System.currentTimeMillis() + 30_000;
+        while (user == null && System.currentTimeMillis() < end) {
+            try {
+                user = json.readTree(mvc.perform(post("/orders").param("item", "book")).andReturn().getResponse()
+                        .getContentAsString()).get("created_by").asString();
+            } catch (jakarta.servlet.ServletException e) {
+                Thread.sleep(200);              // no live user yet
+            }
+        }
+        assertThat(user).startsWith("v-").isNotEqualTo(before);
     }
 
     @Test

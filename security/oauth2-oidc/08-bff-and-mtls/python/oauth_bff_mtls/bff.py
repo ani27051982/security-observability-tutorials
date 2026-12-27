@@ -12,8 +12,10 @@ Browser-Based Applications", section 6.1) moves the OAuth client to a server:
                          session; the browser gets ``__Host-bff``: Secure, HttpOnly, SameSite=Strict,
                          Path=/, no Domain (the __Host- prefix makes the browser enforce the last two)
     GET  /bff/me         who is signed in (never a token)
-    GET  /bff/api/orders the BFF adds the access token (refreshing it 30 s before expiry, keeping the
-                         rotated refresh token) and calls the orders service over mutual TLS
+    GET  /bff/api/orders the BFF adds the access token (refreshing it 30 s before expiry, once per session
+                         however many requests need it, keeping the rotated refresh token) and calls the
+                         orders service over mutual TLS. A refused refresh (invalid_grant) ends the session
+                         with 401; an identity provider that is down is a 503 and the session stays
     POST /bff/logout     state-changing, so it needs ``X-CSRF: 1`` (a custom header a cross-site form
                          cannot send, and that a cross-site fetch cannot add without a CORS preflight)
                          and a matching Origin
@@ -21,6 +23,7 @@ Browser-Based Applications", section 6.1) moves the OAuth client to a server:
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -41,6 +44,10 @@ from .mtls import client_context
 SESSION_COOKIE = "__Host-bff"
 TX_COOKIE = "bff_tx"
 REFRESH_MARGIN_S = 30
+
+
+class IdpUnavailable(Exception):
+    """No usable answer from the identity provider. That says nothing about the user's session."""
 
 
 @dataclass
@@ -75,17 +82,54 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
     app.state.sessions = sessions
     upstream = upstream or httpx.AsyncClient(timeout=10)
 
-    def http() -> httpx.AsyncClient:
-        return httpx.AsyncClient(transport=idp, timeout=10)
+    async def idp_request(method: str, path: str, **kw) -> httpx.Response:
+        try:
+            async with httpx.AsyncClient(transport=idp, timeout=10) as c:
+                r = await c.request(method, cfg.oidc + path, **kw)
+        except httpx.HTTPError as e:
+            raise IdpUnavailable(type(e).__name__) from e
+        if r.status_code not in (200, 400):  # 5xx, 429, or a 401 because our own client secret is wrong
+            raise IdpUnavailable(f"HTTP {r.status_code}")
+        return r
 
     async def token_request(form: dict) -> httpx.Response:
-        async with http() as c:
-            return await c.post(cfg.oidc + "/token", data=form, auth=(cfg.client_id, cfg.client_secret))
+        return await idp_request("POST", "/token", data=form, auth=(cfg.client_id, cfg.client_secret))
+
+    @app.exception_handler(IdpUnavailable)
+    def idp_unavailable(_request: Request, e: IdpUnavailable) -> JSONResponse:
+        return JSONResponse({"error": "identity provider unavailable, try again", "detail": str(e)}, 503,
+                            {"Retry-After": "5"})
 
     def store_tokens(s: dict, tokens: dict) -> None:
         s["access_token"] = tokens["access_token"]
         s["refresh_token"] = tokens.get("refresh_token", s.get("refresh_token"))
         s["expires_at"] = clock() + int(tokens.get("expires_in", 60))
+
+    def expiring(s: dict) -> bool:
+        return clock() > s["expires_at"] - REFRESH_MARGIN_S
+
+    async def refresh(sid: str, s: dict) -> bool:
+        """One refresh at a time per session; False when the session is over."""
+        outages = s["outages"]
+        async with s["lock"]:  # two refreshes with one rotated token are reuse, and the IdP revokes the whole session
+            if sid not in sessions:  # the request before us in the queue was refused, or the user logged out
+                return False
+            if expiring(s):  # not refreshed while we waited for the lock
+                if s["outages"] != outages:  # it failed while we waited: do not wait for the same timeout again
+                    raise IdpUnavailable("the refresh this request waited for failed")
+                try:
+                    r = await token_request({"grant_type": "refresh_token", "refresh_token": s["refresh_token"]})
+                    if r.status_code == 400 and "invalid_grant" not in r.text:
+                        raise IdpUnavailable("HTTP 400")
+                except IdpUnavailable:
+                    s["outages"] += 1
+                    raise
+                if r.status_code == 400:  # invalid_grant: expired, revoked or used before
+                    sessions.pop(sid, None)
+                    return False
+                store_tokens(s, r.json())
+                s["refreshes"] = s.get("refreshes", 0) + 1
+            return True
 
     def session_of(request: Request) -> dict | None:
         return sessions.get(request.cookies.get(SESSION_COOKIE, ""))
@@ -117,8 +161,7 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
         if r.status_code != 200:
             return JSONResponse({"error": "token request failed"}, 400)
         tokens = r.json()
-        async with http() as c:
-            keys = jwt.PyJWKSet.from_dict((await c.get(cfg.oidc + "/certs")).json())
+        keys = jwt.PyJWKSet.from_dict((await idp_request("GET", "/certs")).json())
         try:
             kid = jwt.get_unverified_header(tokens["id_token"]).get("kid")
             key = next(k for k in keys.keys if k.key_id == kid)
@@ -129,7 +172,8 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
         if not hmac.compare_digest(claims.get("nonce", ""), tx["nonce"]):
             return JSONResponse({"error": "ID token rejected: nonce"}, 401)
         sid = secrets.token_urlsafe(32)
-        sessions[sid] = {"sub": claims["sub"], "username": claims.get("preferred_username"), "id_token": tokens["id_token"]}
+        sessions[sid] = {"sub": claims["sub"], "username": claims.get("preferred_username"),
+                         "id_token": tokens["id_token"], "lock": asyncio.Lock(), "outages": 0}
         store_tokens(sessions[sid], tokens)
         resp = RedirectResponse("/", 302)
         resp.set_cookie(SESSION_COOKIE, sid, path="/", secure=True, httponly=True, samesite="strict")
@@ -148,13 +192,8 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
         s = session_of(request)
         if s is None:
             return JSONResponse({"error": "not signed in"}, 401)
-        if clock() > s["expires_at"] - REFRESH_MARGIN_S:
-            r = await token_request({"grant_type": "refresh_token", "refresh_token": s["refresh_token"]})
-            if r.status_code != 200:
-                sessions.pop(request.cookies[SESSION_COOKIE], None)
-                return JSONResponse({"error": "session expired, sign in again"}, 401)
-            store_tokens(s, r.json())
-            s["refreshes"] = s.get("refreshes", 0) + 1
+        if expiring(s) and not await refresh(request.cookies[SESSION_COOKIE], s):
+            return JSONResponse({"error": "session expired, sign in again"}, 401)
         try:
             r = await upstream.get(cfg.orders_url + "/orders", headers={"Authorization": f"Bearer {s['access_token']}"})
         except httpx.HTTPError as e:

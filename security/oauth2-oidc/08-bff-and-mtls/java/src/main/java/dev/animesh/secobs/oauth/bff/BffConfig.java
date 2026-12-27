@@ -4,7 +4,11 @@
 package dev.animesh.secobs.oauth.bff;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,9 +17,13 @@ import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.client.ClientAuthorizationException;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
+import org.springframework.security.oauth2.client.endpoint.RestClientRefreshTokenTokenResponseClient;
+import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -28,6 +36,7 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepo
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.client.RestClient;
 
@@ -68,11 +77,63 @@ public class BffConfig {
 
     @Bean
     OAuth2AuthorizedClientManager clientManager(ClientRegistrationRepository registrations,
-                                                OAuth2AuthorizedClientRepository authorizedClients) {
+                                                OAuth2AuthorizedClientRepository authorizedClients,
+                                                @Value("${app.oidc.timeout}") Duration timeout) {
         DefaultOAuth2AuthorizedClientManager m = new DefaultOAuth2AuthorizedClientManager(registrations, authorizedClients);
-        // refresh the access token (30 s before it expires, the default skew) with the stored refresh token
-        m.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder().authorizationCode().refreshToken().build());
-        return m;
+        // refresh the access token 30 s before it expires (Spring's default is 60 s) with the stored refresh token
+        m.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder().authorizationCode()
+                .refreshToken(r -> r.clockSkew(Duration.ofSeconds(30)).accessTokenResponseClient(refreshClient(timeout))).build());
+        return oneAtATimePerUser(m);
+    }
+
+    /** Spring's refresh request with a timeout. Its own has none, and one that hangs would keep the user's lock for ever. */
+    private static RestClientRefreshTokenTokenResponseClient refreshClient(Duration timeout) {
+        JdkClientHttpRequestFactory http = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(timeout).build());
+        http.setReadTimeout(timeout);
+        RestClientRefreshTokenTokenResponseClient client = new RestClientRefreshTokenTokenResponseClient();
+        client.setRestClient(RestClient.builder().requestFactory(http)
+                .messageConverters(List.of(new FormHttpMessageConverter(), new OAuth2AccessTokenResponseHttpMessageConverter()))
+                .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build());
+        return client;
+    }
+
+    /** The queue of one user's requests; it exists only while there are any. */
+    private static final class Turn {
+        final ReentrantLock lock = new ReentrantLock();
+        int requests;                               // changed only inside ConcurrentHashMap.compute
+        volatile ClientAuthorizationException failure;
+    }
+
+    /**
+     * Spring's manager reads the stored tokens, refreshes and saves without a lock: two requests with an expired token
+     * send the same refresh token twice, which the IdP takes for theft. Under the lock the second one reads the new
+     * tokens. Spring stores them per user name, so that is what is locked. When a refresh fails, the requests that
+     * waited for it fail with it instead of waiting for the same timeout one after another; the next one tries again.
+     */
+    static OAuth2AuthorizedClientManager oneAtATimePerUser(OAuth2AuthorizedClientManager manager) {
+        ConcurrentHashMap<String, Turn> turns = new ConcurrentHashMap<>();
+        return request -> {
+            String user = request.getPrincipal().getName();
+            Turn turn = turns.compute(user, (name, t) -> {
+                t = t == null ? new Turn() : t;
+                t.requests++;
+                return t;
+            });
+            ClientAuthorizationException before = turn.failure;
+            turn.lock.lock();
+            try {
+                if (turn.failure != before) {
+                    throw turn.failure;
+                }
+                return manager.authorize(request);
+            } catch (ClientAuthorizationException e) {
+                turn.failure = e;
+                throw e;
+            } finally {
+                turn.lock.unlock();
+                turns.computeIfPresent(user, (name, t) -> --t.requests == 0 ? null : t);
+            }
+        };
     }
 
     /** JDK HttpClient with the "bff" SSL bundle (client certificate and CA) when one is configured. */

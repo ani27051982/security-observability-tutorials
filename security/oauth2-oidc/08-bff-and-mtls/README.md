@@ -54,7 +54,8 @@ The BFF keeps all tokens on the server. The unit test collects every response th
 * Confidential OAuth client (`orders-bff`) with PKCE; state and nonce; ID token signature, issuer, audience, nonce.
 * Login transaction cookie `bff_tx`: `Secure; HttpOnly; SameSite=Lax; Path=/bff/callback` (it must survive the cross-site redirect back from the IdP).
 * Session cookie `__Host-bff`: `Secure; HttpOnly; SameSite=Strict; Path=/`, no `Domain` (the `__Host-` prefix makes browsers enforce the last two).
-* `/bff/api/orders` refreshes the access token when less than 30 s is left, keeps the rotated refresh token, and ends the session if refresh fails.
+* `/bff/api/orders` refreshes the access token when less than 30 s is left, keeps the rotated refresh token, and ends the session with 401 if the IdP refuses it (`invalid_grant`). Requests that arrive together share one refresh.
+* An IdP that gives no usable answer (refused connection, timeout, 5xx, 429, `invalid_client`) is a 503 with `Retry-After`; the session stays. Requests that waited for that refresh get the 503 at once.
 * `POST /bff/logout` requires `X-CSRF: 1` and `Origin` equal to the app's origin.
 
 **Functional (mTLS)**
@@ -62,7 +63,7 @@ The BFF keeps all tokens on the server. The unit test collects every response th
 * The orders service requires a client certificate from our CA (TLS 1.2+), authorizes by SPIFFE URI SAN (`spiffe://secobs.test/bff`), verifies the bearer token, and enforces `cnf.x5t#S256` when present (and requires it with `require_bound=True`).
 * Certificates are made at test time: Python with `cryptography` (EC P-256, one day, SKI/AKI), Java with `keytool` (PKCS12, random store password per run).
 
-**Non-functional**: Python 100% line coverage, Java 93%.
+**Non-functional**: Python 100% line coverage, Java 95%.
 
 ## How it works
 
@@ -71,7 +72,7 @@ The BFF keeps all tokens on the server. The unit test collects every response th
 ```python
 resp.set_cookie(TX_COOKIE, state, max_age=600, path="/bff/callback", secure=True, httponly=True, samesite="lax")
 ...
-sessions[sid] = {"sub": ..., "id_token": ..., "access_token": ..., "refresh_token": ..., "expires_at": ...}
+sessions[sid] = {"sub": ..., "id_token": ..., "access_token": ..., "refresh_token": ..., "expires_at": ..., "lock": ...}
 resp.set_cookie("__Host-bff", sid, path="/", secure=True, httponly=True, samesite="strict")
 ```
 
@@ -83,6 +84,27 @@ Why two cookies: a `Strict` cookie is not sent on the cross-site navigation from
 if request.headers.get("x-csrf") != "1" or request.headers.get("origin") != cfg.app_origin:
     return JSONResponse({"error": "missing CSRF header or foreign Origin"}, 403)
 ```
+
+**One refresh at a time per session.** A page that loads three lists sends three requests together, and after a pause all three find the access token expired. If each one refreshed, all would send the same refresh token. It works once: the realm rotates it, takes the second use for theft (lesson [06](../06-refresh-rotation-and-token-exchange/)) and ends the session, so the user is signed out by their own page. The BFF therefore refreshes under a lock kept in the session, and looks again once it holds it:
+
+```python
+async with s["lock"]:
+    if sid not in sessions:  return False      # the refresh before us was refused, or the user logged out
+    if expiring(s):          ...               # still due: refresh; otherwise use the tokens the first request got
+```
+
+**A refresh that fails is not always the end of the session.** Only `invalid_grant` says that: the refresh token is expired, revoked or used before. The user has to sign in again, so the answer is 401 and the session is gone. When the IdP is down or its load balancer answers 502, the refresh token is still good, and signing everybody out would turn a short outage into a login storm. That is a 503, and the next request tries again. The lock needs care here: without it, five waiting requests would each start their own attempt, one 10 s timeout after another, and the last would answer after 50 s. So a request that finds, once it holds the lock, that the refresh it waited for failed gives the same answer immediately:
+
+```python
+outages = s["outages"]                         # before the lock
+async with s["lock"]:
+    ...
+    if s["outages"] != outages:  raise IdpUnavailable(...)      # it failed while we waited
+```
+
+In Java, Spring turns both cases into a `ClientAuthorizationException`; `BffController` looks at its error code, and the refresh request has a timeout of its own (`app.oidc.timeout`), because Spring's default has none. One case stays: if the IdP rotated the token and only its answer was lost, the next refresh counts as reuse and the user signs in again.
+
+Without the lock, five parallel requests against Keycloak answer 200 once and 401 four times. Spring's `DefaultOAuth2AuthorizedClientManager` has the same gap (it loads, refreshes and saves without a lock), so `BffConfig.oneAtATimePerUser` wraps it. The Java lock is per user name because Spring's in-memory store keeps one set of tokens per user, not per session; it exists only while that user has requests waiting. Both locks live in one process: with several instances, keep the lock where the sessions are (for Redis, a key set with `NX` and an expiry) or send a session to one instance.
 
 **mTLS server** (`mtls.py`): the standard library server, because it can read the peer certificate per connection (ASGI servers do not pass it to the app):
 
@@ -124,10 +146,10 @@ make run                          # http://127.0.0.1:8408/bff/login
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_bff_mtls_unit.py` | unit | cookie flags; no token in any browser response; refresh 30 s before expiry with rotation kept; failed refresh ends the session; CSRF header and Origin; bad ID tokens; mTLS: no cert, foreign CA and expired cert fail the handshake, another service is 403, the client refuses an unknown server, `cnf` binding enforced; BFF to orders over real mTLS |
+| `tests/unit/test_bff_mtls_unit.py` | unit | cookie flags; no token in any browser response; refresh 30 s before expiry with rotation kept; parallel requests share one refresh, also when it is refused, and sessions do not wait for each other; refused refresh ends the session; an IdP that is down is a 503 that keeps the session, once for all waiting requests; CSRF header and Origin; bad ID tokens; mTLS: no cert, foreign CA and expired cert fail the handshake, another service is 403, the client refuses an unknown server, `cnf` binding enforced; BFF to orders over real mTLS |
 | `tests/regression/test_bff_mtls_regression.py` | regression | cookie names and attributes; the mTLS outcome table |
-| `tests/integration/test_bff_keycloak_mtls.py` | integration | alice signs in to the Python BFF through Keycloak, reads orders over mTLS (the service verifies her Keycloak token by JWKS), sees no token; the Spring BFF does the same with PEM files from the Python CA |
-| `java/.../BffTest.java` | unit (Java) | `BFFSESSION` is Secure, HttpOnly, Lax on Tomcat; login with PKCE; `/api/orders` over mTLS with a keytool PKI carries alice's token; no token in responses; logout needs the CSRF token; upstream errors are 502 |
+| `tests/integration/test_bff_keycloak_mtls.py` | integration | alice signs in to the Python BFF through Keycloak, reads orders over mTLS (the service verifies her Keycloak token by JWKS), sees no token; five parallel requests with an expired token keep her session although the realm allows no reuse; the Spring BFF does the same with PEM files from the Python CA |
+| `java/.../BffTest.java` | unit (Java) | `BFFSESSION` is Secure, HttpOnly, Lax on Tomcat; login with PKCE; `/api/orders` over mTLS with a keytool PKI carries alice's token; no token in responses; parallel requests with an expired token share one refresh; a refused refresh is a 401 that ends the session, an unavailable or silent IdP a 503 that does not; users do not wait for each other; the 30 s margin; logout needs the CSRF token; upstream errors are 502 |
 
 ## Failure modes
 
@@ -135,7 +157,8 @@ make run                          # http://127.0.0.1:8408/bff/login
 |---|---|---|
 | Session cookie `Strict` with Spring's session-stored authorization request | `authorization_request_not_found` after every login | `Lax` plus CSRF tokens, or a separate path-scoped transaction cookie (the Python BFF) |
 | BFF serves the API on another site | `SameSite` and `__Host-` no longer apply as planned | serve SPA and BFF from the same site |
-| Concurrent refreshes from two tabs | refresh token reuse: Keycloak revokes the session (lesson 06) | one refresh at a time per session (lock in the session store) |
+| Concurrent refreshes from two tabs | refresh token reuse: Keycloak revokes the session (lesson 06) | one refresh at a time per session (the lock above; in the shared store when there are several instances) |
+| Every failed refresh ends the session | an IdP restart signs all users out, and all sign in again at once | end it only on `invalid_grant`; 503 with `Retry-After` for everything else |
 | Session store in one process | logged out on every deploy or scale-out | shared store (Redis) with the tokens encrypted at rest |
 | Certificates that never expire | a stolen key works forever | short-lived certificates (a day here) with automatic rotation |
 | Authorizing by CN | any certificate from the CA with a matching CN passes | URI SAN (SPIFFE) allowlist |

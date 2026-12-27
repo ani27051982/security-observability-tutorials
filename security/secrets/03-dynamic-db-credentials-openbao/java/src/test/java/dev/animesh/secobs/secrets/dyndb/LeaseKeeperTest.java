@@ -28,6 +28,9 @@ class LeaseKeeperTest {
     static final JsonMapper JSON = JsonMapper.builder().build();
     final AtomicLong clock = new AtomicLong(1_000_000);
     final Map<String, Long> created = new HashMap<>();
+    final Map<String, Long> expires = new HashMap<>();
+    final List<String> calls = new ArrayList<>();
+    volatile int broken;                // an HTTP status the fake answers instead of working; 0: it works
     final List<String> revoked = new ArrayList<>();
     final List<String> writes = new ArrayList<>();
     HttpServer server;
@@ -41,15 +44,27 @@ class LeaseKeeperTest {
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             String reply;
             int status = 200;
-            if (path.startsWith("/v1/database/creds/")) {
+            calls.add(path);
+            if (broken != 0) {
+                status = broken;
+                reply = "{\"errors\":[\"broken on purpose\"]}";
+            } else if (path.startsWith("/v1/database/creds/")) {
                 String lease = "database/creds/orders-app/" + (created.size() + 1);
                 created.put(lease, clock.get());
+                expires.put(lease, clock.get() + 30_000);
                 reply = "{\"lease_id\":\"" + lease + "\",\"lease_duration\":30,\"data\":{\"username\":\"v-orders-"
                         + created.size() + "\",\"password\":\"" + UUID.randomUUID() + "\"}}";
             } else if (path.equals("/v1/sys/leases/renew")) {
                 var req = JSON.readTree(body);
-                long remaining = (created.get(req.get("lease_id").asString()) + 90_000 - clock.get()) / 1000;
-                reply = "{\"lease_duration\":" + Math.min(req.get("increment").asLong(), remaining) + "}";
+                String lease = req.get("lease_id").asString();
+                if (revoked.contains(lease) || clock.get() >= expires.get(lease)) {
+                    status = 400;               // word for word what OpenBao 2.7.4 answers
+                    reply = "{\"errors\":[\"lease not found\"]}";
+                } else {
+                    long ttl = Math.min(req.get("increment").asLong(), (created.get(lease) + 90_000 - clock.get()) / 1000);
+                    expires.put(lease, clock.get() + ttl * 1000);
+                    reply = "{\"lease_duration\":" + ttl + "}";
+                }
             } else if (path.equals("/v1/sys/leases/revoke")) {
                 revoked.add(JSON.readTree(body).get("lease_id").asString());
                 reply = "";
@@ -95,6 +110,82 @@ class LeaseKeeperTest {
         assertThat(keeper.rotations()).isEqualTo(1);
         keeper.revoke();
         assertThat(revoked).containsExactly("database/creds/orders-app/1", "database/creds/orders-app/2");
+    }
+
+    /** One tick per simulated second; failed ticks are listed as "failed". */
+    private List<String> run(LeaseKeeper keeper, int seconds) {
+        List<String> actions = new ArrayList<>();
+        for (int i = 0; i < seconds; i++) {
+            clock.addAndGet(1000);
+            try {
+                actions.add(keeper.tick());
+            } catch (IllegalStateException e) {
+                actions.add("failed");
+            }
+        }
+        return actions;
+    }
+
+    private long asked(String path) {
+        return calls.stream().filter(path::equals).count();
+    }
+
+    @Test
+    void outageLongerThanTheLeaseEndsWithANewUser() throws Exception {
+        LeaseKeeper keeper = new LeaseKeeper(bao, "orders-app", 30, clock::get);
+        broken = 503;
+        assertThat(run(keeper, 29)).containsOnly("wait", "failed");
+        assertThat(keeper.live().username()).isEqualTo("v-orders-1");       // unreachable, but the lease still lives
+        long renewals = asked("/v1/sys/leases/renew");
+        assertThat(renewals).isPositive();
+        run(keeper, 300);
+        assertThat(asked("/v1/sys/leases/renew")).isEqualTo(renewals);      // a dead lease is not renewed any more
+        assertThat(asked("/v1/database/creds/orders-app") - 1).isBetween(10L, 25L);     // 300 s, not 300 tries
+        RotatingDataSource ds = new RotatingDataSource(keeper, "jdbc:postgresql://127.0.0.1:1/orders");
+        assertThatThrownBy(ds::getConnection).hasMessageContaining("lease of v-orders-1 ran out");
+        broken = 0;
+        List<String> actions = run(keeper, 60);
+        actions.removeIf("wait"::equals);
+        assertThat(actions).startsWith("reissued").doesNotContain("failed");
+        assertThat(keeper.live().username()).isEqualTo("v-orders-2");
+        assertThat(created).hasSize(2);                                     // one new user, not one per retry
+    }
+
+    @Test
+    void outageShorterThanTheLeaseKeepsTheUser() throws Exception {
+        LeaseKeeper keeper = new LeaseKeeper(bao, "orders-app", 30, clock::get);
+        broken = 503;
+        assertThat(run(keeper, 24)).contains("failed");
+        broken = 0;
+        assertThat(run(keeper, 6)).contains("renewed").doesNotContain("reissued");
+        assertThat(keeper.live().username()).isEqualTo("v-orders-1");
+    }
+
+    @Test
+    void revokedLeaseIsReplacedAndAFailedRevokeDoesNotUndoTheSwitch() throws Exception {
+        LeaseKeeper keeper = new LeaseKeeper(bao, "orders-app", 30, clock::get);
+        bao.revoke(keeper.current());
+        List<String> actions = run(keeper, 21);
+        actions.removeIf("wait"::equals);
+        assertThat(actions).containsExactly("reissued");
+        OpenBaoClient cannotRevoke = new OpenBaoClient("http://127.0.0.1:" + server.getAddress().getPort(), "t", clock::get) {
+            @Override public void revoke(Credentials c) {
+                throw new IllegalStateException("OpenBao unreachable");
+            }
+        };
+        LeaseKeeper other = new LeaseKeeper(cannotRevoke, "orders-app", 30, clock::get);
+        assertThat(run(other, 90)).contains("rotated").doesNotContain("failed");
+        assertThat(other.live().username()).isEqualTo("v-orders-4");
+    }
+
+    @Test
+    void refusedRenewalKeepsTheLiveUserUntilANewOneIsInHand() throws Exception {
+        LeaseKeeper keeper = new LeaseKeeper(bao, "orders-app", 30, clock::get);
+        broken = 400;           // with Postgres down OpenBao answers a renewal with 400 too, and cannot issue either
+        assertThat(run(keeper, 24)).contains("failed");
+        assertThat(keeper.live().username()).isEqualTo("v-orders-1");
+        broken = 0;
+        assertThat(run(keeper, 6)).contains("renewed").doesNotContain("reissued");
     }
 
     @Test
