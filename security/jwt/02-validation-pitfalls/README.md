@@ -93,7 +93,7 @@ The key stores (`keystores.py`, `KeyStores.java`) are the injection points:
 
 ```python
 (self.directory / kid).read_bytes()                                            # ../public/robots.txt
-self.conn.execute(f"SELECT material FROM jwt_keys WHERE kid = '{kid}'")        # ' UNION SELECT '...
+self.conn.first_row(f"SELECT material FROM jwt_keys WHERE kid = '{kid}'")      # ' UNION SELECT '...
 ```
 
 ```java
@@ -103,6 +103,10 @@ st.executeQuery("SELECT material FROM jwt_keys WHERE kid = '" + kid + "'");
 
 Java's HMAC refuses an empty key, so the classic `kid: /dev/null` trick does not work there; a public
 file with known content does, in every language. That is why the lab serves `robots.txt`.
+
+One more trap in a key store: Python's `sqlite3` keeps one prepared statement per SQL text, so two request threads
+in the same query on one connection mix their parameters and rows, and a lookup can return the key of another `kid`.
+`KeyDb.first_row` runs one query at a time.
 
 **The strict validator** (`strict.py`):
 
@@ -135,7 +139,7 @@ issuer, not a bigger leeway: a 1-day leeway (refused here) makes every token liv
 
 ```bash
 make test          # unit, regression, integration (Python and Java apps over HTTP)
-make unit          # 20 tests, under a second
+make unit          # 22 tests, about a second
 make java          # JUnit 5, 98% lines
 make node          # node:test with jose
 make run           # the lab on 127.0.0.1:8080; try the forgeries against /naive/me and /strict/me
@@ -145,7 +149,7 @@ make run           # the lab on 127.0.0.1:8080; try the forgeries against /naive
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_jwt_pitfalls_unit.py` | unit | each attack accepted by naive and rejected by strict; missing claims (5 cases); audience and issuer replay; expiry with leeway; skew of 20 s vs 90 s; lifetime cap, `crit`, bad signatures; the safe SQL store; HTTP endpoints |
+| `tests/unit/test_jwt_pitfalls_unit.py` | unit | each attack accepted by naive and rejected by strict; missing claims (5 cases); audience and issuer replay; expiry with leeway; skew of 20 s vs 90 s; lifetime cap, `crit`, bad signatures; the safe SQL store; parallel lookups get their own key; HTTP endpoints |
 | `tests/regression/test_jwt_pitfalls_regression.py` | regression | the 11 x 3 attack matrix above |
 | `tests/integration/test_jwt_pitfalls_integration.py` | integration | an attacker that only speaks HTTP downloads the public material and gets `role: admin` from both naive endpoints of the running Python and Java apps; strict answers 401 to all forgeries and 200 to a real token |
 | `java/src/test/...` | Java unit | the same attacks against nimbus |

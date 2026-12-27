@@ -110,7 +110,7 @@ make unit regression integration java
 
 | What breaks | How the lesson shows it | Fix |
 |---|---|---|
-| Old KEK retired before the re-wrap finished | 410 / `KeyRetired` | re-wrap, verify `records_by_kek_version` has one entry, then retire |
+| Old KEK retired before the re-wrap finished | 410 / `KeyRetired` | re-wrap, verify `records_by_kek_version` has one entry, wait until requests that wrapped their DEK before the rotation have finished (a slow write can still land under the old key), verify again, then retire |
 | The re-wrap job overwrites a newer write | a write during the job is kept | compare and swap per row, then read it again |
 | Record labelled with the wrong KEK version | a rotation in the middle of a wrap | take the key and its version in one read; a wrong label survives the re-wrap and dies with the old key |
 | Retiring one version too many | 400, `latest key version is 2` | refuse to retire the primary, as OpenBao does |

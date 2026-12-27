@@ -73,5 +73,5 @@ def redirect_to(url: str) -> tuple:
 
 
 def drip_reply() -> tuple:
-    """One byte every 100 ms for 3 s: each read is fast, the whole reply is not."""
-    return 200, {"Content-Type": "text/plain"}, (time.sleep(0.1) or b"x" for _ in range(30))
+    """One byte every 100 ms for 30 s: each read is fast, the whole reply is not."""
+    return 200, {"Content-Type": "text/plain"}, (time.sleep(0.1) or b"x" for _ in range(300))

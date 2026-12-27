@@ -18,6 +18,7 @@ import os
 
 import jwt
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from .opa import OpaClient
@@ -40,8 +41,8 @@ def create_app(verifier, opa: OpaClient) -> FastAPI:
         if scheme.lower() != "bearer" or not token:
             return None, JSONResponse({"error": "unauthorized"}, 401, headers={"WWW-Authenticate": "Bearer"})
         try:
-            claims = verifier.verify(token)
-        except (jwt.InvalidTokenError, jwt.PyJWKClientError) as e:
+            claims = await run_in_threadpool(verifier.verify, token)  # may fetch the JWKS: not on the event loop
+        except (jwt.PyJWTError, ValueError) as e:  # ValueError: the JWKS endpoint answered with an error page
             return None, JSONResponse({"error": "invalid_token", "detail": str(e)}, 401,
                                       headers={"WWW-Authenticate": 'Bearer error="invalid_token"'})
         subject = subject_from_claims(claims)

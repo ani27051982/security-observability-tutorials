@@ -102,7 +102,7 @@ class RateLimitTest {
     @Test
     void headerValuesAreNeverLookedUpAndNeverAFreeKey() {
         List<String> proxies = List.of("10.0.0.0/8");
-        for (String bad : new String[] {"garbage", "cafe.be", "999.1.1.1", "1.2"}) {
+        for (String bad : new String[] {"garbage", "cafe.be", "999.1.1.1", "1.2", ".1:2"}) {
             assertThatThrownBy(() -> ClientIp.literal(bad)).as(bad).isInstanceOf(IllegalArgumentException.class);
         }
         for (String bad : new String[] {"garbage", "cafe.be", "203.0.113.9:4711", "a:b"}) {

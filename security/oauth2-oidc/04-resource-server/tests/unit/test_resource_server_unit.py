@@ -158,18 +158,25 @@ def test_an_empty_jwks_is_a_401_not_a_500(api, idp):
     assert call(api, idp.key.sign(claims(idp))).status_code == 401
 
 
-def test_cached_keys_serve_through_an_outage_and_the_idp_is_not_hammered(idp):
-    s = Settings(issuer=idp.url, audience=AUD, jwks_url=idp.url + "/jwks", jwks_lifespan_s=1, jwks_outage_s=2)
-    api = TestClient(create_app(TokenValidator(s)))
+@pytest.mark.parametrize("answer", [
+    lambda *_: (503, {"error": "try later"}),
+    lambda *_: (200, b"<html>maintenance</html>"),
+    lambda *_: (200, {"keys": []}),
+])
+def test_cached_keys_serve_through_an_outage_and_the_idp_is_not_hammered(idp, answer):
+    v = TokenValidator(Settings(issuer=idp.url, audience=AUD, jwks_url=idp.url + "/jwks"))
+    api = TestClient(create_app(v), raise_server_exceptions=False)
     token = idp.key.sign(claims(idp))
     assert call(api, token).status_code == 200
-    idp.routes["/jwks"] = lambda *_: (503, {"error": "try later"})
-    time.sleep(1.1)  # the cache has expired
+    assert 3890 < v.jwks.good_until - time.monotonic() <= 3900  # 5 minutes in the cache and one hour more
+    idp.routes["/jwks"] = answer
     for _ in range(20):
+        v.jwks.jwk_set_cache.put(None)  # the cache has expired
         assert call(api, token).status_code == 200
     assert call(api, RsaKey(kid="new").sign(claims(idp))).json()["detail"] == "unknown signing key"
     assert idp.hits["/jwks"] == 2  # one failed try, then none for 30 s
-    time.sleep(2)  # but not for ever: a key the issuer revoked must stop working too
+    v.jwks.good_until = time.monotonic()  # but not for ever: a key the issuer revoked must stop working too
+    v.jwks.jwk_set_cache.put(None)
     assert call(api, token).json()["detail"] == "cannot reach the issuer's JWKS"
 
 

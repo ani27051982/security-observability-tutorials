@@ -77,16 +77,22 @@ public class RefreshTokens {
     }
 
     public synchronized Rotated rotate(String token) throws InvalidRefresh {
+        check(token);
         Entry e = entries.get(hash(token));
-        if (e == null || revokedFamilies.contains(e.family) || e.exp <= clock.getAsLong()) {
-            throw new InvalidRefresh("unknown, expired or revoked refresh token");
-        }
         if (e.used) {
             revokedFamilies.add(e.family);
             throw new ReuseDetected("refresh token reused: family revoked");
         }
         e.used = true;
         return new Rotated(e.sub, create(e.sub, e.family));
+    }
+
+    /** Throws unless the token is known, not expired and its family is alive. */
+    public void check(String token) throws InvalidRefresh {
+        Entry e = entries.get(hash(token));
+        if (e == null || revokedFamilies.contains(e.family) || e.exp <= clock.getAsLong()) {
+            throw new InvalidRefresh("unknown, expired or revoked refresh token");
+        }
     }
 
     /** Log out one device: end the family this token belongs to. False for a token we do not know. */

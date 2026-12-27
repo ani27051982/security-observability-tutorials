@@ -66,13 +66,13 @@ class ExceptionalDefenceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"SLOW,503", "DRIP,503", "GARBAGE,503", "ERROR_500,503", "DROP,503", "NO_FIELD,401"})
+    @CsvSource({"SLOW,503", "DRIP,503", "GARBAGE,503", "ERROR_500,503", "DROP,503", "NO_FIELD,401", "JSON_NULL,401"})
     void anyIntrospectionFailureDenies(StubIntrospection.Mode mode, int expected) throws Exception {
         StubIntrospection.mode = mode;
         long start = System.nanoTime();
         var r = report("expired").andExpect(status().is(expected));
         if (expected == 503) r.andExpect(header().string("Retry-After", "5"));
-        assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(2_000);  // a slow dependency costs 0.5 s, not 3 s
+        assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(5_000);  // a slow dependency costs 0.5 s, not 10 s
     }
 
     @ParameterizedTest

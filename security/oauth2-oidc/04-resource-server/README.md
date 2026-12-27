@@ -49,7 +49,7 @@ An API that accepts JWTs is only as strict as its least careful check. The usual
 * `GET /orders` needs `orders.read`, `POST /orders` needs `orders.write`.
 * RFC 6750 answers: 401 with `WWW-Authenticate: Bearer error="invalid_token", error_description=...`; no `error` when no token was sent (section 3.1); 403 with `error="insufficient_scope", scope="orders.write"`.
 * Tokens only from the `Authorization` header (never `?access_token=`).
-* JWKS cached 5 minutes; an unknown `kid` triggers at most one refetch per 30 s. While the JWKS endpoint is down, the last keys stay good for one more hour, and a failed fetch is not repeated for 30 s either.
+* JWKS cached 5 minutes; an unknown `kid` triggers at most one refetch per 30 s. While the JWKS endpoint is down, the last keys stay good for about one more hour (both caches are refilled with them for 5 minutes at a time), and a failed fetch is not repeated for 30 s either.
 
 **Non-functional**
 
@@ -116,7 +116,7 @@ curl -si -XPOST localhost:8404/orders -H "Authorization: Bearer $TOKEN" -d '{}' 
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_resource_server_unit.py` | unit | every rejection above with keys made in the test and a JWKS over real HTTP; HS256-with-the-public-key and `alg: none` refused; 30 s leeway; one JWKS fetch for many tokens; rotation after the cooldown; 50 made-up kids cause no extra fetch; cached keys bridge an outage, but not for ever; a JWKS never seen is a 401; the challenge header stays well formed whatever the token contains |
+| `tests/unit/test_resource_server_unit.py` | unit | every rejection above with keys made in the test and a JWKS over real HTTP; HS256-with-the-public-key and `alg: none` refused; 30 s leeway; one JWKS fetch for many tokens; rotation after the cooldown; 50 made-up kids cause no extra fetch; cached keys bridge an outage or an error page, but not for ever; a JWKS never seen is a 401; the challenge header stays well formed whatever the token contains |
 | `tests/regression/test_resource_server_regression.py` | regression | status, error and header for every case |
 | `tests/integration/test_resource_server_keycloak.py` | integration | Python **and** Java servers with Keycloak tokens: reader reads, cannot write; writer writes; no-audience token and ID token refused; tampered signature refused; Keycloak refuses a scope the client was not given (`invalid_scope`) |
 | `java/.../ResourceServerTest.java` | unit (Java) | the same rejections, a token without `exp` included; RFC 9068 tokens accepted; cached keys bridge an outage; RFC 9728 metadata in the challenge; 20 unknown kids cause at most 1 refetch with the rate-limited source, and 20 with Spring's default |

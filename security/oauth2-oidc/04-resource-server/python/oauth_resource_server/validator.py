@@ -10,7 +10,7 @@ RS256-to-HS256 confusion both rely on a verifier that reads ``alg`` from the tok
 names a ``kid`` it does not know (the issuer rotated its keys), at most once per
 ``cooldown_duration`` seconds, so a flood of tokens with random ``kid`` values cannot turn every
 request into a call to the identity provider. ``Jwks`` adds what happens when that provider is down:
-the last keys stay good for ``outage_s`` more, and a failed fetch waits for the cooldown as well.
+the last keys stay good for ``jwks_outage_s`` more, and a failed fetch waits for the cooldown as well.
 """
 
 from __future__ import annotations
@@ -61,7 +61,8 @@ class Jwks(jwt.PyJWKClient):
                 self.last_good = super().fetch_data()
                 self.good_until = now + self.keep_s
                 return self.last_good
-            except (jwt.PyJWKClientError, jwt.PyJWKSetError) as e:  # unreachable, no JSON, or no key in it
+            except (jwt.PyJWKClientError, jwt.PyJWKSetError, OSError, ValueError) as e:
+                # unreachable, broken off, no JSON (ValueError), or no key in it
                 self.failed_at, self.error = now, e
         if now >= self.good_until:
             raise jwt.PyJWKClientConnectionError("no usable JWKS") from self.error

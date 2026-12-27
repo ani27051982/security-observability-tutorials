@@ -7,7 +7,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -67,7 +70,11 @@ public class SecurityConfig {
     @Bean
     JwtDecoder jwtDecoder(@Value("${app.jwks-url}") String jwks, @Value("${app.issuer}") String issuer,
                           @Value("${app.audience}") String audience) {
-        NimbusJwtDecoder d = NimbusJwtDecoder.withJwkSetUri(jwks).jwsAlgorithm(SignatureAlgorithm.RS256).build();
+        // Spring checks the claims that are there; without this a token without exp would never expire (lesson 04).
+        DefaultJWTClaimsVerifier<SecurityContext> required =
+                new DefaultJWTClaimsVerifier<>(null, Set.of("exp", "iat", "iss", "sub", "aud"));
+        NimbusJwtDecoder d = NimbusJwtDecoder.withJwkSetUri(jwks).jwsAlgorithm(SignatureAlgorithm.RS256)
+                .jwtProcessorCustomizer(p -> p.setJWTClaimsSetVerifier(required)).build();
         d.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer),
                 audience(audience)));
         return d;

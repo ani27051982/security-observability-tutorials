@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from .store import Store, User
 
-DbId = Annotated[int, Field(le=2**63 - 1)]  # the largest id a database column holds; more is a 422
+DbId = Annotated[int, Field(ge=-2**63, le=2**63 - 1)]  # what a database column can hold; anything else is a 422
 
 
 class Login(BaseModel):

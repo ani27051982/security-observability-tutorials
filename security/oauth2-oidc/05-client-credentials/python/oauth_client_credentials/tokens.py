@@ -64,13 +64,14 @@ class ClientCredentialsProvider:
             return self._cached.value
         async with self._lock:
             if not self._fresh():  # another caller may have fetched while we waited
-                still_valid = self._cached is not None and self.clock() < self._cached.expires_at
-                if still_valid and self.clock() < self._retry_at:
-                    return self._cached.value
+                old = self._cached
+                if old and self.clock() < min(old.expires_at, self._retry_at):
+                    return old.value
                 try:
                     self._cached = await self._fetch()
                 except TokenError:
-                    if not still_valid:
+                    # it may have expired, or been refused by the API, while we waited for the answer
+                    if self._cached is None or self.clock() >= self._cached.expires_at:
                         raise
                     self._retry_at = self.clock() + self.retry_s
             return self._cached.value
@@ -95,8 +96,14 @@ class ClientCredentialsProvider:
             r = await self.http.post(self.token_url, data=data, auth=(self.client_id, self.client_secret))
         except httpx.HTTPError as e:  # refused, timed out, broken off
             raise TokenError(0, "token_endpoint_unreachable", type(e).__name__) from e
-        body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        try:
+            body = r.json()
+            body = body if isinstance(body, dict) else {}
+        except ValueError:  # an error page, whatever its content type says
+            body = {}
         if r.status_code != 200:
             raise TokenError(r.status_code, body.get("error", f"http_{r.status_code}"), body.get("error_description", ""))
+        if not isinstance(body.get("access_token"), str):
+            raise TokenError(r.status_code, "invalid_token_response", "a 200 without an access_token")
         lifetime = float(body.get("expires_in", 60))
         return CachedToken(body["access_token"], self.clock() + lifetime, lifetime, body.get("scope", ""))

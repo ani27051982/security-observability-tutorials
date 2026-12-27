@@ -130,9 +130,11 @@ Looking at `used` and setting it must be one step: both versions do it under a l
 token both get a new one, and the theft goes unnoticed.
 
 **A logout has two halves.** Denying the `jti` stops the access token, but a refresh token would mint the
-next one, so the client sends it along and its family ends. A logout everywhere must also end the families:
-each one remembers the user's token version from its login, and a family with an old version is refused, even
-on a replica that never saw the request.
+next one, so the client sends it along and its family ends, also when the access token has expired and the answer
+is a 401. A logout everywhere must also end the families: in the Python version each one remembers the user's token
+version from its login, and a family with an old version is refused, even on a replica that never saw the request.
+A refresh that is under way at that moment could still pick up the new version for its access token, so `/refresh`
+checks the family once more after it has issued the token.
 
 **The simulation** (`tradeoffs.py`) runs the real `TokenService` with HS256 on a virtual clock: every user
 calls the API every step, refreshes when the token expires, logs out at a random time; the thief replays.
@@ -141,7 +143,7 @@ calls the API every step, refreshes when the token expires, logs out at a random
 
 ```bash
 make test          # all levels; the integration level starts redis:8.12.2-alpine
-make unit          # 15 tests
+make unit          # 17 tests
 make java          # in-memory stores with the same rules (96% lines)
 make node          # jose version of the deny-list and versions
 STORE=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
@@ -151,7 +153,7 @@ STORE=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_jwt_revocation_unit.py` | unit | the jti stays denied until exp + leeway and then disappears; expired tokens are never stored; logout-all kills only that user's tokens; lookups per request; the Redis store's TTL (fake client with real TTL semantics); refresh rotation, reuse detection (two parallel uses included), expiry; logout ends the refresh family, and logout-all does on every replica; the simulation's shape; HTTP flow |
+| `tests/unit/test_jwt_revocation_unit.py` | unit | the jti stays denied until exp + leeway and then disappears; expired tokens are never stored; logout-all kills only that user's tokens; lookups per request; the Redis store's TTL (fake client with real TTL semantics); refresh rotation, reuse detection (two parallel uses included), expiry; logout ends the refresh family, with an expired access token too, and logout-all does on every replica and during a refresh; the simulation's shape; HTTP flow |
 | `tests/regression/test_jwt_revocation_regression.py` | regression | the strategy table and the capacity table |
 | `tests/integration/test_jwt_revocation_integration.py` | integration | two replicas on one Redis: logout on A is a 401 on B, the deny-list key has the right TTL, logout-all on B kills tokens on A; two replicas with memory: B still accepts the logged-out token; the Java app's flow over HTTP |
 

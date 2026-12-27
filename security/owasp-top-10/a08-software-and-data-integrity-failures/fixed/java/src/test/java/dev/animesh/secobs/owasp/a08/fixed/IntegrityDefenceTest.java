@@ -13,6 +13,8 @@ import jakarta.servlet.http.Cookie;
 import java.io.ByteArrayOutputStream;
 import java.io.InvalidClassException;
 import java.io.ObjectOutputStream;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadInfo;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,12 +27,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import org.junit.jupiter.api.AfterEach;
+import java.util.concurrent.FutureTask;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -67,12 +64,6 @@ class IntegrityDefenceTest {
     @Autowired MutableClock clock;
     @Autowired IntegrityController controller;
     @TempDir Path tmp;
-    final ExecutorService pool = Executors.newFixedThreadPool(4);
-
-    @AfterEach
-    void stopThreads() {
-        pool.shutdownNow();
-    }
 
     @BeforeEach
     void reset() {
@@ -189,19 +180,29 @@ class IntegrityDefenceTest {
     }
 
     @Test
-    void oneEventDeliveredTwiceAtOnceIsAppliedOnce() throws Exception {
-        for (int round = 0; round < 10_000; round++) {
-            byte[] body = event("evt_round_" + round, 1);
-            String sig = IntegrityController.signature(SECRET, NOW, body);
-            CyclicBarrier together = new CyclicBarrier(4);
-            Callable<Object> delivery = () -> {
-                together.await();
-                return controller.webhook(body, sig).get("duplicate");
-            };
-            List<Object> duplicates = new ArrayList<>();
-            for (Future<Object> f : pool.invokeAll(List.of(delivery, delivery, delivery, delivery))) duplicates.add(f.get());
-            assertThat(duplicates).as("round %d", round).containsExactlyInAnyOrder(false, true, true, true);
+    void oneEventDeliveredFourTimesAtOnceIsAppliedOnce() throws Exception {
+        byte[] body = event("evt_7", 1);
+        String sig = IntegrityController.signature(SECRET, NOW, body);
+        List<FutureTask<Object>> deliveries = new ArrayList<>();
+        List<Thread> threads = new ArrayList<>();
+        synchronized (controller.seen) {                            // hold the list until all four stand in front of it
+            for (int i = 0; i < 4; i++) {
+                deliveries.add(new FutureTask<>(() -> controller.webhook(body, sig).get("duplicate")));
+                threads.add(Thread.ofPlatform().start(deliveries.get(i)));
+            }
+            long limit = System.nanoTime() + 30_000_000_000L;
+            while (!threads.stream().allMatch(this::waitsForTheList) && System.nanoTime() < limit) Thread.sleep(5);
+            assertThat(threads).allMatch(this::waitsForTheList);    // nobody looks at the list without the lock
         }
+        List<Object> duplicates = new ArrayList<>();
+        for (FutureTask<Object> d : deliveries) duplicates.add(d.get());
+        assertThat(duplicates).containsExactlyInAnyOrder(false, true, true, true);
+    }
+
+    private boolean waitsForTheList(Thread t) {
+        ThreadInfo info = ManagementFactory.getThreadMXBean().getThreadInfo(t.threadId());
+        return info != null && info.getThreadState() == Thread.State.BLOCKED
+                && info.getLockInfo().getIdentityHashCode() == System.identityHashCode(controller.seen);
     }
 
     @Test

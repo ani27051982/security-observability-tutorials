@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 @RestController
@@ -39,6 +40,8 @@ public class ReportController {
             return badGateway(Map.of("error", "no token", "detail", e.getError().getErrorCode()));
         } catch (ResourceAccessException e) { // refused, timed out, broken off
             return badGateway(Map.of("error", "orders API unreachable"));
+        } catch (RestClientException e) { // a proxy's error page instead of JSON
+            return badGateway(Map.of("error", "orders API gave no JSON answer"));
         }
     }
 

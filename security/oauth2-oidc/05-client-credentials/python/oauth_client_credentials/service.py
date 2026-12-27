@@ -36,7 +36,7 @@ class OrdersClient:
         self.base_url, self.provider, self.http = base_url.rstrip("/"), provider, http
         self.retries = 0
 
-    async def _call(self, method: str, path: str, **kw) -> httpx.Response:
+    async def _call(self, method: str, path: str, **kw) -> dict:
         token = await self.provider.token()
         r = await self.http.request(method, self.base_url + path, headers={"Authorization": f"Bearer {token}"}, **kw)
         if r.status_code == 401 and "invalid_token" in r.headers.get("www-authenticate", ""):
@@ -46,13 +46,16 @@ class OrdersClient:
             r = await self.http.request(method, self.base_url + path, headers={"Authorization": f"Bearer {token}"}, **kw)
         if r.status_code >= 400:
             raise ApiError(r.status_code, r.headers.get("www-authenticate", r.text))
-        return r
+        try:
+            return r.json()
+        except ValueError as e:  # a proxy's error page
+            raise ApiError(r.status_code, "no JSON answer") from e
 
     async def orders(self) -> list[dict]:
-        return (await self._call("GET", "/orders")).json()["orders"]
+        return (await self._call("GET", "/orders"))["orders"]
 
     async def create(self, item: str) -> dict:
-        return (await self._call("POST", "/orders", json={"item": item})).json()
+        return await self._call("POST", "/orders", json={"item": item})
 
 
 def create_app(provider: ClientCredentialsProvider, orders_url: str, http: httpx.AsyncClient | None = None) -> FastAPI:

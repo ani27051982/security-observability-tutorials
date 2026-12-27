@@ -69,7 +69,7 @@ public address when you check it and to 127.0.0.1 when the HTTP client resolves 
   loopback, link-local, site-local, private, multicast, unspecified, reserved, CGNAT, ULA; IPv4-mapped IPv6
   unwrapped; NAT64, 6to4, Teredo and IPv4-compatible IPv6 refused, because they can carry an internal IPv4 address);
   connect to the checked address; redirects followed by hand (at most 3) with every hop re-validated;
-  3 s for the whole fetch; 64 KB response cap; Python refuses a compressed reply.
+  3 s for the whole fetch (a name lookup that is under way finishes first); 64 KB response cap; Python refuses a compressed reply.
 - The fixed endpoint gives the same answer for every refusal (`this URL cannot be previewed`) and writes the
   reason to the log.
 - Lab-only settings: `SSRF_LAB_HOSTS` / `lab.hosts` (like /etc/hosts) and `SSRF_LAB_PUBLIC_NETS` /
@@ -124,7 +124,11 @@ Redirects are followed in a loop that runs `checkUrl` (scheme, user info, allow-
 
 **One time limit for everything.** httpx's `timeout=3.0` and HttpClient's socket timeout are limits per read:
 they start again with every byte. A server that sends one byte every two seconds stays under both and keeps the
-request open for hours. Python wraps all hops in `asyncio.timeout`, Java closes the client from a scheduled alarm.
+request open for hours. Python wraps all hops in `asyncio.timeout`. In Java a scheduled alarm closes
+the client and cancels the request; closing alone is not enough, because it misses a connection that is still being
+set up. The one thing neither can interrupt is the name lookup, a blocking call into the operating system with its own limit
+(`timeout` and `attempts` in `/etc/resolv.conf`). Only names on the allow-list are looked up, and once the 3 s have passed
+the lookup's answer is not used: nothing is sent.
 
 **Compressed replies.** A size cap that counts unpacked bytes comes too late in httpx: the library first unpacks the
 whole chunk. In the unit test, a reply of less than 1 KB (`Content-Encoding: gzip, gzip`) stands for 50 MB. The
@@ -138,7 +142,7 @@ does any redirect.
 
 ```bash
 make test          # unit (local servers on 127.0.0.1 and 127.0.0.2), regression, integration (both apps)
-make unit          # 45 tests
+make unit          # 48 tests
 make java          # 98% lines
 SSRF_ALLOWED_HOSTS=example.com make run
 ```
@@ -147,10 +151,10 @@ SSRF_ALLOWED_HOSTS=example.com make run
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_api_ssrf_unit.py` | unit | metadata theft through /vulnerable; the blocklist stops the obvious spellings and misses decimal, hex and short forms and redirects; /fixed fetches the CDN through the pinned IP, re-validates each hop, stops loops and large bodies; scheme, user info, port, allow-list, trailing-dot rules; loopback, link-local, private, CGNAT, ULA, one bad record, no record, and the IPv6 forms that carry 127.0.0.1 (mapped, NAT64, 6to4, Teredo, compatible); a dripping reply ends at the limit; a gzip bomb is refused; every refusal looks the same; DNS rebinding; Host and SNI carry the name |
+| `tests/unit/test_api_ssrf_unit.py` | unit | metadata theft through /vulnerable; the blocklist stops the obvious spellings and misses decimal, hex and short forms and redirects; /fixed fetches the CDN through the pinned IP, re-validates each hop, stops loops and large bodies; scheme, user info, port, allow-list, trailing-dot rules; loopback, link-local, private, CGNAT, ULA, one bad record, no record, and the IPv6 forms that carry 127.0.0.1 (mapped, NAT64, 6to4, Teredo, compatible); a dripping reply ends at the limit; a 3xx without `Location` is an ordinary answer; a gzip bomb is refused; every refusal looks the same; DNS rebinding; Host and SNI carry the name |
 | `tests/regression/test_api_ssrf_regression.py` | regression | the payload x fetcher matrix |
 | `tests/integration/test_api_ssrf_integration.py` | integration | the running Python and Java apps leak through /vulnerable and the /naive redirect bypass, and /fixed serves only the CDN |
-| `java/src/test/...` | Java unit | the same with HttpClient 5 and the guarded resolver; IPv4-mapped IPv6 bypass of the blocklist |
+| `java/src/test/...` | Java unit | the same with HttpClient 5 and the guarded resolver; nothing is sent after a lookup that outlasts the limit; IPv4-mapped IPv6 bypass of the blocklist |
 
 ## Failure modes
 

@@ -44,14 +44,23 @@ class RedactorTest {
     @ValueSource(strings = {"ORDERS_DB_PASSWORD=%s", "db_password=%s", "password=\"%s\"",
             "password=\"with \\\"quotes\\\" %s\"", "cut off: password=\"%s",
             "{\"user\": \"orders\", \"password\": \"%s\"}", "{'client_secret': 'two words %s'}", "token: Bearer %s",
-            "redis://:%s@cache:6379/0"})
+            "redis://:%s@cache:6379/0", "clone https://%s@github.com/acme/orders.git"})
     void patternsCatchValuesNobodyRegistered(String line) {
         String pw = "pw-" + UUID.randomUUID();
         assertThat(Redactor.redact(line.formatted(pw))).doesNotContain(pw).contains(Redactor.MASK);
     }
 
+    @Test
+    void aLongPasswordInAUrlIsMaskedAndAUserNameBesideItStays() {
+        String iamToken = "db:5432/?Action=connect&X-Amz-Security-Token=" + "A1b2".repeat(500); // AWS RDS IAM: over 1,000
+        assertThat(Redactor.redact("postgresql://orders:" + iamToken + "@db/orders"))
+                .isEqualTo("postgresql://orders:[REDACTED]@db/orders");
+        assertThat(Redactor.redact("GET https://api.example/users/a@b?x=c@d"))
+                .isEqualTo("GET https://api.example/users/a@b?x=c@d");
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"://a:x", "://a:", "password", "password=\"", "password  ", "password=\"\\\\\\\\"})
+    @ValueSource(strings = {"://a:x", "://a:", "://a", "password", "password=\"", "password  ", "password=\"\\\\\\\\"})
     void redactingALongLineTakesLinearTime(String piece) {
         assertTimeout(Duration.ofSeconds(2), () -> Redactor.redact(piece.repeat(8000)));
         assertTimeout(Duration.ofSeconds(2), () -> Redactor.redact("password=\"" + "\\x".repeat(50_000)));

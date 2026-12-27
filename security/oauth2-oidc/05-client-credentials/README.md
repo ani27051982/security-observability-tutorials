@@ -53,7 +53,7 @@ A job that calls an API a few times a second gets this wrong in four common ways
 * `ClientCredentialsProvider.token()` returns a cached token until less than `max(skew, 10% of lifetime)` is left; one fetch at a time; `invalidate(token)` forgets it.
 * Client authentication with `client_secret_basic` (the secret in the `Authorization` header, never in the form body or a URL).
 * Token errors raise `TokenError(status, error, description)` with the OAuth error code. If renewal fails while the old token is still valid, that token is served and the IdP is tried again every 5 s.
-* `/report` answers 502 when the orders API or the token endpoint refuses, fails or does not answer within 10 s.
+* `/report` answers 502 when the orders API or the token endpoint refuses, fails, answers with something else than JSON or does not answer within 10 s.
 * `OrdersClient`: on 401 with `error="invalid_token"`, drop the token and retry once; never retry a 403.
 * The Java job does the same with Spring: `ClientCredentialsOAuth2AuthorizedClientProvider` (`clockSkew` 30 s), and the `RestClient` interceptor's failure handler removes the cached client on a 401.
 
@@ -122,7 +122,7 @@ curl -s localhost:8405/report           # {"orders": 1, "token_requests": 1, ...
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_client_credentials_unit.py` | unit | 50 calls, 1 token; 100 concurrent callers, 1 token request; renewal at 270 / 3240 / 30 s for 300 / 3600 / 60 s tokens; Basic auth; OAuth error codes surfaced; 401 retried once, second 401 and 403 not retried; the old token bridges an IdP outage; outages are a 502 |
+| `tests/unit/test_client_credentials_unit.py` | unit | 50 calls, 1 token; 100 concurrent callers, 1 token request; renewal at 270 / 3240 / 30 s for 300 / 3600 / 60 s tokens; Basic auth; OAuth error codes surfaced; 401 retried once, second 401 and 403 not retried; the old token bridges an IdP outage, unless the API refused it meanwhile; outages are a 502 |
 | `tests/regression/test_client_credentials_regression.py` | regression | an hour of calls every 10 s: token requests and renewal times per lifetime |
 | `tests/integration/test_client_credentials_keycloak.py` | integration | Keycloak + lesson 04's API + this job as real processes: 5 reports, 1 token; write refused; 300 s tokens; greedy scope and wrong secret refused; the Spring job reads through its interceptor |
 | `java/.../ReportingJobTest.java` | unit (Java) | 5 calls, 1 token, Basic auth; renewal at 275 s but not at 265 s; a 401 drops the token and the next call gets a new one; a 5xx, a hanging API and a failing token endpoint are a 502 |

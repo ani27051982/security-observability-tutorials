@@ -45,7 +45,7 @@ class TokenVerifier:
 
     def __init__(self, issuer: str, audience: str, jwks_url: str):
         self.issuer, self.audience = issuer, audience
-        self.jwks = jwt.PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=300)
+        self.jwks = jwt.PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=300, timeout=5)
 
     def verify(self, token: str) -> dict:
         key = self.jwks.get_signing_key_from_jwt(token)

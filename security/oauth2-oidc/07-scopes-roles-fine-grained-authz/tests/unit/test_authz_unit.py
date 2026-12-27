@@ -6,6 +6,7 @@ Author: Animesh Kumar Dubey
 import asyncio
 import json
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -96,6 +97,42 @@ def test_the_policy_gets_subject_action_and_resource():
     assert seen[0] == {"subject": {"sub": "dave", "roles": ["supervisor"], "region": "eu",
                                    "scopes": ["openid", "orders.read", "orders.refund"]},
                        "action": "refund", "resource": {"owner": "alice", "region": "eu", "amount": 250}}
+
+
+def test_a_slow_jwks_endpoint_does_not_stop_the_other_requests():
+    asked, answer = threading.Event(), threading.Event()
+
+    class SlowKeys(Tokens):
+        def verify(self, token):
+            asked.set()
+            answer.wait(10)
+            order.append("token checked")
+            return super().verify(token)
+
+    order = []
+    app = create_app(SlowKeys(), scripted()[0])
+
+    async def two_requests():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://api") as c:
+            slow = asyncio.create_task(c.get("/orders/1", headers={"Authorization": "Bearer dave"}))
+            while not asked.is_set():
+                await asyncio.sleep(0.01)
+            assert (await c.get("/healthz")).status_code == 200
+            order.append("healthz")
+            answer.set()
+            return (await slow).status_code
+
+    assert asyncio.run(two_requests()) == 200
+    assert order == ["healthz", "token checked"]
+
+
+def test_an_error_page_instead_of_the_jwks_is_a_401():
+    with FakeIdP() as idp:
+        idp.routes["/jwks"] = lambda *_: (200, b"<html>maintenance</html>")
+        app = create_app(TokenVerifier(idp.url, "orders-api", idp.url + "/jwks"), scripted()[0])
+        token = RsaKey(kid="k1").sign({"sub": "x"})
+        r = TestClient(app, raise_server_exceptions=False).get("/orders/1", headers={"Authorization": f"Bearer {token}"})
+        assert (r.status_code, r.json()["error"]) == (401, "invalid_token")
 
 
 def test_a_missing_scope_stops_before_the_policy_is_asked():

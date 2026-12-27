@@ -52,7 +52,7 @@ public class AuthFilter extends OncePerRequestFilter {
             res.sendError(503, "authorization unavailable");
             return;
         }
-        if (!Boolean.TRUE.equals(reply.get("active"))) {                       // only an explicit yes is a yes
+        if (reply == null || !Boolean.TRUE.equals(reply.get("active"))) {      // only an explicit yes is a yes; the JSON text null is null
             res.sendError(401, "token is not active");
             return;
         }

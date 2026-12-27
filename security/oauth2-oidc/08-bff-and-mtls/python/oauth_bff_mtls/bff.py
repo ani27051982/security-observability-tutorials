@@ -92,6 +92,11 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
             raise IdpUnavailable(type(e).__name__) from e
         if r.status_code not in (200, 400):  # 5xx, 429, or a 401 because our own client secret is wrong
             raise IdpUnavailable(f"HTTP {r.status_code}")
+        try:
+            if r.status_code == 200:
+                r.json()
+        except ValueError as e:  # the load balancer's error page
+            raise IdpUnavailable("no JSON answer") from e
         return r
 
     async def token_request(form: dict) -> httpx.Response:

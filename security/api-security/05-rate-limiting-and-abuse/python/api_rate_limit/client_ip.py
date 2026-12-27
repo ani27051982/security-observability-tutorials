@@ -26,7 +26,7 @@ def trusted_client_ip(peer: str, xff: str | None, trusted_proxies: tuple[str, ..
     nets = [ipaddress.ip_network(p) for p in trusted_proxies]
 
     def trusted(ip: str) -> bool:
-        return is_ip(ip) and any(ipaddress.ip_address(ip) in n for n in nets)
+        return is_ip(ip) and any(unmapped(ip) in n for n in nets)
 
     if not trusted(peer) or not xff:
         return peer
@@ -46,11 +46,15 @@ def is_ip(text: str) -> bool:
         return False
 
 
+def unmapped(ip: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    """An IPv6 socket that also takes IPv4 reports the peer 10.0.0.1 as ``::ffff:10.0.0.1``: the same address."""
+    addr = ipaddress.ip_address(ip)
+    return getattr(addr, "ipv4_mapped", None) or addr
+
+
 def limit_key(ip: str) -> str:
     """An IPv6 customer usually owns a whole /64 (2**64 addresses): the bucket belongs to the network."""
     if not is_ip(ip):
         return ip
-    addr = ipaddress.ip_address(ip)
-    if addr.version == 4:
-        return str(addr)
-    return str(addr.ipv4_mapped or ipaddress.ip_network((addr, 64), strict=False))
+    addr = unmapped(ip)
+    return str(addr if addr.version == 4 else ipaddress.ip_network((addr, 64), strict=False))

@@ -296,6 +296,41 @@ def test_parallel_requests_share_one_fetch():
     assert len(calls) == 1
 
 
+def test_a_slow_refetch_does_not_hold_up_requests_with_a_known_key():
+    clock = Clock()
+    ring = KeyRing(clock=clock)
+    asked, answer = threading.Event(), threading.Event()
+
+    def fetch():
+        if clock.t > start:
+            asked.set()
+            answer.wait(30)  # the issuer takes its time
+        return ring.jwks()
+
+    start, results = clock.t, []
+    verifier = JwksVerifier(fetch, ring.issuer, ring.audience, clock=clock)
+    good = ring.sign("u")
+    verifier.verify(good)
+    clock.t += 31
+    forged = jwt.encode({"sub": "u"}, "x" * 32, algorithm="HS256", headers={"kid": "random-1"})
+
+    def attack():
+        with pytest.raises(UnknownKey):
+            verifier.verify(forged)
+
+    attacker = threading.Thread(target=attack)
+    attacker.start()
+    assert asked.wait(30)
+    user = threading.Thread(target=lambda: results.append(verifier.verify(good)["sub"]))
+    user.start()
+    user.join(10)
+    served_meanwhile = list(results)
+    answer.set()
+    attacker.join()
+    user.join()
+    assert served_meanwhile == ["u"]
+
+
 def test_verifier_ignores_encryption_keys_and_disallowed_algorithms_and_needs_a_kid():
     clock = Clock()
     ring = KeyRing(clock=clock)

@@ -95,6 +95,7 @@ def test_leftmost_xff_is_whatever_the_client_wrote():
     ("10.0.0.1", "garbage", 1, "10.0.0.1"),                     # not an address: the peer, never a free key
     ("10.0.0.1", "203.0.113.9:4711", 1, "10.0.0.1"),            # with a port, each connection would be a new key
     ("not-an-ip", "6.6.6.6", 1, "not-an-ip"),
+    ("::ffff:10.0.0.1", "203.0.113.9", 1, "203.0.113.9"),       # the proxy as an IPv6 (dual-stack) socket reports it
 ])
 def test_trusted_client_ip(peer, xff, hops, expected):
     assert trusted_client_ip(peer, xff, ("10.0.0.0/8",), hops) == expected
@@ -149,6 +150,8 @@ def test_unknown_users_and_odd_passwords_are_plain_401s(lab, path):
     assert attempt(client, path, user="mallory", password="\0").status_code == 401
     assert attempt(client, path, user="mallory", password="").status_code == 401
     assert attempt(client, path, user="alice", password="pässwörd").status_code == 401
+    half_a_pair = '{"username": "alice", "password": "\\ud800"}'      # valid JSON, but not encodable as UTF-8
+    assert client.post(path, content=half_a_pair, headers={"Content-Type": "application/json"}).status_code == 401
 
 
 def test_spraying_many_accounts_from_one_ip_hits_the_ip_bucket(lab):

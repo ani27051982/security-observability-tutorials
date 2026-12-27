@@ -110,8 +110,8 @@ def test_parallel_requests_never_get_each_others_rows():
         assert set(pool.map(ask, range(6000))) == {(True, True)}
 
 
-def test_an_id_too_large_for_the_database_is_a_client_error(env):
+def test_an_id_the_database_cannot_hold_is_a_client_error(env):
     client, auth = env
-    for path in ("/vulnerable/invoices/", "/fixed/invoices/"):
+    for path in ("/vulnerable/invoices/", "/fixed/invoices/", "/fixed/invoices/-"):
         assert client.get(path + "9" * 30, headers=auth["alice"]).status_code == 422
         assert client.patch(path + "9" * 30, json={"status": "void"}, headers=auth["alice"]).status_code == 422

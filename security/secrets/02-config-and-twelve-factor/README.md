@@ -68,7 +68,7 @@ Both appear on the first deploy with a truncated secret, in the log your whole t
 **Non-functional**
 
 - No secret value appears in any error, validation message, HTTP response or log line, including exception tracebacks and `user:password@host` URLs (tests use values generated per run and search every output for them).
-- The redactor masks registered values first (longest first), then `Bearer ...`, URL passwords (with or without a user name), and the value after `password=`, `api_key:`, `token=` and names that end in one of them (`ORDERS_DB_PASSWORD=`), quoted or not.
+- The redactor masks registered values first (longest first), then `Bearer ...`, URL passwords (with or without a user name; a user name alone, as in `https://<token>@github.com`, is masked too), and the value after `password=`, `api_key:`, `token=` and names that end in one of them (`ORDERS_DB_PASSWORD=`), quoted or not.
 
 ## How it works
 
@@ -108,7 +108,7 @@ def filter(self, record):
         record.msg, record.args, record.exc_info = clean, None, None
 ```
 
-Where the filter hangs decides whether it runs. A filter on the root logger does not see records from child loggers, and one on root's handlers does nothing under uvicorn, which gives root no handler: Python then prints through a last-resort handler nobody filtered. `redact.install` therefore wraps the log record factory (`logging.setLogRecordFactory`), so every record is redacted as it is made, the access log's `GET /config?password=...` included. A test against `TestClient` cannot show the difference; `test_a_served_app_never_prints_a_secret` starts the real server and reads its output.
+Where the filter hangs decides whether it runs. A filter on the root logger does not see records from child loggers, and one on root's handlers does nothing under uvicorn, which gives root no handler: Python then prints through a last-resort handler nobody filtered. `redact.install` therefore wraps the log record factory (`logging.setLogRecordFactory`), so every record is redacted as it is made, the access log's `GET /config?password=...` included. A test against `TestClient` cannot show the difference; `test_a_served_app_never_prints_a_secret` starts the real server and reads its output. One thing stays outside: `logging` adds the fields of `extra={...}` after the factory has run, so a formatter that prints them (most JSON formatters do) prints them as they are. Never put a secret there.
 
 **Java** ([java](java)). Spring Boot already has the file source: `spring.config.import: "optional:configtree:${ORDERS_SECRETS_DIR:/run/secrets/}"` maps a file named `orders.db-password` to the property. The settings record ([OrdersSettings.java](java/src/main/java/dev/animesh/secobs/secrets/config/OrdersSettings.java)) uses `@NotBlank` (a missing value prints `Value: "null"`, which is safe) and checks the length itself, because `@Size` would print the value:
 

@@ -19,8 +19,9 @@ public final class ClientIp {
 
     /** Parse an IP literal without ever doing a DNS lookup (a header value is not a host name). */
     static byte[] literal(String ip) throws java.net.UnknownHostException {
-        // Four numbers up to 255, or something with a colon: Java looks anything else up in DNS ("cafe.be", "999.1.1.1").
-        if (!ip.matches(IPV4) && !(ip.contains(":") && ip.matches("[0-9a-fA-F:.]+"))) {
+        // Four numbers up to 255, or something with a colon that starts like an IPv6 address: Java looks anything
+        // else up in DNS ("cafe.be", "999.1.1.1", ".1:2").
+        if (!ip.matches(IPV4) && !(ip.contains(":") && ip.matches("[0-9a-fA-F:][0-9a-fA-F:.]*"))) {
             throw new IllegalArgumentException("not an IP literal: " + ip);
         }
         return InetAddress.getByName(ip).getAddress();

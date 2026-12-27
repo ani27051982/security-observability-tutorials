@@ -106,7 +106,7 @@ The Java filter is the same decision in `OncePerRequestFilter.doFilterInternal`:
 `catch (Exception e) { active = true; }`, the fixed one catches `IOException | JacksonException`
 and `InterruptedException` (restoring the interrupt flag) and sends 503, and compares with
 `Boolean.TRUE.equals(reply.get("active"))`. The JUnit tests run a real JDK `HttpServer` as the
-introspection service in seven modes, including one that drops the connection without answering.
+introspection service in eight modes, including one that drops the connection without answering.
 
 **A timeout is only a limit if it covers the whole call.** httpx's `timeout=0.5` allows 0.5 s for *each* read, and on
 JDK 21 `HttpRequest.timeout` stops counting when the reply's headers arrive. A dependency that sends one byte every
@@ -191,7 +191,7 @@ make run-vulnerable   # http://127.0.0.1:8610 (A10_AUTH_URL points at the intros
 | `tests/regression/test_a10_outcomes_regression.py` | regression | the outcome table matches `golden/outcomes.json` |
 | `tests/integration/test_a10_dependency_failure_integration.py` | integration | both services under uvicorn against a real introspection process: normal (200/401), stopped (200 vs 503), 3 s slow (200 vs 503) |
 | `vulnerable/java/.../ExceptionalExploitTest.java` | JUnit | fail open in 5 stub modes, leaked DSN and stack trace, pool exhaustion, lost money |
-| `fixed/java/.../ExceptionalDefenceTest.java` | JUnit | fail closed within 2 s even for a 3 s or a dripping dependency, 7 spellings of the path without a token, interrupted thread denied, incident id in body and log, slots released, 4 rollback cases plus an injected database error |
+| `fixed/java/.../ExceptionalDefenceTest.java` | JUnit | fail closed within 5 s even for a dependency that answers after 10 s or drips for 23 s, 7 spellings of the path without a token, interrupted thread denied, incident id in body and log, slots released, 4 rollback cases plus an injected database error |
 
 ## Failure modes
 

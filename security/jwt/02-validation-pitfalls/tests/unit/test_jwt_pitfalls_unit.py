@@ -3,13 +3,16 @@
 Author: Animesh Kumar Dubey
 """
 
+import sys
+import threading
+
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 
 from jwt_pitfalls import attacks
 from jwt_pitfalls.api import create_app
-from jwt_pitfalls.keystores import SafeSqlKeyStore
+from jwt_pitfalls.keystores import SafeSqlKeyStore, SqlKeyStore, create_key_db
 from jwt_pitfalls.lab import AUDIENCE, ISSUER, ROBOTS, Lab
 from jwt_pitfalls.naive import Rejected as NaiveRejected
 from jwt_pitfalls.strict import Rejected, StrictValidator, TrustedKey
@@ -91,6 +94,34 @@ def test_kid_sql_injection_returns_a_key_the_attacker_chose(lab):
     with pytest.raises(KeyError):
         safe.lookup("rsa-2")
     assert safe.lookup("rsa-1") == lab.public_pem
+
+
+@pytest.mark.parametrize("store", [SqlKeyStore, SafeSqlKeyStore])
+def test_parallel_lookups_get_the_key_of_their_own_kid(store):
+    db = create_key_db(b"key of rsa-1")
+    db.execute("INSERT INTO jwt_keys VALUES ('rsa-2', 'key of rsa-2')")
+    keys, wrong = store(db), []
+
+    def look_up(kid):
+        for _ in range(3000):
+            try:
+                got = keys.lookup(kid)
+            except Exception as e:  # noqa: BLE001 (sqlite3 raises half a dozen kinds here)
+                got = repr(e)
+            if got != f"key of {kid}".encode():
+                wrong.append((kid, got))
+
+    threads = [threading.Thread(target=look_up, args=(kid,)) for kid in ("rsa-1", "rsa-2") * 4]
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)  # change threads as often as possible
+    try:
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    finally:
+        sys.setswitchinterval(interval)
+    assert wrong == []
 
 
 @pytest.mark.parametrize("omit", ["exp", "aud", "iss", "iat", "sub"])

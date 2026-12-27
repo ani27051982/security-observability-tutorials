@@ -51,7 +51,7 @@ def create_app(make_limiter: Callable[[int, float], Limiter], trusted_proxies: t
 
     def check_password(req: Login) -> bool:
         expected = USERS.get(req.username)  # bytes: compare_digest refuses non-ASCII text
-        same = hmac.compare_digest((expected or "").encode(), req.password.encode())
+        same = hmac.compare_digest((expected or "").encode(), req.password.encode("utf-8", "surrogatepass"))
         return same and expected is not None
 
     @app.get("/healthz")

@@ -3,14 +3,19 @@ package dev.animesh.secobs.jwt.anatomy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jwt.JWTClaimsSet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import org.junit.jupiter.api.Test;
 
@@ -119,6 +124,39 @@ class KeyRingTest {
             assertThat(v.verify(token).getSubject()).isEqualTo("u"); // the cached keys work until the cache expires
         }
         assertThat(calls[0]).isEqualTo(3);
+    }
+
+    @Test
+    void aSlowRefetchDoesNotHoldUpRequestsWithAKnownKey() throws Exception {
+        KeyRing ring = ring(true);
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        int[] calls = {0};
+        JwksVerifier v = new JwksVerifier(() -> {
+            if (calls[0]++ > 0) {
+                asked.countDown();
+                try {
+                    answer.await(30, TimeUnit.SECONDS); // the issuer takes its time
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return ring.jwks();
+        }, ring.issuer(), ring.audience(), clock, 300, 30, 30);
+        String token = ring.sign("u");
+        v.verify(token);
+        t[0] += 31;
+        String forged = Algorithms.sign(Algorithms.newKey("ES256", "random"), new JWTClaimsSet.Builder().subject("u").build());
+        CompletableFuture<Void> attacker = CompletableFuture.runAsync(() ->
+                assertThatThrownBy(() -> v.verify(forged)).isInstanceOf(JwksVerifier.UnknownKeyException.class),
+                r -> new Thread(r).start());
+        assertThat(asked.await(30, TimeUnit.SECONDS)).isTrue();
+        try {
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThat(v.verify(token).getSubject()).isEqualTo("u"));
+        } finally {
+            answer.countDown();
+        }
+        attacker.get(30, TimeUnit.SECONDS);
     }
 
     @Test

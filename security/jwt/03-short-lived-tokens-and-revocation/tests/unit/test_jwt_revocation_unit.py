@@ -273,6 +273,50 @@ def test_logout_ends_the_refresh_family_too():
     assert client.post("/refresh", json={"refresh_token": login["refresh_token"]}).status_code == 401
 
 
+def test_logout_with_an_expired_access_token_still_ends_the_refresh_family():
+    clock = Clock()
+    client = TestClient(create_app(service(clock), RefreshTokens(clock)))
+    login = client.post("/login", json={"sub": "alice"}).json()
+    body = {"refresh_token": login["refresh_token"]}
+    clock.t += 331  # nobody clicks "log out" within five minutes
+    r = client.post("/logout", json=body, headers={"Authorization": f"Bearer {login['access_token']}"})
+    assert r.status_code == 401
+    assert client.post("/refresh", json=body).status_code == 401
+
+
+def test_a_refresh_during_a_logout_everywhere_gets_no_token():
+    clock = Clock()
+    svc = service(clock)
+    client = TestClient(create_app(svc, RefreshTokens(clock)))
+    real_issue, real_revoke_all = svc.issue, svc.revoke_all
+
+    def log_in():
+        login = client.post("/login", json={"sub": "alice"}).json()
+        return ({"Authorization": f"Bearer {login['access_token']}"}, {"refresh_token": login["refresh_token"]})
+
+    alice, thief = log_in(), log_in()
+
+    def issue_after_the_logout(sub):  # the refresh token was fine, the logout comes before the access token is made
+        svc.issue = real_issue
+        assert client.post("/logout-all", headers=alice[0]).status_code == 200
+        return real_issue(sub)
+
+    svc.issue = issue_after_the_logout
+    assert client.post("/refresh", json=thief[1]).status_code == 401
+
+    alice, thief = log_in(), log_in()
+    answers = []
+
+    def refresh_after_the_version_moved(sub):  # and the other way round: a whole refresh inside the logout
+        version = real_revoke_all(sub)
+        answers.append(client.post("/refresh", json=thief[1]).status_code)
+        return version
+
+    svc.revoke_all = refresh_after_the_version_moved
+    client.post("/logout-all", headers=alice[0])
+    assert answers == [401]
+
+
 def test_env_app(monkeypatch, tmp_path):
     import importlib
 

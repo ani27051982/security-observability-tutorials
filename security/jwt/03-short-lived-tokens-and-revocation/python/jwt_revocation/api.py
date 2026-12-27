@@ -59,9 +59,11 @@ def create_app(service: TokenService, refresh: RefreshTokens, name: str = "api")
     def do_refresh(req: Refresh) -> dict:
         try:
             sub, new_refresh = refresh.rotate(req.refresh_token)
+            access = service.issue(sub)
+            refresh.check(new_refresh)  # logged out everywhere meanwhile? Then ``access`` has the new version already
         except InvalidRefresh as e:
             raise HTTPException(401, str(e)) from e
-        return {"access_token": service.issue(sub), "refresh_token": new_refresh}
+        return {"access_token": access, "refresh_token": new_refresh}
 
     @app.get("/me")
     def me(authorization: str = Header(default="")) -> dict:
@@ -70,15 +72,18 @@ def create_app(service: TokenService, refresh: RefreshTokens, name: str = "api")
 
     @app.post("/logout")
     def logout(req: Refresh | None = None, authorization: str = Header(default="")) -> dict:
+        # Without its refresh token in the body, whoever holds a copy can still mint new access tokens.
+        # It goes first: the access token has often expired by the time a user logs out.
+        ended = bool(req and refresh.revoke(req.refresh_token))
         claims = checked(authorization)
         service.revoke(bearer(authorization))
-        # Without its refresh token in the body, whoever holds a copy can still mint new access tokens.
-        return {"revoked_jti": claims["jti"], "refresh_revoked": bool(req and refresh.revoke(req.refresh_token))}
+        return {"revoked_jti": claims["jti"], "refresh_revoked": ended}
 
     @app.post("/logout-all")
     def logout_all(authorization: str = Header(default="")) -> dict:
         claims = checked(authorization)
-        return {"version": service.revoke_all(claims["sub"]), "refresh_families": refresh.revoke_user(claims["sub"])}
+        families = refresh.revoke_user(claims["sub"])  # first: a refresh that sees the new version must fail
+        return {"version": service.revoke_all(claims["sub"]), "refresh_families": families}
 
     return app
 

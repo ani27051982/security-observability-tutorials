@@ -210,6 +210,19 @@ def test_a_provider_that_goes_away_during_the_login_is_a_503(path):
     assert browser.app.state.sessions == {}
 
 
+def test_an_error_page_with_status_200_from_the_provider_is_a_503_that_keeps_the_session():
+    clock = Clock()
+    op, _, browser = make(clock=clock)
+    page = TestClient(browser.app, base_url="https://testserver", raise_server_exceptions=False)
+    sign_in(op, page)
+    working = op.network.inner
+    op.network.inner = httpx.MockTransport(lambda request: httpx.Response(200, text="<html>maintenance</html>"))
+    clock.now += 280
+    assert page.get("/bff/api/orders").status_code == 503
+    op.network.inner = working
+    assert page.get("/bff/api/orders").status_code == 200
+
+
 def test_abandoned_logins_and_idle_sessions_are_dropped():
     clock = Clock()
     op, _, browser = make(clock=clock)

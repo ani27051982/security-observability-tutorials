@@ -20,10 +20,14 @@ import traceback
 from typing import Iterable
 
 MASK = "[REDACTED]"
+# Where a URL may hold a secret. The last group tells whether an @ ends it: looking for the @ with (?=@) instead
+# would scan a long line again from every "://".
+URLS = [
+    re.compile(r"(://[^:/\s]*:)([^@\s]+)(@?)"),  # user:password@host and :password@host
+    re.compile(r"(://)([^:/?#@\s]+)(@?)"),  # token@host: a user name alone may be the secret
+]
 PATTERNS = [
-    re.compile(r"(?i)\b(Bearer\s+)()([A-Za-z0-9._~+/-]+=*)"),  # before "token:", which would stop at "Bearer"
-    # user:password@host and :password@host in URLs; the length limit keeps a long line cheap to scan
-    re.compile(r"(://[^:/\s]*:)()([^@\s]{1,256})(?=@)"),
+    re.compile(r"(?i)(?<![A-Za-z0-9_])(Bearer\s+)()([A-Za-z0-9._~+/-]+=*)"),  # not \b: it counts every alphabet
     # ORDERS_DB_PASSWORD=x, api_key: x, password="x y" and "password": "x"; a quoted value goes as a whole
     re.compile(r"(?i)((?:password|passwd|pwd|secret|api[_-]?key|token)[\"']?)(\s*[=:]\s*)"
                r"(\"(?s:.*?)(?:(?<!\\)\"|$)|'(?s:.*?)(?:(?<!\\)'|$)|[^\s,;&'\"]+)"),
@@ -33,6 +37,8 @@ PATTERNS = [
 def redact(text: str, values: Iterable[str]) -> str:
     for v in sorted({v for v in values if v and len(v) >= 4}, key=len, reverse=True):
         text = text.replace(v, MASK)
+    for rx in URLS:
+        text = rx.sub(lambda m: m.group(1) + MASK + "@" if m.group(3) else m.group(), text)
     for rx in PATTERNS:
         text = rx.sub(lambda m: m.group(1) + m.group(2) + MASK, text)
     return text
@@ -50,6 +56,8 @@ class RedactingFilter(logging.Filter):
             message = record.getMessage()
         except (TypeError, ValueError):  # arguments that do not fit the format: logging reports it later
             record.msg = redact(str(record.msg), self.values)
+            return True
+        if record.name == "uvicorn.access":  # its formatter reads the arguments only, and fails without them
             return True
         if record.exc_info:
             message += "\n" + "".join(traceback.format_exception(*record.exc_info)).rstrip()

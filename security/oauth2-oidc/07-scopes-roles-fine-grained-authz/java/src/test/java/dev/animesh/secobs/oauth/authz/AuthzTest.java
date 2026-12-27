@@ -4,6 +4,7 @@
 package dev.animesh.secobs.oauth.authz;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -18,13 +19,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -98,6 +109,35 @@ class AuthzTest {
     }
 
     @Test
+    void aSignedTokenWithAMissingClaimIsRefused() throws Exception {
+        RSAKey key = new RSAKeyGenerator(2048).keyID("k1").generate();
+        byte[] jwks = new JWKSet(key.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
+        OPA.createContext("/jwks", ex -> {
+            ex.sendResponseHeaders(200, jwks.length);
+            try (OutputStream o = ex.getResponseBody()) {
+                o.write(jwks);
+            }
+        });
+        JwtDecoder decoder = new SecurityConfig().jwtDecoder("http://127.0.0.1:" + OPA.getAddress().getPort() + "/jwks",
+                "https://idp.test", "orders-api");
+        assertThat(decoder.decode(signed(key, null)).getSubject()).isEqualTo("id-dave");
+        for (String claim : List.of("exp", "iat", "iss", "sub", "aud")) {
+            String token = signed(key, claim);
+            assertThatThrownBy(() -> decoder.decode(token)).as("without " + claim).isInstanceOf(BadJwtException.class);
+        }
+    }
+
+    static String signed(RSAKey key, String missing) throws Exception {
+        java.util.Date now = new java.util.Date();
+        SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("k1").build(),
+                new JWTClaimsSet.Builder().issuer("https://idp.test").audience("orders-api").subject("id-dave").issueTime(now)
+                        .expirationTime(new java.util.Date(now.getTime() + 300_000)).claim(missing == null ? "x" : missing, null)
+                        .build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+
+    @Test
     void thePolicyDecidesAfterTheScopeCheck() throws Exception {
         INPUTS.clear();
         mvc.perform(post("/orders/2/refund").with(as("dave", "supervisor", "orders.read orders.refund")))
@@ -131,14 +171,14 @@ class AuthzTest {
 
     @Test
     void aPolicyEngineThatHangsMeansDenyTooAndSoon() throws Exception {
-        opaDelayMs = 3000;
+        opaDelayMs = 60_000; // far longer than app.opa-timeout
         long started = System.nanoTime();
         try {
             mvc.perform(get("/orders/1").with(as("dave", "supervisor", "orders.read"))).andExpect(status().isForbidden());
         } finally {
             opaDelayMs = 0;
         }
-        assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofMillis(2900));
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofSeconds(30));
     }
 
     @Test

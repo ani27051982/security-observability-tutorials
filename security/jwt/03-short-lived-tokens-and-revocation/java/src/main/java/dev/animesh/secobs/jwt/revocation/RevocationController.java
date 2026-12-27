@@ -5,6 +5,7 @@ package dev.animesh.secobs.jwt.revocation;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,10 +20,19 @@ public class RevocationController {
     private final TokenService service;
     private final RefreshTokens refresh;
 
+    @Autowired
     public RevocationController() throws JOSEException {
-        Stores.DenyList deny = new Stores.DenyList(() -> System.currentTimeMillis() / 1000, 30);
-        this.service = new TokenService(deny, new Stores.Versions(), () -> System.currentTimeMillis() / 1000, 300, 30, true, true);
-        this.refresh = new RefreshTokens(() -> System.currentTimeMillis() / 1000, 14 * 86400);
+        this(new TokenService(new Stores.DenyList(RevocationController::now, 30), new Stores.Versions(),
+                RevocationController::now, 300, 30, true, true), new RefreshTokens(RevocationController::now, 14 * 86400));
+    }
+
+    RevocationController(TokenService service, RefreshTokens refresh) {
+        this.service = service;
+        this.refresh = refresh;
+    }
+
+    private static long now() {
+        return System.currentTimeMillis() / 1000;
     }
 
     @ExceptionHandler({TokenService.Invalid.class, RefreshTokens.InvalidRefresh.class})
@@ -47,8 +57,10 @@ public class RevocationController {
 
     @PostMapping("/refresh")
     public Map<String, Object> refresh(@RequestBody Map<String, String> body) throws Exception {
-        RefreshTokens.Rotated r = refresh.rotate(body.getOrDefault("refresh_token", ""));
-        return Map.of("access_token", service.issue(r.sub()), "refresh_token", r.refreshToken());
+        RefreshTokens.Rotated r = refresh.rotate(String.valueOf(body.get("refresh_token")));
+        String access = service.issue(r.sub());
+        refresh.check(r.refreshToken()); // logged out everywhere meanwhile? Then access has the new version already
+        return Map.of("access_token", access, "refresh_token", r.refreshToken());
     }
 
     @GetMapping("/me")
@@ -60,16 +72,18 @@ public class RevocationController {
     @PostMapping("/logout")
     public Map<String, Object> logout(@RequestHeader(value = "Authorization", defaultValue = "") String auth,
                                       @RequestBody(required = false) Map<String, String> body) throws Exception {
+        // Without its refresh token in the body, whoever holds a copy can still mint new access tokens.
+        // It goes first: the access token has often expired by the time a user logs out.
+        boolean ended = body != null && refresh.revoke(String.valueOf(body.get("refresh_token")));
         checked(auth);
         String jti = service.revoke(auth.replaceFirst("^Bearer ", "")).getJWTID();
-        // Without its refresh token in the body, whoever holds a copy can still mint new access tokens.
-        boolean ended = body != null && refresh.revoke(body.getOrDefault("refresh_token", ""));
         return Map.of("revoked_jti", jti, "refresh_revoked", ended);
     }
 
     @PostMapping("/logout-all")
     public Map<String, Object> logoutAll(@RequestHeader(value = "Authorization", defaultValue = "") String auth) throws Exception {
         JWTClaimsSet c = checked(auth);
-        return Map.of("version", service.revokeAll(c.getSubject()), "refresh_families", refresh.revokeUser(c.getSubject()));
+        int families = refresh.revokeUser(c.getSubject()); // first: a refresh that sees the new version must fail
+        return Map.of("version", service.revokeAll(c.getSubject()), "refresh_families", families);
     }
 }

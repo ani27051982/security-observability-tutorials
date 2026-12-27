@@ -96,7 +96,7 @@ class WithdrawIn(BaseModel):
     amount: int = Field(gt=0, le=MAX_INT)
 
 
-OrderId = Annotated[int, Path(le=MAX_INT)]
+OrderId = Annotated[int, Path(ge=-MAX_INT, le=MAX_INT)]
 Clock = Callable[[], dt.datetime]
 # payout(ref, user, amount): returning means paid, PayoutRefused means never paid, any other exception
 # means nobody knows. ``ref`` is the idempotency key: the bank pays one ref at most once.

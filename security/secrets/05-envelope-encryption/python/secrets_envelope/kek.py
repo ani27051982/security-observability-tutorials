@@ -59,8 +59,8 @@ class LocalKeyRing:
     def retire_below(self, version: int) -> None:
         if version > self._primary:
             raise ValueError(f"cannot retire below {version}, latest key version is {self._primary}")
-        for v in [v for v in self._keys if v < version]:
-            del self._keys[v]  # destroyed: everything still wrapped by it is unreadable (crypto-shredding)
+        for v in [v for v in list(self._keys) if v < version]:  # a copy: a rotation may add a key meanwhile
+            self._keys.pop(v, None)  # destroyed: everything still wrapped by it is unreadable (crypto-shredding)
 
     def wrap(self, dek: bytes, aad: bytes) -> tuple[int, bytes]:
         version = self._primary  # read once: a rotation in between must not change the label

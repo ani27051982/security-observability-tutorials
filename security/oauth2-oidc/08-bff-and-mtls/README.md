@@ -55,7 +55,7 @@ The BFF keeps all tokens on the server. The unit test collects every response th
 * Login transaction cookie `bff_tx`: `Secure; HttpOnly; SameSite=Lax; Path=/bff/callback` (it must survive the cross-site redirect back from the IdP).
 * Session cookie `__Host-bff`: `Secure; HttpOnly; SameSite=Strict; Path=/`, no `Domain` (the `__Host-` prefix makes browsers enforce the last two).
 * `/bff/api/orders` refreshes the access token when less than 30 s is left, keeps the rotated refresh token, and ends the session with 401 if the IdP refuses it (`invalid_grant`). Requests that arrive together share one refresh.
-* An IdP that gives no usable answer (refused connection, timeout, 5xx, 429, `invalid_client`) is a 503 with `Retry-After`; the session stays. Requests that waited for that refresh get the 503 at once.
+* An IdP that gives no usable answer (refused connection, timeout, 5xx, 429, `invalid_client`, an error page instead of JSON) is a 503 with `Retry-After`; the session stays. Requests that waited for that refresh get the 503 at once.
 * A login that is not finished within 600 s and a session that nobody used for 30 minutes are dropped, with their tokens.
 * An orders service that is unreachable, silent for 10 s or answers with something else than JSON is a 502.
 * `POST /bff/logout` requires `X-CSRF: 1` and `Origin` equal to the app's origin.

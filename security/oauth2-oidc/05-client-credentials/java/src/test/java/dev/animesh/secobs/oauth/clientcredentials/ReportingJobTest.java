@@ -68,6 +68,7 @@ class ReportingJobTest {
     static volatile int apiStatus = 200;
     static volatile int tokenStatus = 200;
     static volatile long delayMs = 0;
+    static volatile String page;
 
     static {
         try {
@@ -95,6 +96,8 @@ class ReportingJobTest {
                 send(ex, 401, "{}");
             } else if (apiStatus >= 500) {
                 send(ex, apiStatus, "{}");
+            } else if (page != null) {
+                send(ex, 200, page);
             } else {
                 send(ex, 200, "{\"orders\":[{\"id\":1},{\"id\":2}],\"caller\":\"reporting-job\"}");
             }
@@ -151,6 +154,7 @@ class ReportingJobTest {
         apiStatus = 200;
         tokenStatus = 200;
         delayMs = 0;
+        page = null;
     }
 
     @Test
@@ -190,12 +194,16 @@ class ReportingJobTest {
         apiStatus = 503;
         mvc.perform(get("/report")).andExpect(status().isBadGateway()).andExpect(jsonPath("$.status").value(503));
         apiStatus = 200;
-        delayMs = 3000; // longer than app.timeout: the job does not wait for an API that hangs
+        delayMs = 60_000; // far longer than app.timeout: the job does not wait for an API that hangs
         long started = System.nanoTime();
         mvc.perform(get("/report")).andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.error").value("orders API unreachable"));
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(2900));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(30));
         delayMs = 0;
+        page = "<html>maintenance</html>";
+        mvc.perform(get("/report")).andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("orders API gave no JSON answer"));
+        page = null;
         authorizedClients.removeAuthorizedClient(ClientConfig.REGISTRATION, "anonymousUser");
         tokenStatus = 500;
         mvc.perform(get("/report")).andExpect(status().isBadGateway()).andExpect(jsonPath("$.error").value("no token"));

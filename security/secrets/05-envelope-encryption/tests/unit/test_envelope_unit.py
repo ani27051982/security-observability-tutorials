@@ -120,6 +120,20 @@ def test_the_primary_can_not_be_retired(make):
     assert envelope.decrypt(kek, env, b"r") == b"x"
 
 
+def test_two_retirements_at_once_are_not_an_error():
+    class RetiredMeanwhile(dict):
+        def __iter__(self):
+            found = list(self.keys())
+            self.pop(1, None)  # another request destroys version 1 while we look
+            return iter(found)
+
+    ring = LocalKeyRing()
+    ring.rotate()
+    ring._keys = RetiredMeanwhile(ring._keys)
+    ring.retire_below(2)
+    assert list(ring._keys.keys()) == [2]
+
+
 def test_rewrap_of_a_current_record_is_a_no_op(ring):
     env = envelope.encrypt(ring, b"x", b"r")
     assert envelope.rewrap(ring, env, b"r") is env

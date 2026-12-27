@@ -127,10 +127,10 @@ curl -s -XPOST localhost:8407/orders/2/refund -H "Authorization: Bearer $TOKEN"
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_authz_unit.py` | unit | `opa test` 8/8, `opa fmt`, `opa check --strict`; 12 decisions with `opa eval`; the API sends the right input; no scope, no policy call; deny is 403 with reasons; four ways OPA can fail are all deny; the API against a real `opa run --server` |
+| `tests/unit/test_authz_unit.py` | unit | `opa test` 8/8, `opa fmt`, `opa check --strict`; 12 decisions with `opa eval`; the API sends the right input; a slow JWKS endpoint holds up no other request, an error page there is a 401; no scope, no policy call; deny is 403 with reasons; four ways OPA can fail are all deny; the API against a real `opa run --server` |
 | `tests/regression/test_authz_regression.py` | regression | all 32 user × action × order decisions and reasons |
 | `tests/integration/test_authz_keycloak_opa.py` | integration | Keycloak tokens carry roles, region and scopes; OPA in Docker; 10 requests through the Python **and** the Java API give the expected status, including a supervisor whose app lacks `orders.refund` (403) |
-| `java/.../AuthzTest.java` | unit (Java) | authority mapping; `@PreAuthorize` sends the right input; no scope, no policy call; role-only rule; OPA down or hanging is deny |
+| `java/.../AuthzTest.java` | unit (Java) | authority mapping; `@PreAuthorize` sends the right input; a signed token without `exp` or another required claim is refused; no scope, no policy call; role-only rule; OPA down or hanging is deny |
 
 ## Failure modes
 

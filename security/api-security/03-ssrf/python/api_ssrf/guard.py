@@ -12,8 +12,8 @@ Rules, each one closing a bypass the tests show:
 * the connection goes to the **IP we checked** (pinning), so a second DNS answer cannot change it
   (DNS rebinding); the original host name travels in the ``Host`` header (and SNI for https);
 * redirects are followed by hand, every hop re-validated; at most ``max_redirects``;
-* one time limit for the whole fetch (a per-read timeout never ends when a byte arrives now and then)
-  and a response size cap; compressed replies are refused, because a few hundred bytes of nested gzip
+* one time limit for the whole fetch (a per-read timeout never ends when a byte arrives now and then;
+  only a name lookup cannot be interrupted, so the limit acts right after it) and a response size cap; compressed replies are refused, because a few hundred bytes of nested gzip
   unpack to many megabytes before a cap on the unpacked size can act.
 
 ``lab_public_nets`` exists only so the integration test can treat 127.0.0.2 as "the internet".
@@ -31,6 +31,8 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 Resolver = Callable[[str], list[str]]
+
+RELAY_6TO4 = ipaddress.ip_network("192.88.99.0/24")  # retired by RFC 7526, but is_global still says True
 
 
 class Blocked(Exception):
@@ -61,7 +63,7 @@ def address_problem(ip_text: str, lab_public: tuple[ipaddress._BaseNetwork, ...]
             return f"{ip} is {name[3:].replace('_', '-')}"
     if getattr(ip, "is_site_local", False):  # fec0::/10: deprecated, and is_global still says True
         return f"{ip} is site-local"
-    if not ip.is_global:
+    if not ip.is_global or ip in RELAY_6TO4:
         return f"{ip} is not globally routable"
     return None
 
@@ -153,7 +155,7 @@ async def _follow(url: str, policy: Policy, resolver: Resolver, transport: httpx
             ext = {"sni_hostname": t.host} if t.scheme == "https" else {}
             async with client.stream("GET", f"{t.scheme}://{ip_host}:{t.port}{t.path}", headers={"Host": host_header},
                                      extensions=ext) as resp:
-                if resp.is_redirect:
+                if resp.is_redirect and "location" in resp.headers:
                     url = urljoin(url, resp.headers["location"])
                     continue
                 if resp.headers.get("content-encoding", "identity") != "identity":

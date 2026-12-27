@@ -63,6 +63,7 @@ def test_numbers_no_database_column_can_hold_are_a_client_error_on_fixed(fixed):
         assert fixed.post("/wallet/withdraw", json={"user": "alice", "amount": amount}).status_code == status
     assert fixed.post(f"/orders/{10**30}/pay").status_code == 422
     assert fixed.post(f"/orders/{10**30}/ship").status_code == 422
+    assert fixed.post(f"/orders/{-10**30}/ship").status_code == 422
     assert balance(fixed) == 10_000
 
 

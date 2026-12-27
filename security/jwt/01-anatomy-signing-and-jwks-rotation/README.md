@@ -129,8 +129,9 @@ old.state = "retiring";
 old.retireAt = now + overlap();
 ```
 
-**The verifier** (`verifier.py`, `JwksVerifier.java`). Three branches decide whether to fetch, under a lock,
-so parallel requests share one fetch:
+**The verifier** (`verifier.py`, `JwksVerifier.java`). A known key in a fresh cache is used at once. Otherwise these
+branches decide whether to fetch, under a lock, so parallel requests share one fetch and a slow issuer holds up only
+the requests that need it:
 
 ```python
 if self.fetched_at is None or now - self.fetched_at >= self.cache_ttl:
@@ -163,7 +164,7 @@ version does the same with nimbus.
 
 ```bash
 make test          # unit, regression, integration (needs Java and Maven for the cross-language tests)
-make unit          # 35 fast tests
+make unit          # 36 fast tests
 make java          # JUnit 5 + JaCoCo 90% gate
 make node          # node:test (from ../, with npm ci)
 make run           # issuer + resource server on 127.0.0.1:8080 (LAB_ADMIN=1 enables /admin/rotate)
@@ -174,7 +175,7 @@ curl -s localhost:8080/.well-known/jwks.json | jq
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_jwt_anatomy_unit.py` | unit | anatomy by hand; 4 algorithms round-trip and detect tampering; public JWKs have no private members; HS256 never published; pre-publication avoids the unknown-kid window; overlap and purge; refetch rate limit (2 fetches for 1,000 forged kids, one per 30 s to an unreachable issuer); iss/aud/exp/nbf with leeway and required claims |
+| `tests/unit/test_jwt_anatomy_unit.py` | unit | anatomy by hand; 4 algorithms round-trip and detect tampering; public JWKs have no private members; HS256 never published; pre-publication avoids the unknown-kid window; overlap and purge; refetch rate limit (2 fetches for 1,000 forged kids, one per 30 s to an unreachable issuer), and a slow refetch blocks no request with a known key; iss/aud/exp/nbf with leeway and required claims |
 | `tests/regression/test_jwt_anatomy_regression.py` | regression | token sizes per algorithm, JWK members per key type, the rotation timeline |
 | `tests/integration/test_jwt_anatomy_integration.py` | integration | separate issuer and resource-server processes rotate over HTTP; Java verifies Python's ES256 tokens and Python verifies Java's RS256 tokens via each other's JWKS |
 | `java/src/test/...` | Java unit | the same rules with nimbus, MockMvc for the HTTP surface (97% lines) |
@@ -188,8 +189,8 @@ curl -s localhost:8080/.well-known/jwks.json | jq
 | Old key removed at rotation | users logged out mid-session | keep it `retiring` for TTL + skew + cache TTL (660 s here) |
 | Verifier refetches on every unknown kid | the IdP's JWKS endpoint melts under a token-spraying attack | one refetch per `min_refetch_interval` (30 s) |
 | `alg` taken from the token | algorithm confusion ([lesson 02](../02-validation-pitfalls/)) | algorithm from the JWK, one per key |
-| Issuer unreachable | every request asks it again, or every user gets a 401 | failed fetches are rate limited; cached keys work until the TTL, then 503 |
-| A leaked signing key | whoever has it can sign any token | `compromise(kid)`: out of the JWKS now, the next key signs, accept the logouts. Verifiers keep the leaked key until their cache expires (up to 300 s here), so restart them or flush the cache if that is too long |
+| Issuer unreachable | every request asks it again, or every user gets a 401 | failed fetches are rate limited; cached keys work until the TTL, then 503. One failed fetch at that moment means up to 30 s of 503, so production verifiers renew early or keep the last keys for a bounded time ([resource server](../../oauth2-oidc/04-resource-server/)) |
+| A leaked signing key | whoever has it can sign any token | `compromise(kid)` (Python version): out of the JWKS now, the next key signs, accept the logouts. Verifiers keep the leaked key until their cache expires (up to 300 s here), so restart them or flush the cache if that is too long |
 | HS256 secret shared with verifiers | any verifier can mint admin tokens | asymmetric keys; `public_jwk` refuses to publish a secret |
 
 ## Real-world notes

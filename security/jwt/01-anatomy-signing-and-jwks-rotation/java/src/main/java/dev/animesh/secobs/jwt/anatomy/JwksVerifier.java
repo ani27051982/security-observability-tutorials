@@ -44,8 +44,8 @@ public class JwksVerifier {
     private final long cacheTtl;
     private final long minRefetchInterval;
     private final long leeway;
-    private Map<String, JWK> keys = Map.of();
-    private Long fetchedAt;
+    private volatile Map<String, JWK> keys = Map.of();
+    private volatile Long fetchedAt;
     private Long failedAt;
     private int fetches;
 
@@ -92,7 +92,16 @@ public class JwksVerifier {
         return true;
     }
 
-    private synchronized JWK keyFor(String kid) throws UnknownKeyException {
+    private JWK keyFor(String kid) throws UnknownKeyException {
+        Long at = fetchedAt;
+        JWK known = keys.get(kid);
+        if (known != null && at != null && clock.getAsLong() - at < cacheTtl) {
+            return known; // without the lock: somebody else's unknown kid and a slow issuer must not hold this up
+        }
+        return refreshedKeyFor(kid);
+    }
+
+    private synchronized JWK refreshedKeyFor(String kid) throws UnknownKeyException {
         long now = clock.getAsLong();
         if (fetchedAt == null || now - fetchedAt >= cacheTtl) {
             if (!tryRefresh(now)) {

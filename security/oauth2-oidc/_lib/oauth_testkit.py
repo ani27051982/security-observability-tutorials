@@ -85,7 +85,9 @@ Route = Callable[[str, dict, bytes], tuple[int, Any]]
 
 
 class FakeIdP:
-    """Serve JSON routes on 127.0.0.1; ``routes[path]`` is a dict or a callable(method, headers, body)."""
+    """Serve JSON routes on 127.0.0.1; ``routes[path]`` is a dict or a callable(method, headers, body).
+
+    A payload of type bytes is sent as it is."""
 
     def __init__(self) -> None:
         self.routes: dict[str, Any] = {}
@@ -109,7 +111,7 @@ class FakeIdP:
                     status, payload = route(method, dict(self.headers), body)
                 else:
                     status, payload = 200, route
-                raw = json.dumps(payload).encode()
+                raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(raw)))

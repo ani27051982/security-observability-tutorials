@@ -66,6 +66,9 @@ class JwksVerifier:
         return True
 
     def _key_for(self, kid: str) -> jwt.PyJWK:
+        fetched_at, key = self.fetched_at, self.keys.get(kid)
+        if key and fetched_at is not None and self.clock() - fetched_at < self.cache_ttl:
+            return key  # without the lock: somebody else's unknown kid and a slow issuer must not hold this up
         with self._lock:
             now = self.clock()
             if self.fetched_at is None or now - self.fetched_at >= self.cache_ttl:

@@ -84,7 +84,7 @@ class Dripping(http.server.BaseHTTPRequestHandler):
     """Answers at once, then sends one byte of the reply every 0.2 s: no single read ever times out."""
 
     def do_POST(self):
-        reply = b'{"active": false}'
+        reply = b'{"active": false}' + b" " * 100
         self.send_response(200)
         self.send_header("Content-Length", str(len(reply)))
         self.end_headers()
@@ -104,7 +104,7 @@ def test_a_dripping_dependency_cannot_hold_a_request_on_fixed():
         c = TestClient(fixed_app.create_app(auth_url=f"http://127.0.0.1:{server.server_address[1]}/introspect"))
         started = time.monotonic()
         assert get_report(c).status_code == 503
-        assert time.monotonic() - started < 2  # the whole reply would take 3.4 s
+        assert time.monotonic() - started < 10  # the whole reply would take 23 s
         server.shutdown()
 
 
@@ -224,6 +224,8 @@ def test_successful_transfer_on_both(side):
 def test_balances_read_during_transfers_are_whole(side):
     c = TestClient(APPS[side].create_app(), raise_server_exceptions=False)
     transfer = {"source": "alice", "target": "bob", "amount": 1}
+    threads = set()  # who runs statements on the shared connection: a second thread could land inside a transaction
+    c.app.state.db.set_trace_callback(lambda sql: threads.add(threading.get_ident()))
 
     def call(i: int) -> tuple[int, int]:
         if i % 2:
@@ -233,3 +235,4 @@ def test_balances_read_during_transfers_are_whole(side):
 
     with c, ThreadPoolExecutor(max_workers=8) as pool:
         assert set(pool.map(call, range(1000))) == {(200, 2000)}
+    assert len(threads) == 1

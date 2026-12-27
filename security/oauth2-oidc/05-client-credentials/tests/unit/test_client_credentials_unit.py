@@ -192,6 +192,50 @@ def test_an_outage_is_a_502_not_a_500(method, path, down):
     assert r.json()["error"] == ("no token" if down == "token" else "orders API unreachable")
 
 
+@pytest.mark.parametrize("answer", [
+    httpx.Response(200, headers={"content-type": "application/json"}, text="<html>maintenance</html>"),
+    httpx.Response(200, text="<html>maintenance</html>"),
+    httpx.Response(200, json={"error": "try later"}),
+    httpx.Response(200, json=["t1"]),
+])
+def test_a_200_without_a_token_is_a_token_error(answer):
+    w = World()
+    http = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: answer))
+    p = ClientCredentialsProvider("http://idp/token", "reporting-job", "s3cret", http=http, clock=w.clock)
+    with pytest.raises(TokenError, match="access_token"):
+        run(p.token())
+
+
+def test_an_error_page_with_status_200_from_the_orders_api_is_a_502():
+    w = World()
+
+    async def handle(request):
+        return await w.handle(request) if "token" in request.url.path else httpx.Response(200, text="<html>")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    provider = ClientCredentialsProvider("http://idp/token", "reporting-job", "s3cret", http=http, clock=w.clock)
+    tc = TestClient(create_app(provider, "http://api", http=http), raise_server_exceptions=False)
+    for r in (tc.get("/report"), tc.post("/report/annotate")):
+        assert (r.status_code, r.json()["detail"]) == (502, "no JSON answer")
+
+
+def test_a_token_refused_by_the_api_during_a_failing_renewal_is_not_served():
+    w = World()
+
+    def handle(request):
+        if p.fetches == 1:
+            return httpx.Response(200, json={"access_token": "t1", "expires_in": 300})
+        p.invalidate("t1")  # while the renewal is on its way, another request got a 401 with the old token
+        return httpx.Response(503)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    p = ClientCredentialsProvider("http://idp/token", "reporting-job", "s3cret", http=http, clock=w.clock)
+    assert run(p.token()) == "t1"
+    w.now += 275
+    with pytest.raises(TokenError, match="503"):
+        run(p.token())
+
+
 def test_while_the_idp_is_down_the_cached_token_serves_until_it_expires():
     w = World()
     p = w.provider()

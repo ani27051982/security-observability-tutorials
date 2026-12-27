@@ -50,16 +50,24 @@ def test_known_values_and_patterns_are_masked(fake):
     '{{"user": "orders", "password": "{v}"}}',
     "{{'client_secret': 'two words {v}'}}",
     "token: Bearer {v}",
+    "\u4ee4\u724cBearer {v}",  # right after a letter of another alphabet
     "redis://:{v}@cache:6379/0",  # no user name, the usual form for Redis
+    "clone https://{v}@github.com/acme/orders.git",  # no password, the usual form for a Git token
 ])
 def test_patterns_catch_values_nobody_registered(line, fake):
     text = redact.redact(line.format(v=fake["db_password"]), [])
     assert fake["db_password"] not in text and redact.MASK in text
 
 
+def test_a_long_password_in_a_url_is_masked_and_a_user_name_beside_it_stays():
+    iam_token = "db:5432/?Action=connect&X-Amz-Security-Token=" + "A1b2" * 500  # AWS RDS IAM: over 1,000 characters
+    assert redact.redact(f"postgresql://orders:{iam_token}@db/orders", []) == "postgresql://orders:[REDACTED]@db/orders"
+    assert redact.redact("GET https://api.example/users/a@b?x=c@d", []) == "GET https://api.example/users/a@b?x=c@d"
+
+
 def test_redacting_a_long_line_takes_linear_time():
     started = time.process_time()
-    for piece in ("://a:x", "://a:", "password", 'password="', "password  "):
+    for piece in ("://a:x", "://a:", "://a", "password", 'password="', "password  "):
         redact.redact(piece * 8000, [])
     redact.redact('password="' + "\\x" * 50_000, [])
     assert time.process_time() - started < 1.0  # a pattern that rescans the line needs several seconds
@@ -85,9 +93,11 @@ def test_process_wide_install_keeps_arguments_and_replaces_itself(fake, caplog):
     log.warning("%s asked for %s, status %d", "127.0.0.1", f"/orders?q={pw}", 200)
     log.warning("first-value-1234 %(user)s", {"user": pw})
     log.warning("login failed: %s", ValueError(pw))
-    access, mapping, error = caplog.records
+    logging.getLogger("uvicorn.access").warning('%s - "%s %s HTTP/%s" %d', "127.0.0.1", "GET", "/config?password=", "1.1", 200)
+    access, mapping, error, empty = caplog.records
     assert access.args == ("127.0.0.1", "/orders?q=[REDACTED]", 200)
     assert mapping.getMessage() == "first-value-1234 [REDACTED]" and error.getMessage() == "login failed: [REDACTED]"
+    assert empty.args == ("127.0.0.1", "GET", "/config?password=", "1.1", 200)  # HTTP/1.1 is not the password
 
 
 def test_a_wrong_format_string_does_not_break_the_caller(fake, monkeypatch):
@@ -127,12 +137,14 @@ def test_a_served_app_never_prints_a_secret(lesson, fake):
                 break
             except OSError:
                 time.sleep(0.1)
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz?password=", timeout=5)
     finally:
         proc.terminate()
         out, _ = proc.communicate(timeout=30)
     assert fake["db_password"] not in out and fake["payments_api_key"] not in out and "typed-into-a-url" not in out
     assert "connecting to postgresql://orders:[REDACTED]@127.0.0.1/orders" in out
     assert '"GET /config?password=[REDACTED]&key=[REDACTED] HTTP/1.1" 200' in out  # the access log still works
+    assert '"GET /healthz?password= HTTP/1.1" 200' in out and "Logging error" not in out  # no way out of the log
 
 
 def test_uvicorn_refuses_to_start_without_secrets(lesson, fake):

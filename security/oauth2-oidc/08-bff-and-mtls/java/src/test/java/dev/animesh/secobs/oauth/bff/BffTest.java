@@ -300,13 +300,13 @@ class BffTest {
     @Test
     void anOrdersServiceThatNeverAnswersIsGivenUpToo() throws Exception {
         MockHttpSession session = login();
-        DELAY_MS.set(3_000);
+        DELAY_MS.set(60_000); // far longer than app.orders-timeout
         long start = System.nanoTime();
         try {
             mvc.perform(get("/api/orders").session(session)).andExpect(status().isBadGateway());
         } finally {
             DELAY_MS.set(0);
         }
-        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(2_900));
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(30));
     }
 }

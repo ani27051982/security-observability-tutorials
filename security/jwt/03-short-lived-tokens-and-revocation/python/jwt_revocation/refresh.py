@@ -61,21 +61,27 @@ class RefreshTokens:
         return token
 
     def issue(self, sub: str) -> str:
+        ver = self._version(sub)  # may be a call to Redis: not under the lock
         with self._lock:
-            return self._new(sub, secrets.token_hex(8), self._version(sub))
+            return self._new(sub, secrets.token_hex(8), ver)
 
     def rotate(self, token: str) -> tuple[str, str]:
         """Return (sub, new refresh token); raise on unknown, expired, revoked or reused tokens."""
+        entry = self.check(token)
         with self._lock:
-            entry = self.entries.get(self._h(token))
-            if (entry is None or entry.family in self.revoked_families or entry.exp <= self.clock()
-                    or entry.ver != self._version(entry.sub)):
-                raise InvalidRefresh("unknown, expired or revoked refresh token")
             if entry.used:
                 self.revoked_families.add(entry.family)
                 raise ReuseDetected(f"refresh token reused: family {entry.family} revoked")
             entry.used = True
             return entry.sub, self._new(entry.sub, entry.family, entry.ver)
+
+    def check(self, token: str) -> Entry:
+        """The entry of a token whose family is alive; raise ``InvalidRefresh`` otherwise."""
+        entry = self.entries.get(self._h(token))
+        if (entry is None or entry.family in self.revoked_families or entry.exp <= self.clock()
+                or entry.ver != self._version(entry.sub)):
+            raise InvalidRefresh("unknown, expired or revoked refresh token")
+        return entry
 
     def revoke(self, token: str) -> bool:
         """Log out one device: end the family this token belongs to. False for a token we do not know."""

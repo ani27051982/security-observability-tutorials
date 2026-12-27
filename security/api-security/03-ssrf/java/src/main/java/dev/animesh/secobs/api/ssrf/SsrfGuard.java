@@ -50,9 +50,9 @@ public final class SsrfGuard {
 
     // From the IANA special-purpose registries. ::/8 holds IPv4-compatible addresses and both NAT64 prefixes,
     // 2002::/16 is 6to4, 2001::/23 includes Teredo: all of them can carry an internal IPv4 address.
-    static final List<Cidr> NOT_GLOBAL = List.of("0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15",
-            "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "::/8", "100::/64", "2001::/23", "2001:db8::/32", "2002::/16",
-            "3fff::/20", "5f00::/16", "fc00::/7").stream()
+    static final List<Cidr> NOT_GLOBAL = List.of("0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24",
+            "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "::/8", "100::/64", "100:0:0:1::/64",
+            "2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20", "5f00::/16", "fc00::/7").stream()
             .map(Cidr::parse).toList();
 
     private SsrfGuard() {}

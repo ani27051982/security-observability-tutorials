@@ -76,7 +76,8 @@ authentication control: they slow guessing, they do not stop a correct guess.
   carry `RateLimit` with the remaining count.
 - Client IP: with N trusted proxies, the N-th entry from the right of `X-Forwarded-For`; requests not from a
   trusted proxy are keyed by their own peer address; several header lines count as one list; header values are
-  parsed as IP literals only (no DNS), and an entry that is not an address falls back to the peer.
+  parsed as IP literals only (no DNS), and an entry that is not an address falls back to the peer;
+  `::ffff:10.0.0.1`, the way an IPv6 socket reports an IPv4 peer, counts as `10.0.0.1`.
 - IPv6 clients share one bucket per /64 network.
 - In memory, a bucket that is full again is dropped.
 - `LIMITER=redis`: the same bucket as one atomic Lua script; keys expire once a bucket would be full.
@@ -148,7 +149,7 @@ still spends the IP token, which is right: it was an attempt from that IP.
 
 ```bash
 make test          # unit, regression, integration (redis:8.12.2-alpine, two replicas, the Java app)
-make unit          # 28 tests
+make unit          # 29 tests
 make java          # 98% lines
 LIMITER=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
 for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: Bearer lab-token-alice' localhost:8080/fixed/orders; done

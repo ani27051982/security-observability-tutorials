@@ -18,6 +18,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.ConnectionConfig;
@@ -25,6 +27,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.io.CloseMode;
 import org.apache.hc.core5.util.Timeout;
 
@@ -69,26 +72,46 @@ public final class Fetchers {
         try (CloseableHttpClient client = HttpClients.custom().disableRedirectHandling()
                 .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(resolver)
                         .setDefaultConnectionConfig(timeouts).build()).build()) {
-            // Socket timeouts restart with every byte. This alarm does not: it closes the client, all hops included.
-            alarm = ALARM.schedule(() -> client.close(CloseMode.IMMEDIATE), TOTAL_SECONDS, TimeUnit.SECONDS);
+            // Socket timeouts restart with every byte. This alarm does not. Closing the client ends open connections;
+            // cancelling the request stops one that is still being set up (a name lookup cannot be interrupted).
+            AtomicBoolean late = new AtomicBoolean();
+            AtomicReference<HttpGet> running = new AtomicReference<>();
+            alarm = ALARM.schedule(() -> {
+                late.set(true);
+                HttpGet get = running.get();
+                if (get != null) {
+                    get.cancel();
+                }
+                client.close(CloseMode.IMMEDIATE);
+            }, TOTAL_SECONDS, TimeUnit.SECONDS);
             String current = url;
             for (int i = 0; i <= policy.maxRedirects(); i++) {
                 URI target = SsrfGuard.checkUrl(current, policy);
                 hops.add(target.getHost());
+                HttpGet get = new HttpGet(target);
+                running.set(get);
+                if (late.get()) {
+                    throw new IOException("not finished after " + TOTAL_SECONDS + " s");
+                }
+                AtomicReference<String> next = new AtomicReference<>();
                 Result r;
                 try {
-                    r = client.execute(new HttpGet(target), resp -> {
+                    r = client.execute(get, resp -> {
                         Header location = resp.getFirstHeader("Location");
                         if (resp.getCode() >= 300 && resp.getCode() < 400 && location != null) {
-                            return new Result(resp.getCode(), location.getValue().getBytes(), hops);
+                            next.set(location.getValue());
+                            return null;
                         }
-                        return new Result(resp.getCode(), read(resp.getEntity().getContent(), policy.maxBytes()), hops);
+                        HttpEntity body = resp.getEntity();      // none in a 204 or 304
+                        return new Result(resp.getCode(), body == null ? new byte[0] : read(body.getContent(), policy.maxBytes()), hops);
                     });
                 } catch (java.net.UnknownHostException e) {
                     throw new SsrfGuard.Blocked(e.getMessage().replaceFirst("^blocked: ", ""));
+                } catch (IllegalStateException e) {              // the alarm took the connection or the pool away
+                    throw new IOException("not finished after " + TOTAL_SECONDS + " s", e);
                 }
-                if (r.status() >= 300 && r.status() < 400) {
-                    current = target.resolve(new String(r.body())).toString();
+                if (next.get() != null) {
+                    current = target.resolve(next.get()).toString();
                     continue;
                 }
                 return r;

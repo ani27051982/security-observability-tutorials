@@ -70,7 +70,29 @@ class SsrfTest {
     void theTimeLimitCoversTheWholeReply() {
         long start = System.nanoTime();
         assertThatThrownBy(() -> Fetchers.fixed(cdn + "/drip", policy, resolver)).isInstanceOf(IOException.class);
-        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5));
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(20));
+    }
+
+    @Test
+    void nothingIsSentWhenTheLimitPassedDuringTheNameLookup() {
+        DnsResolver slow = SsrfGuard.guardedResolver(Map.of(), policy.labPublic(), host -> {
+            try {
+                Thread.sleep(4_000);        // a lookup cannot be interrupted, so the limit has to hold after it
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return new InetAddress[] {InetAddress.getByName("127.0.0.2")};
+        });
+        assertThatThrownBy(() -> Fetchers.fixed(cdn + "/counted", policy, slow)).isInstanceOf(IOException.class);
+        assertThat(lab.counted).hasValue(0);
+    }
+
+    @Test
+    void aRedirectWithoutLocationAndAnEmptyReplyAreOrdinaryAnswers() throws Exception {
+        Fetchers.Result choices = Fetchers.fixed(cdn + "/choices", policy, resolver);
+        assertThat(choices.status()).isEqualTo(300);
+        assertThat(body(choices)).isEqualTo("pick one yourself");
+        assertThat(Fetchers.fixed(cdn + "/empty", policy, resolver).status()).isEqualTo(204);
     }
 
     @Test
@@ -96,7 +118,7 @@ class SsrfTest {
         "::ffff:127.0.0.1,loopback", "fd00::1,not globally", "0.0.0.0,unspecified",
         // IPv6 spellings that carry 127.0.0.1 inside: NAT64 (two prefixes), 6to4, Teredo, IPv4-compatible
         "64:ff9b::7f00:1,not globally", "64:ff9b:1::7f00:1,not globally", "2002:7f00:1::,not globally", "2001::7f00:1,not globally",
-        "::7f00:1,not globally", "100::1,not globally", "3fff::1,not globally", "5f00::1,not globally", "fec0::1,private"})
+        "::7f00:1,not globally", "100::1,not globally", "100:0:0:1::1,not globally", "192.88.99.2,not globally", "3fff::1,not globally", "5f00::1,not globally", "fec0::1,private"})
     void nonPublicAddresses(String ip, String reason) throws Exception {
         assertThat(SsrfGuard.addressProblem(InetAddress.getByName(ip), List.of())).contains(reason);
     }
