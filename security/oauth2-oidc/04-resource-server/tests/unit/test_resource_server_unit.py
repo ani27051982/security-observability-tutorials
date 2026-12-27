@@ -76,12 +76,14 @@ def test_no_token_gets_a_challenge_without_an_error_code(api):
     ({"iss": "http://evil.test"}, "token from another issuer"),
     ({"aud": "inventory-api"}, "token is for another audience"),
     ({"aud": None}, 'invalid token: Token is missing the "aud" claim'),
-    ({"exp": int(time.time()) - 31}, "token expired"),
-    ({"nbf": int(time.time()) + 60}, "token not valid yet"),
+    (lambda now: {"exp": now - 31}, "token expired"),
+    (lambda now: {"nbf": now + 60}, "token not valid yet"),
     ({"sub": None}, 'invalid token: Token is missing the "sub" claim'),
     ({"typ": "ID"}, "not an access token"),
 ])
 def test_claims_that_make_a_signed_token_unacceptable(api, idp, over, detail):
+    # times are taken now, not when pytest collects the file: the whole section runs for longer than 30 s before this
+    over = over(int(time.time())) if callable(over) else over
     r = call(api, idp.key.sign(claims(idp, **over)))
     assert r.status_code == 401 and r.json()["detail"] == detail
     assert 'error="invalid_token"' in r.headers["www-authenticate"]
