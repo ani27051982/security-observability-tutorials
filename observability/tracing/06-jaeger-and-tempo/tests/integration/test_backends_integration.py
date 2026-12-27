@@ -84,7 +84,8 @@ def test_both_backends_return_the_same_tree(stack, trace_id):
         "    checkout: POST /checkout [SERVER] ERROR",
         "      payments: charge [SERVER] ERROR",
     ]
-    assert jaeger.services() == ["checkout", "frontend", "payments"]
+    # Jaeger traces its own query API too, so "jaeger" joins the list some time after our first question
+    assert set(jaeger.services()) - {"jaeger"} == {"checkout", "frontend", "payments"}
     record("jaeger_trace.json", f"{stack['jaeger']}/api/v3/traces/{trace_id}")
     record("tempo_trace.json", f"{stack['tempo']}/api/v2/traces/{trace_id}", {"X-Scope-OrgID": "shop"})
 
