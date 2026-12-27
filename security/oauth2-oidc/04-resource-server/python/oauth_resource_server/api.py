@@ -18,6 +18,7 @@ Environment for ``uvicorn oauth_resource_server.api:app``: ``RS_ISSUER``, ``RS_A
 from __future__ import annotations
 
 import os
+import re
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -36,10 +37,13 @@ def settings_from_env(env=os.environ) -> Settings:
 
 
 def _challenge(status: int, error: str | None, description: str, scope: str | None = None) -> JSONResponse:
+    # The description may quote the token (its alg, for one), and RFC 6750 allows no quote, backslash or
+    # control character here: what we cannot send becomes ', and nobody can end the header early.
+    quotable = re.sub(r"[^\x20-\x21\x23-\x5b\x5d-\x7e]", "'", description)
     parts = ['Bearer realm="orders"']
     if error:
         parts.append(f'error="{error}"')
-        parts.append(f'error_description="{description}"')
+        parts.append(f'error_description="{quotable}"')
     if scope:
         parts.append(f'scope="{scope}"')
     return JSONResponse({"error": error or "unauthorized", "detail": description}, status_code=status,

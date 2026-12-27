@@ -60,28 +60,32 @@ def create_app(provider: ClientCredentialsProvider, orders_url: str, http: httpx
     client = OrdersClient(orders_url, provider, http or httpx.AsyncClient(timeout=10))
     app.state.client = client
 
+    @app.exception_handler(TokenError)
+    def no_token(_, e: TokenError):
+        return JSONResponse({"error": "no token", "detail": str(e)}, status_code=502)
+
+    @app.exception_handler(ApiError)
+    def refused(_, e: ApiError):
+        return JSONResponse({"error": "orders API refused", "status": e.status, "detail": e.detail}, status_code=502)
+
+    @app.exception_handler(httpx.HTTPError)
+    def unreachable(_, e: httpx.HTTPError):
+        return JSONResponse({"error": "orders API unreachable", "detail": type(e).__name__}, status_code=502)
+
     @app.get("/healthz")
     def healthz():
         return {"status": "ok"}
 
     @app.get("/report")
     async def report():
-        try:
-            orders = await client.orders()
-        except TokenError as e:
-            return JSONResponse({"error": "no token", "detail": str(e)}, status_code=502)
-        except ApiError as e:
-            return JSONResponse({"error": "orders API refused", "status": e.status, "detail": e.detail}, status_code=502)
+        orders = await client.orders()
         return {"orders": len(orders), "token_requests": provider.fetches, "retries": client.retries,
                 "scope": provider.cached.scope if provider.cached else None}
 
     @app.post("/report/annotate")
     async def annotate():
         """Tries a write the job has no scope for: shows least privilege from the caller's side."""
-        try:
-            return await client.create("report-marker")
-        except ApiError as e:
-            return JSONResponse({"error": "orders API refused", "status": e.status, "detail": e.detail}, status_code=502)
+        return await client.create("report-marker")
 
     return app
 

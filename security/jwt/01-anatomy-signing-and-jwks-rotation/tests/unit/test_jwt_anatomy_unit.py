@@ -4,7 +4,9 @@ Author: Animesh Kumar Dubey
 """
 
 import json
+import threading
 
+import httpx
 import jwt
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +14,7 @@ from fastapi.testclient import TestClient
 from jwt_anatomy import algorithms, anatomy
 from jwt_anatomy.api import create_app
 from jwt_anatomy.keyring import KeyRing, RotationTooEarly
-from jwt_anatomy.verifier import JwksVerifier, UnknownKey
+from jwt_anatomy.verifier import JwksVerifier, KeysUnavailable, UnknownKey
 
 
 class Clock:
@@ -164,6 +166,28 @@ def test_force_purge_and_compromise_remove_keys_now():
     assert ring.active.kid != active and active not in str(ring.jwks())
 
 
+def test_after_a_compromise_the_published_next_key_signs():
+    clock = Clock()
+    ring = KeyRing(clock=clock)
+    verifier = JwksVerifier(ring.jwks, ring.issuer, ring.audience, clock=clock)
+    leaked, nxt = ring.sign("mallory"), ring.states()["next"][0]
+    verifier.verify(ring.sign("bob"))  # caches the JWKS
+    ring.compromise(ring.active.kid)
+    assert ring.active.kid == nxt and len(ring.states()["next"]) == 1
+    assert verifier.verify(ring.sign("bob"))["sub"] == "bob"  # every cached JWKS has this key already
+    assert verifier.verify(leaked)["sub"] == "mallory"  # and still has the leaked one, until the cache expires
+    clock.t += 299
+    ring.compromise(ring.states()["next"][0])  # the key in waiting can leak too
+    clock.t += 1
+    with pytest.raises(UnknownKey):
+        verifier.verify(leaked)
+    clock.t += 299
+    assert ring.rotate().state == "active"
+    single = KeyRing(clock=clock, prepublish=False)
+    single.compromise(single.active.kid)
+    assert len(single.jwks()["keys"]) == 1  # nothing in waiting: a new key, which cached verifiers do not know
+
+
 def test_without_prepublication_a_cached_verifier_rejects_fresh_tokens():
     clock = Clock()
     ring = KeyRing(clock=clock, prepublish=False)
@@ -220,6 +244,58 @@ def test_unknown_kid_refetches_once_then_is_rate_limited():
     assert verifier.fetches == 2  # first load + one refetch, not 1001
 
 
+def test_an_unreachable_issuer_is_asked_every_30_s_not_on_every_request():
+    clock = Clock()
+    ring = KeyRing(clock=clock)
+    calls = []
+
+    def fetch():
+        calls.append(clock.t)
+        if down:
+            raise httpx.ConnectError("issuer is down")
+        return ring.jwks()
+
+    down, token = True, ring.sign("u")
+    verifier = JwksVerifier(fetch, ring.issuer, ring.audience, clock=clock)
+    for _ in range(100):
+        with pytest.raises(KeysUnavailable):
+            verifier.verify(token)
+    assert len(calls) == 1
+    down = False
+    clock.t += 30
+    assert verifier.verify(token)["sub"] == "u"
+    down = True
+    clock.t += 31
+    forged = jwt.encode({"sub": "u"}, "x" * 32, algorithm="HS256", headers={"kid": "random-1"})
+    for _ in range(100):
+        with pytest.raises(UnknownKey):
+            verifier.verify(forged)
+        assert verifier.verify(token)["sub"] == "u"  # the keys in the cache keep working until it expires
+    assert len(calls) == 3
+
+
+def test_parallel_requests_share_one_fetch():
+    ring = KeyRing(clock=Clock())
+    calls, both = [], threading.Barrier(2)
+
+    def slow_fetch():
+        calls.append(1)
+        try:
+            both.wait(0.2)  # a second fetch at the same time would meet us here
+        except threading.BrokenBarrierError:
+            pass
+        return ring.jwks()
+
+    verifier = JwksVerifier(slow_fetch, ring.issuer, ring.audience, clock=ring.clock)
+    token = ring.sign("u")
+    threads = [threading.Thread(target=verifier.verify, args=(token,)) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(calls) == 1
+
+
 def test_verifier_ignores_encryption_keys_and_disallowed_algorithms_and_needs_a_kid():
     clock = Clock()
     ring = KeyRing(clock=clock)
@@ -240,9 +316,25 @@ def test_verifier_checks_issuer_audience_and_required_claims():
     verifier = JwksVerifier(ring.jwks, "https://other.test", ring.audience, clock=clock)
     with pytest.raises(jwt.InvalidIssuerError):
         verifier.verify(ring.sign("u"))
+    verifier = JwksVerifier(ring.jwks, ring.issuer, ring.audience, clock=clock)
+    with pytest.raises(jwt.InvalidAudienceError):
+        verifier.verify(ring.sign("u", {"aud": "another-api"}))
+    for claim in ("exp", "iat", "iss", "aud", "sub"):
+        claims = {"iss": ring.issuer, "aud": ring.audience, "sub": "u", "iat": int(clock.t), "exp": int(clock.t) + 60}
+        del claims[claim]
+        bare = jwt.encode(claims, ring.active.pair.signing, algorithm="ES256", headers={"kid": ring.active.kid})
+        with pytest.raises(jwt.MissingRequiredClaimError, match=claim):
+            verifier.verify(bare)
 
 
 # ---------------------------------------------------------------- HTTP
+def test_me_answers_503_while_the_issuer_is_unreachable():
+    ring = KeyRing()
+    client = TestClient(create_app(ring, jwks_url="http://127.0.0.1:9/jwks.json"), raise_server_exceptions=False)
+    resp = client.get("/me", headers={"Authorization": f"Bearer {ring.sign('u')}"})
+    assert resp.status_code == 503  # not 401: the token may be fine, we could not check it
+
+
 def test_api_issues_publishes_rotates_and_verifies():
     clock = Clock()
     ring = KeyRing(clock=clock)

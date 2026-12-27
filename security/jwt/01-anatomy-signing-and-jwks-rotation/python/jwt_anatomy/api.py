@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .keyring import KeyRing, RotationTooEarly
-from .verifier import JwksVerifier, http_fetch
+from .verifier import JwksVerifier, KeysUnavailable, http_fetch
 
 
 class TokenRequest(BaseModel):
@@ -64,6 +64,8 @@ def create_app(ring: KeyRing, jwks_url: str | None = None, issuer: str | None = 
             claims = verifier.verify(authorization.removeprefix("Bearer "))
         except jwt.InvalidTokenError as e:
             raise HTTPException(401, f"invalid token: {type(e).__name__}") from e
+        except KeysUnavailable as e:  # a 401 would log every user out because the issuer is down
+            raise HTTPException(503, str(e), headers={"Retry-After": "30"}) from e
         return {"sub": claims["sub"], "iss": claims["iss"], "kid": jwt.get_unverified_header(
             authorization.removeprefix("Bearer "))["kid"]}
 

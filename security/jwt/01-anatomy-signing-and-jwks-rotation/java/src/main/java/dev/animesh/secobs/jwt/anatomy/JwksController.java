@@ -84,6 +84,9 @@ public class JwksController {
                     SignedJWT.parse(token).getHeader().getKeyID()));
         } catch (JwksVerifier.InvalidTokenException | ParseException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("detail", "invalid token: " + e.getMessage()));
+        } catch (JwksVerifier.KeysUnavailableException e) { // a 401 would log every user out because the issuer is down
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "30")
+                    .body(Map.of("detail", e.getMessage()));
         }
     }
 

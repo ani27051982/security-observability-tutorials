@@ -52,12 +52,13 @@ class BffTest {
     static final HttpsServer ORDERS;
     static final List<String> BEARERS = TestPki.newLog();
     static final java.util.concurrent.atomic.AtomicBoolean FAILING = new java.util.concurrent.atomic.AtomicBoolean();
+    static final java.util.concurrent.atomic.AtomicLong DELAY_MS = new java.util.concurrent.atomic.AtomicLong();
 
     static {
         try {
             OP = new FakeOp();
             PKI = new TestPki();
-            ORDERS = PKI.ordersServer(BEARERS, FAILING);
+            ORDERS = PKI.ordersServer(BEARERS, FAILING, DELAY_MS);
         } catch (Exception e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -68,6 +69,7 @@ class BffTest {
         r.add("app.oidc.issuer", () -> OP.issuer);
         r.add("app.oidc.client-secret", () -> "test-secret");
         r.add("app.oidc.timeout", () -> "1s");
+        r.add("app.orders-timeout", () -> "1s");
         r.add("app.orders-url", () -> "https://127.0.0.1:" + ORDERS.getAddress().getPort());
         String p = "spring.ssl.bundle.jks.bff.";
         r.add(p + "keystore.location", () -> "file:" + PKI.dir.resolve("bff.p12"));
@@ -279,7 +281,7 @@ class BffTest {
 
     @Test
     void withoutABundleThereIsNoClientCertificateAndAnonymousCallsGoToLogin() throws Exception {
-        assertThat(BffConfig.httpClient(null)).isNotNull();
+        assertThat(BffConfig.httpClient(null, Duration.ofSeconds(1))).isNotNull();
         mvc.perform(get("/api/orders")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/healthz")).andExpect(status().isOk());
     }
@@ -293,5 +295,18 @@ class BffTest {
         } finally {
             FAILING.set(false);
         }
+    }
+
+    @Test
+    void anOrdersServiceThatNeverAnswersIsGivenUpToo() throws Exception {
+        MockHttpSession session = login();
+        DELAY_MS.set(3_000);
+        long start = System.nanoTime();
+        try {
+            mvc.perform(get("/api/orders").session(session)).andExpect(status().isBadGateway());
+        } finally {
+            DELAY_MS.set(0);
+        }
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(2_900));
     }
 }

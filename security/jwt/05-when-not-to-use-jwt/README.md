@@ -122,7 +122,7 @@ ResponseCookie.from("sid", sid).httpOnly(true).secure(true).sameSite("Lax").path
 
 ```bash
 make test          # all levels; integration starts the Python and Java apps
-make unit          # 18 tests
+make unit          # 19 tests
 make java          # 98% lines
 make node          # sizes and sessions with jose
 make run           # then compare: curl -i -X POST localhost:8080/session/login -d '{"sub":"a"}' -H 'Content-Type: application/json'

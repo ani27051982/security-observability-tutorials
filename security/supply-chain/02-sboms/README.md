@@ -39,7 +39,7 @@ And SBOMs change with every release: v1 → v2 of the Python app adds httpx, htt
 
 ## When to use it and when not to
 
-**Generate from the build tool** (Maven, Gradle, a lockfile) for the most accurate identities: it knows the coordinates, the scopes and the resolution. Spring Boot already does it: the parent runs the CycloneDX plugin, embeds `META-INF/sbom/application.cdx.json` in the jar and Actuator serves it at `/actuator/sbom/application`.
+**Generate from the build tool** (Maven, Gradle, a lockfile) for the most accurate identities: it knows the coordinates, the scopes and the resolution. Spring Boot has it prepared: its parent configures the CycloneDX plugin, and once your POM lists that plugin the jar contains `META-INF/sbom/application.cdx.json` and Actuator serves it at `/actuator/sbom/application`. A POM that does not list it builds a jar without an SBOM.
 
 **Generate from the artifact** (Syft on the jar or the image) to see what actually ships: OS packages, vendored files, anything copied in by hand. Compare it with the build SBOM; the differences are findings.
 
@@ -81,7 +81,7 @@ The generator commands ([generate.py](python/supplychain_sbom/generate.py)):
  "--output-reproducible", "-o", "-"]
 ```
 
-On the Java side there is almost nothing to write ([java/pom.xml](java/pom.xml)): Spring Boot's parent binds `makeAggregateBom` to `generate-resources` and points it at `META-INF/sbom`; the lesson only pins the schema and drops the serial number, and exposes the Actuator endpoint ([application.yaml](java/src/main/resources/application.yaml)). The jar's manifest says where it is: `Sbom-Location: META-INF/sbom/application.cdx.json`.
+On the Java side there is almost nothing to write ([java/pom.xml](java/pom.xml)): Spring Boot's parent has the plugin in its `pluginManagement`, with `makeAggregateBom` bound to `generate-resources` and pointed at `META-INF/sbom`; the lesson lists the plugin, pins the schema, drops the serial number, and exposes the Actuator endpoint ([application.yaml](java/src/main/resources/application.yaml)). The jar's manifest says where it is: `Sbom-Location: META-INF/sbom/application.cdx.json`.
 
 ## Run it
 

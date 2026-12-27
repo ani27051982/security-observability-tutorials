@@ -52,7 +52,8 @@ A job that calls an API a few times a second gets this wrong in four common ways
 
 * `ClientCredentialsProvider.token()` returns a cached token until less than `max(skew, 10% of lifetime)` is left; one fetch at a time; `invalidate(token)` forgets it.
 * Client authentication with `client_secret_basic` (the secret in the `Authorization` header, never in the form body or a URL).
-* Token errors raise `TokenError(status, error, description)` with the OAuth error code.
+* Token errors raise `TokenError(status, error, description)` with the OAuth error code. If renewal fails while the old token is still valid, that token is served and the IdP is tried again every 5 s.
+* `/report` answers 502 when the orders API or the token endpoint refuses, fails or does not answer within 10 s.
 * `OrdersClient`: on 401 with `error="invalid_token"`, drop the token and retry once; never retry a 403.
 * The Java job does the same with Spring: `ClientCredentialsOAuth2AuthorizedClientProvider` (`clockSkew` 30 s), and the `RestClient` interceptor's failure handler removes the cached client on a 401.
 
@@ -78,6 +79,7 @@ async def token(self) -> str:
         return self._cached.value
     async with self._lock:
         if not self._fresh():                 # someone else may have fetched while we waited
+            ...                               # renewal failed, token still valid: serve it, retry in 5 s
             self._cached = await self._fetch()
         return self._cached.value
 ```
@@ -92,7 +94,7 @@ manager.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builde
         .build());
 OAuth2ClientHttpRequestInterceptor oauth = new OAuth2ClientHttpRequestInterceptor(manager);
 oauth.setAuthorizationFailureHandler(OAuth2ClientHttpRequestInterceptor.authorizationFailureHandler(service));
-RestClient.builder().baseUrl(ordersUrl).requestInterceptor(oauth).build();
+RestClient.builder().baseUrl(ordersUrl).requestFactory(http(timeout)).requestInterceptor(oauth).build();
 ```
 
 Spring's interceptor removes the cached token on a 401 but does not retry the request; the Java test shows the call after the 401 using a new token.
@@ -120,18 +122,18 @@ curl -s localhost:8405/report           # {"orders": 1, "token_requests": 1, ...
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_client_credentials_unit.py` | unit | 50 calls, 1 token; 100 concurrent callers, 1 token request; renewal at 270 / 3240 / 30 s for 300 / 3600 / 60 s tokens; Basic auth; OAuth error codes surfaced; 401 retried once, second 401 and 403 not retried |
+| `tests/unit/test_client_credentials_unit.py` | unit | 50 calls, 1 token; 100 concurrent callers, 1 token request; renewal at 270 / 3240 / 30 s for 300 / 3600 / 60 s tokens; Basic auth; OAuth error codes surfaced; 401 retried once, second 401 and 403 not retried; the old token bridges an IdP outage; outages are a 502 |
 | `tests/regression/test_client_credentials_regression.py` | regression | an hour of calls every 10 s: token requests and renewal times per lifetime |
 | `tests/integration/test_client_credentials_keycloak.py` | integration | Keycloak + lesson 04's API + this job as real processes: 5 reports, 1 token; write refused; 300 s tokens; greedy scope and wrong secret refused; the Spring job reads through its interceptor |
-| `java/.../ReportingJobTest.java` | unit (Java) | 5 calls, 1 token, Basic auth; renewal at 275 s but not at 265 s; a 401 drops the token and the next call gets a new one |
+| `java/.../ReportingJobTest.java` | unit (Java) | 5 calls, 1 token, Basic auth; renewal at 275 s but not at 265 s; a 401 drops the token and the next call gets a new one; a 5xx, a hanging API and a failing token endpoint are a 502 |
 
 ## Failure modes
 
 | What breaks | How it shows | Fix |
 |---|---|---|
-| IdP slow or down | token fetch blocks requests | the cached token keeps working until it expires; renew early so there is time to retry |
+| IdP slow or down | token fetch blocks requests | a timeout on the token request; the cached token keeps working until it expires, so renewing early leaves time to retry (Python; Spring's provider fails as soon as a renewal is due and fails) |
 | Thundering herd at renewal | burst of token requests every 270 s per instance | the lock (one per process); jitter the margin across a large fleet |
-| Token cached past revocation | 401 storm until expiry | invalidate on 401 and retry once (both versions) |
+| Token cached past revocation | 401 storm until expiry | invalidate on 401; the Python client also retries once, the Java job's next call gets a new token |
 | Secret in the form body | it shows up in access logs that record POST bodies | `client_secret_basic` or a client assertion |
 | One client for many jobs | a leak exposes every job's permissions; audit logs cannot tell jobs apart | one client per job, each with its own scopes |
 

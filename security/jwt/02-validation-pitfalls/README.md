@@ -73,7 +73,8 @@ library and pass it the algorithm, the key, the issuer and the audience explicit
 
 **Non-functional**
 
-- Every attack is a pair of tests: accepted by naive, rejected by strict, in Python, Java and Node.
+- Every attack is a pair of tests: accepted by naive, rejected by strict, in Python and Java. The Node version
+  has the same pairs without the SQL key store and without the lifetime cap.
 - A leeway above 300 s is a configuration error (`ValueError` / `IllegalArgumentException`).
 
 ## How it works
@@ -166,7 +167,7 @@ make run           # the lab on 127.0.0.1:8080; try the forgeries against /naive
 - These are not historical curiosities: `alg: none` and algorithm confusion have CVEs in many popular
   libraries, and kid injection shows up in custom key lookups that teams add around a safe library.
 - Prefer validators that take a key *object* bound to one algorithm (nimbus `JWSVerificationKeySelector`,
-  jose `KeyLike` with `algorithms`, Spring Security's `NimbusJwtDecoder.withJwkSetUri(...).jwsAlgorithm(...)`).
+  a jose `CryptoKey` with `algorithms`, Spring Security's `NimbusJwtDecoder.withJwkSetUri(...).jwsAlgorithm(...)`).
 - Multi-tenant identity providers often sign every tenant with the same key; `iss` is then the only thing
   between tenant A's user and tenant B's API.
 - Add these forged tokens to your API's own test suite; they are a cheap regression test for any change to

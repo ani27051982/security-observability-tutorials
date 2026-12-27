@@ -67,6 +67,59 @@ def test_rotation_keeps_old_records_readable_and_rewrap_leaves_data_alone(ring):
         envelope.decrypt(ring, envelope.Envelope.from_json(snapshot["r0"]), b"r0")  # old backups are shredded
 
 
+def test_a_write_during_the_rewrap_is_not_lost():
+    class WritesArriveDuringTheRewrap(LocalKeyRing):
+        armed = False
+
+        def unwrap(self, version, blob, aad):
+            if self.armed:
+                self.armed = False
+                store.put("o1", b"new address")  # a request that lands between the job's read and its write
+                store.put("o2", b"a new record")
+            return super().unwrap(version, blob, aad)
+
+    kek = WritesArriveDuringTheRewrap()
+    store = RecordStore(kek)
+    store.put("o1", b"old address")
+    kek.rotate()
+    kek.armed = True
+    store.rewrap_all()
+    assert store.get("o1") == b"new address" and store.get("o2") == b"a new record"
+    assert store.kek_versions() == {2: 2}
+
+
+def test_a_rotation_during_the_wrap_does_not_mislabel_the_record():
+    class RotatesBetweenTwoReads(LocalKeyRing):
+        armed = False
+
+        @property
+        def _primary(self):
+            value = self.__dict__["primary_"]
+            if self.armed:
+                self.armed = False
+                self.rotate()
+            return value
+
+        @_primary.setter
+        def _primary(self, value):
+            self.__dict__["primary_"] = value
+
+    ring = RotatesBetweenTwoReads()
+    ring.armed = True
+    env = envelope.encrypt(ring, b"x", b"r")
+    assert envelope.decrypt(ring, env, b"r") == b"x"  # the version stored with the DEK is the key that wrapped it
+
+
+@pytest.mark.parametrize("make", [LocalKeyRing, lambda: TransitKek(FakeTransit())])
+def test_the_primary_can_not_be_retired(make):
+    kek = make()
+    env = envelope.encrypt(kek, b"x", b"r")
+    kek.rotate()
+    with pytest.raises(ValueError, match="latest key version is 2"):
+        kek.retire_below(3)  # one digit too many would destroy every key, the one in use included
+    assert envelope.decrypt(kek, env, b"r") == b"x"
+
+
 def test_rewrap_of_a_current_record_is_a_no_op(ring):
     env = envelope.encrypt(ring, b"x", b"r")
     assert envelope.rewrap(ring, env, b"r") is env
@@ -96,6 +149,9 @@ class FakeTransit:
         self.keys[max(self.keys) + 1] = secrets.token_bytes(32)
 
     def update_key_configuration(self, name, mount_point, min_decryption_version):
+        if min_decryption_version > max(self.keys):  # OpenBao's own words
+            raise hvac.exceptions.InvalidRequest(
+                f"cannot set min decryption version of {min_decryption_version}, latest key version is {max(self.keys)}")
         self.min_decryption = min_decryption_version
 
     def encrypt_data(self, name, mount_point, plaintext, associated_data):
@@ -126,6 +182,7 @@ def test_transit_kek_adapter():
     assert kek.primary() == 1 and kek.rotate() == 2
     assert store.rewrap_all().rewrapped == 1 and store.get("o1") == b"hello"
     old = envelope.encrypt(TransitKek(kek.client), b"x", b"o2")
+    kek.rotate()
     kek.retire_below(3)
     with pytest.raises(KeyRetired):
         envelope.decrypt(kek, old, b"o2")
@@ -146,6 +203,10 @@ def test_api_flow():
     assert client.post("/admin/retire-below/2").json() == {"retired_below": 2}
     assert client.get("/records/o1").json() == {"id": "o1", "text": "ship to Berlin"}
     assert client.get("/records/missing").status_code == 404
+    assert client.get("/records/missing/raw").status_code == 404
+    typo = client.post("/admin/retire-below/22")
+    assert typo.status_code == 400 and "latest key version is 2" in typo.json()["detail"]
+    assert client.get("/records/o1").status_code == 200
 
 
 def test_api_reports_a_record_under_a_retired_key():

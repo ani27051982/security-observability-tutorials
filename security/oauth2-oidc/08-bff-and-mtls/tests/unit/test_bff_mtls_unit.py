@@ -4,6 +4,7 @@ Author: Animesh Kumar Dubey
 """
 
 import asyncio
+import socket
 
 import httpx
 import jwt
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from oauth_testkit import FakeOP, RsaKey, query_of
 from oauth_bff_mtls.bff import SESSION_COOKIE, BffConfig, app_from_env, config_from_env, create_app
 from oauth_bff_mtls.certs import Ca, spiffe_id, thumbprint
+from oauth_bff_mtls import mtls
 from oauth_bff_mtls.mtls import MtlsOrdersServer, client_context, mtls_client, server_context
 
 ISSUER = "http://op.test/realms/test"
@@ -208,6 +210,37 @@ def test_a_provider_that_goes_away_during_the_login_is_a_503(path):
     assert browser.app.state.sessions == {}
 
 
+def test_abandoned_logins_and_idle_sessions_are_dropped():
+    clock = Clock()
+    op, _, browser = make(clock=clock)
+    for _ in range(3):
+        browser.get("/bff/login", follow_redirects=False)  # the user closed the tab at the provider's page
+    late = browser.get("/bff/login", follow_redirects=False)
+    assert len(browser.app.state.pending) == 4
+    clock.now += 600
+    back = TestClient(op.app, base_url="http://op.test").get(late.headers["location"], follow_redirects=False)
+    assert browser.get("/bff/callback", params=query_of(back.headers["location"])).json()["error"] == "state mismatch"
+    assert browser.app.state.pending == {}
+    sign_in(op, browser)
+    clock.now += 1799
+    assert browser.get("/bff/me").status_code == 200  # used within 30 minutes: the session goes on
+    clock.now += 1800
+    assert browser.get("/bff/me").status_code == 401 and browser.app.state.sessions == {}
+    sign_in(op, browser)
+    clock.now += 1800
+    browser.get("/bff/login", follow_redirects=False)  # nobody came back for it: the next login clears it away
+    assert browser.app.state.sessions == {}
+
+
+def test_a_state_that_is_not_ascii_is_a_mismatch_not_an_error():
+    op, _, browser = make()
+    browser.get("/bff/login", follow_redirects=False)
+    page = TestClient(browser.app, base_url="https://testserver", cookies=dict(browser.cookies), raise_server_exceptions=False)
+    r = page.get("/bff/callback", params={"state": "\u00e9", "code": "y"},
+                 headers={"Cookie": f"bff_tx={next(iter(browser.app.state.pending))}"})
+    assert (r.status_code, r.json()["error"]) == (400, "state mismatch")
+
+
 def test_upstream_failures_are_502():
     op, _, browser = make(Upstream(status=500))
     sign_in(op, browser)
@@ -220,6 +253,11 @@ def test_upstream_failures_are_502():
     op, _, browser = make(up)
     sign_in(op, browser)
     assert browser.get("/bff/api/orders").json()["detail"] == "ConnectError"
+    up.client = lambda: httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>")))
+    op, _, browser = make(up)
+    sign_in(op, browser)
+    page = TestClient(browser.app, base_url="https://testserver", cookies=dict(browser.cookies), raise_server_exceptions=False)
+    assert page.get("/bff/api/orders").status_code == 502  # a proxy's error page is no answer either
 
 
 def test_logout_needs_the_csrf_header_and_our_origin():
@@ -298,6 +336,21 @@ def test_no_certificate_a_foreign_ca_or_an_expired_one_fails_the_handshake(pki, 
         with pytest.raises((httpx.ConnectError, httpx.ReadError, httpx.RemoteProtocolError)):
             get(pki, srv.url, who)
         assert srv.seen == []  # no HTTP request was ever read
+
+
+def test_a_client_that_says_nothing_does_not_block_the_others(pki):
+    with serve(pki) as srv:
+        host, port = srv.httpd.server_address
+        with socket.create_connection((host, port)):  # a port scan, or a health check that only opens TCP
+            with mtls_client(pki["ca"], *pki["bff"], timeout=2) as c:
+                assert c.get(srv.url + "/orders").status_code == 200
+
+
+def test_a_bug_in_the_service_is_still_reported(pki, monkeypatch, capsys):
+    monkeypatch.setattr(mtls, "spiffe_id", lambda der: 1 / 0)
+    with serve(pki) as srv, pytest.raises(httpx.RemoteProtocolError):
+        get(pki, srv.url, "bff")
+    assert "ZeroDivisionError" in capsys.readouterr().err  # only failed handshakes are quiet
 
 
 def test_a_valid_certificate_of_another_service_is_403(pki):

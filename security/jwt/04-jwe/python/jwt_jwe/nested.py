@@ -99,7 +99,7 @@ class StrictConsumer:
             raise Rejected("not a compact JWE (5 segments)")
         try:
             outer = jwe.decrypt_compact(token, self.recipient.key, algorithms=[KEY_ALG, CONTENT_ENC])
-        except JoseError as e:
+        except (JoseError, ValueError) as e:  # ValueError: a segment that is not base64url
             raise Rejected(f"decryption failed: {type(e).__name__}") from e
         if outer.headers().get("cty", "").upper() != "JWT":
             raise Rejected("the JWE does not carry a signed JWT (cty must be JWT)")
@@ -108,7 +108,7 @@ class StrictConsumer:
             raise Rejected("the JWE does not carry a signed JWT")
         try:
             signed = jws.deserialize_compact(inner, self.issuer_key, algorithms=["ES256"])
-        except JoseError as e:
+        except (JoseError, ValueError) as e:
             raise Rejected(f"inner signature invalid: {type(e).__name__}") from e
         if signed.headers().get("kid") != self.issuer_key.kid:
             raise Rejected("inner JWS signed by an unknown key")

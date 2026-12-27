@@ -36,6 +36,7 @@ class AuthzTest {
     static final HttpServer OPA;
     static final List<String> INPUTS = new CopyOnWriteArrayList<>();
     static volatile boolean opaDown;
+    static volatile long opaDelayMs;
 
     static {
         try {
@@ -47,6 +48,7 @@ class AuthzTest {
         OPA.createContext("/v1/data/orders/authz/decision", ex -> {
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             INPUTS.add(body);
+            java.util.concurrent.locks.LockSupport.parkNanos(opaDelayMs * 1_000_000);
             byte[] out = ("{\"result\":{\"allow\":" + body.contains("\"sub\":\"dave\"") + ",\"reasons\":[]}}")
                     .getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
@@ -55,12 +57,14 @@ class AuthzTest {
                 o.write(out);
             }
         });
+        OPA.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()); // a slow answer blocks no other
         OPA.start();
     }
 
     @DynamicPropertySource
     static void opa(DynamicPropertyRegistry r) {
         r.add("app.opa-url", () -> "http://127.0.0.1:" + OPA.getAddress().getPort());
+        r.add("app.opa-timeout", () -> "1s");
     }
 
     @AfterAll
@@ -123,6 +127,18 @@ class AuthzTest {
             opaDown = false;
         }
         mvc.perform(get("/orders/1").with(as("dave", "supervisor", "orders.read"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aPolicyEngineThatHangsMeansDenyTooAndSoon() throws Exception {
+        opaDelayMs = 3000;
+        long started = System.nanoTime();
+        try {
+            mvc.perform(get("/orders/1").with(as("dave", "supervisor", "orders.read"))).andExpect(status().isForbidden());
+        } finally {
+            opaDelayMs = 0;
+        }
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofMillis(2900));
     }
 
     @Test

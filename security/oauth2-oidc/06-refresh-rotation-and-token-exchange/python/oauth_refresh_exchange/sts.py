@@ -63,8 +63,14 @@ def _client_auth(request: Request, clients: dict[str, str]) -> str | None:
     scheme, _, value = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() != "basic":
         return None
-    client_id, _, secret = base64.b64decode(value).decode().partition(":")
-    return client_id if secrets.compare_digest(clients.get(client_id, "\0"), secret) else None
+    try:
+        client_id, _, secret = base64.b64decode(value, validate=True).decode().partition(":")
+    except ValueError:  # not base64, or not UTF-8
+        return None
+    expected = clients.get(client_id)
+    if expected is None:  # no stand-in secret: whatever it is, somebody can send it
+        return None
+    return client_id if secrets.compare_digest(expected.encode(), secret.encode()) else None
 
 
 def create_app(sts: Sts | None = None) -> FastAPI:
@@ -103,7 +109,7 @@ def create_app(sts: Sts | None = None) -> FastAPI:
             try:
                 subject = sts.verify(form.get("subject_token", ""))
             except jwt.InvalidTokenError as e:
-                return error("invalid_grant", f"subject token rejected: {e}")
+                return error("invalid_request", f"subject token rejected: {e}")  # RFC 8693, section 2.2.2
             try:
                 claims = sts.policy.exchange(subject, requester, form.get("audience", ""), form.get("scope"),
                                              int(sts.clock()))

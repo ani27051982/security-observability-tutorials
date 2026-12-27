@@ -29,6 +29,13 @@ public class JwksVerifier {
         }
     }
 
+    /** The JWKS cannot be fetched and no fresh copy is cached: we cannot tell if the token is good. */
+    public static final class KeysUnavailableException extends RuntimeException {
+        KeysUnavailableException() {
+            super("the issuer's JWKS cannot be fetched");
+        }
+    }
+
     private static final Set<String> ALLOWED = Set.of("RS256", "ES256", "EdDSA");
     private final Supplier<JWKSet> fetch;
     private final String issuer;
@@ -39,6 +46,7 @@ public class JwksVerifier {
     private final long leeway;
     private Map<String, JWK> keys = Map.of();
     private Long fetchedAt;
+    private Long failedAt;
     private int fetches;
 
     public JwksVerifier(Supplier<JWKSet> fetch, String issuer, String audience, LongSupplier clock, long cacheTtl,
@@ -69,12 +77,29 @@ public class JwksVerifier {
         fetches++;
     }
 
+    /** A failed fetch counts for the rate limit too, and the old set stays. */
+    private boolean tryRefresh(long now) {
+        if (failedAt != null && now - failedAt < minRefetchInterval) {
+            return false;
+        }
+        try {
+            refresh();
+        } catch (RuntimeException e) {
+            failedAt = now;
+            return false;
+        }
+        failedAt = null;
+        return true;
+    }
+
     private synchronized JWK keyFor(String kid) throws UnknownKeyException {
         long now = clock.getAsLong();
         if (fetchedAt == null || now - fetchedAt >= cacheTtl) {
-            refresh();
+            if (!tryRefresh(now)) {
+                throw new KeysUnavailableException();
+            }
         } else if (!keys.containsKey(kid) && now - fetchedAt >= minRefetchInterval) {
-            refresh();
+            tryRefresh(now);
         }
         JWK key = keys.get(kid);
         if (key == null) {

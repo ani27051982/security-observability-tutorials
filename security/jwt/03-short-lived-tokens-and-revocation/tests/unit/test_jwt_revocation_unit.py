@@ -3,6 +3,8 @@
 Author: Animesh Kumar Dubey
 """
 
+import threading
+
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -10,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from jwt_revocation import tradeoffs
 from jwt_revocation.api import create_app
-from jwt_revocation.refresh import InvalidRefresh, RefreshTokens, ReuseDetected
+from jwt_revocation.refresh import Entry, InvalidRefresh, RefreshTokens, ReuseDetected
 from jwt_revocation.service import Revoked, TokenService
 from jwt_revocation.stores import MemoryDenyList, MemoryVersions, RedisDenyList, RedisVersions
 
@@ -160,6 +162,65 @@ def test_refresh_rotation_and_reuse_detection():
     assert rt.revoke_user("alice") == 2
 
 
+def test_two_parallel_uses_of_one_refresh_token_are_a_reuse():
+    class SlowEntry(Entry):
+        """The second request arrives between the first one's look at ``used`` and its write."""
+
+        @property
+        def used(self):
+            seen = self.__dict__["_used"]
+            if not started:
+                started.append(1)
+                second.start()
+                second.join(0.2)  # without a lock the thief's request finishes in here
+            return seen
+
+        @used.setter
+        def used(self, value):
+            self.__dict__["_used"] = value
+
+    def use():
+        try:
+            rt.rotate(token)
+            results.append("rotated")
+        except ReuseDetected:
+            results.append("reuse")
+
+    results, started, second = [], [], threading.Thread(target=use)
+    rt = RefreshTokens(Clock())
+    token = rt.issue("alice")
+    (key, entry), = rt.entries.items()
+    rt.entries[key] = SlowEntry(entry.sub, entry.family, entry.exp)
+    use()
+    second.join()
+    assert sorted(results) == ["reuse", "rotated"]
+
+
+def test_a_purge_running_twice_at_once_does_not_fail():
+    class PurgedByAnotherThread(dict):
+        def items(self):
+            found = list(super().items())
+            self.clear()
+            return found
+
+    clock = Clock()
+    deny = MemoryDenyList(clock)
+    deny.entries = PurgedByAnotherThread({"j1": clock.t - 1})
+    assert deny.is_revoked("j2") is False
+
+
+def test_logout_everywhere_on_one_replica_stops_refresh_on_the_other():
+    clock = Clock()
+    fake = FakeRedis(clock)
+    a, b = (TestClient(create_app(service(clock, RedisDenyList(fake, clock), versions),
+                                  RefreshTokens(clock, versions=versions)))
+            for versions in (RedisVersions(fake), RedisVersions(fake)))
+    on_a, on_b = (c.post("/login", json={"sub": "alice"}).json() for c in (a, b))
+    b.post("/logout-all", headers={"Authorization": f"Bearer {on_b['access_token']}"})
+    # A's refresh families are in A's memory, B could not revoke them: the version in Redis does it
+    assert a.post("/refresh", json={"refresh_token": on_a["refresh_token"]}).status_code == 401
+
+
 # ------------------------------------------------------------------ trade-offs
 def test_simulation_shows_the_window_each_strategy_leaves():
     rows = {(r["access_ttl_s"], r["strategy"]): r for ttl in (300, 3600) for r in
@@ -198,6 +259,18 @@ def test_http_login_refresh_logout_and_logout_all():
     assert client.post("/logout-all", headers=other).json()["version"] == 1
     assert client.get("/me", headers=other).status_code == 401
     assert client.get("/me").status_code == 401
+
+
+def test_logout_ends_the_refresh_family_too():
+    clock = Clock()
+    client = TestClient(create_app(service(clock), RefreshTokens(clock)))
+    login = client.post("/login", json={"sub": "alice"}).json()
+    out = client.post("/logout", json={"refresh_token": login["refresh_token"]},
+                      headers={"Authorization": f"Bearer {login['access_token']}"}).json()
+    assert out["refresh_revoked"] is True
+    other = {"Authorization": f"Bearer {client.post('/login', json={'sub': 'alice'}).json()['access_token']}"}
+    assert client.post("/logout", json={"refresh_token": "never-issued"}, headers=other).json()["refresh_revoked"] is False
+    assert client.post("/refresh", json={"refresh_token": login["refresh_token"]}).status_code == 401
 
 
 def test_env_app(monkeypatch, tmp_path):

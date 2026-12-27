@@ -15,6 +15,7 @@ other (the integration test shows it). Redis makes them shared.
 from __future__ import annotations
 
 import math
+import threading
 import time
 from typing import Callable, Protocol
 
@@ -46,9 +47,9 @@ class MemoryDenyList:
 
     def purge(self) -> int:
         now = self.clock()
-        dead = [j for j, until in self.entries.items() if until <= now]
+        dead = [j for j, until in list(self.entries.items()) if until <= now]  # requests on other threads write too
         for j in dead:
-            del self.entries[j]
+            self.entries.pop(j, None)
         return len(dead)
 
     def size(self) -> int:
@@ -59,13 +60,15 @@ class MemoryDenyList:
 class MemoryVersions:
     def __init__(self) -> None:
         self.versions: dict[str, int] = {}
+        self._lock = threading.Lock()
 
     def current(self, sub: str) -> int:
         return self.versions.get(sub, 0)
 
     def bump(self, sub: str) -> int:
-        self.versions[sub] = self.current(sub) + 1
-        return self.versions[sub]
+        with self._lock:
+            self.versions[sub] = self.current(sub) + 1
+            return self.versions[sub]
 
 
 class RedisDenyList:

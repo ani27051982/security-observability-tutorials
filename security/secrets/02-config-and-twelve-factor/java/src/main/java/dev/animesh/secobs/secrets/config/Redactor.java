@@ -15,9 +15,13 @@ public final class Redactor {
     public static final String MASK = "[REDACTED]";
     private static final Set<String> VALUES = new CopyOnWriteArraySet<>();
     private static final List<Pattern> PATTERNS = List.of(
-            Pattern.compile("(?i)\\b(password|passwd|pwd|secret|api[_-]?key|token)(\\s*[=:]\\s*)([^\\s,;&'\"]+)"),
+            // before "token:", which would stop at the word Bearer
             Pattern.compile("(?i)\\b(Bearer\\s+)()([A-Za-z0-9._~+/-]+=*)"),
-            Pattern.compile("(?i)(://[^:/\\s]+:)()([^@\\s]+)(?=@)"));
+            // user:password@host and :password@host in URLs; the length limit keeps a long line cheap to scan
+            Pattern.compile("(://[^:/\\s]*:)()([^@\\s]{1,256})(?=@)"),
+            // ORDERS_DB_PASSWORD=x, api_key: x, password="x y" and "password": "x"; a quoted value goes as a whole
+            Pattern.compile("(?i)((?:password|passwd|pwd|secret|api[_-]?key|token)[\"']?)(\\s*[=:]\\s*)"
+                    + "(\"(?s:.*?)(?:(?<!\\\\)\"|$)|'(?s:.*?)(?:(?<!\\\\)'|$)|[^\\s,;&'\"]+)"));
 
     private Redactor() {
     }

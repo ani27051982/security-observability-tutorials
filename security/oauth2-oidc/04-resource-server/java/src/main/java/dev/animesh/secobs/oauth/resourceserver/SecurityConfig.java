@@ -7,11 +7,13 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 
+import com.nimbusds.jose.KeySourceException;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
-import com.nimbusds.jose.jwk.source.RateLimitReachedException;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,19 +52,22 @@ public class SecurityConfig {
      * The JWKS, cached for 5 minutes and refetched for an unknown kid at most once every 30 seconds.
      * {@code NimbusJwtDecoder.withJwkSetUri} downloads the JWKS again for every token with an unknown kid
      * (the test counts 20 downloads for 20 forged tokens), which lets anyone make the API hammer the IdP.
+     * While the JWKS cannot be fetched, the last one stays good for another hour.
      */
-    static JWKSource<SecurityContext> jwkSource(String jwksUrl) {
+    static JWKSource<SecurityContext> jwkSource(String jwksUrl, Duration cache, Duration minRefetchInterval) {
         try {
             JWKSource<SecurityContext> source = JWKSourceBuilder.create(URI.create(jwksUrl).toURL())
-                    .cache(Duration.ofMinutes(5).toMillis(), Duration.ofSeconds(15).toMillis())
-                    .rateLimited(Duration.ofSeconds(30).toMillis())
+                    .cache(cache.toMillis(), Duration.ofSeconds(15).toMillis())
+                    .rateLimited(minRefetchInterval.toMillis())
+                    .outageTolerant(Duration.ofHours(1).toMillis())
                     .refreshAheadCache(false)
                     .build();
-            // Over the limit Nimbus throws; Spring would answer 500. No key found is the honest 401.
+            // Over the limit, or with no JWKS at all, Nimbus throws; Spring would answer 500. We have no key
+            // for this token, and the answer to that is a 401.
             return (selector, context) -> {
                 try {
                     return source.get(selector, context);
-                } catch (RateLimitReachedException e) {
+                } catch (KeySourceException e) {
                     return List.of();
                 }
             };
@@ -74,8 +79,17 @@ public class SecurityConfig {
     @Bean
     JwtDecoder jwtDecoder(@Value("${app.rs.jwks-url}") String jwksUrl, @Value("${app.rs.issuer}") String issuer,
                           @Value("${app.rs.audience}") String aud, @Value("${app.rs.clock-skew}") Duration skew) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(jwkSource(jwksUrl))
-                .jwsAlgorithm(SignatureAlgorithm.RS256).build();
+        return decoder(jwkSource(jwksUrl, Duration.ofMinutes(5), Duration.ofSeconds(30)), issuer, aud, skew);
+    }
+
+    static JwtDecoder decoder(JWKSource<SecurityContext> keys, String issuer, String aud, Duration skew) {
+        // Spring's validators check the claims that are there: JwtTimestampValidator lets a token without exp
+        // live for ever. Nimbus refuses a token that lacks one of these.
+        DefaultJWTClaimsVerifier<SecurityContext> required =
+                new DefaultJWTClaimsVerifier<>(null, Set.of("exp", "iat", "iss", "sub", "aud"));
+        required.setMaxClockSkew((int) skew.toSeconds());
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(keys).jwsAlgorithm(SignatureAlgorithm.RS256)
+                .jwtProcessorCustomizer(p -> p.setJWTClaimsSetVerifier(required)).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtTimestampValidator(skew),
                 new JwtIssuerValidator(issuer), audience(aud), accessTokenOnly()));
         return decoder;

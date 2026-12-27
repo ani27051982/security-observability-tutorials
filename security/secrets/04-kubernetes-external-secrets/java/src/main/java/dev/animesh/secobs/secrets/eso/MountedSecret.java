@@ -65,6 +65,11 @@ public class MountedSecret {
         return true;
     }
 
+    /** Every key of one version. Take values that belong together from one snapshot, not from two get() calls. */
+    public Map<String, String> snapshot() {
+        return values;
+    }
+
     public String get(String key) {
         return values.get(key);
     }

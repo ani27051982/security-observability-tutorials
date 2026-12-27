@@ -70,6 +70,10 @@ class RevocationTest {
         assertThat(second.sub()).isEqualTo("alice");
         assertThatThrownBy(() -> rt.rotate(first)).isInstanceOf(RefreshTokens.ReuseDetected.class);
         assertThatThrownBy(() -> rt.rotate(second.refreshToken())).isInstanceOf(RefreshTokens.InvalidRefresh.class);
+        String fourth = rt.issue("bob");
+        assertThat(rt.revoke(fourth)).isTrue();
+        assertThat(rt.revoke("never-issued")).isFalse();
+        assertThatThrownBy(() -> rt.rotate(fourth)).isInstanceOf(RefreshTokens.InvalidRefresh.class);
         String third = rt.issue("alice");
         t[0] += 3600;
         assertThatThrownBy(() -> rt.rotate(third)).isInstanceOf(RefreshTokens.InvalidRefresh.class);

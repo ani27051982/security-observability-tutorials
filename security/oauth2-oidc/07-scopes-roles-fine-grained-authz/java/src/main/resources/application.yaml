@@ -8,3 +8,4 @@ app:
   jwks-url: ${app.issuer}/protocol/openid-connect/certs
   audience: orders-api
   opa-url: http://127.0.0.1:8181
+  opa-timeout: 2s

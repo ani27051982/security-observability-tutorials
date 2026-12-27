@@ -3,14 +3,18 @@
 Author: Animesh Kumar Dubey
 """
 
+import hashlib
+import hmac
+import json
 import time
 import urllib.parse
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives import serialization
 from fastapi.testclient import TestClient
 
-from oauth_testkit import FakeOP, RsaKey
+from oauth_testkit import FakeOP, RsaKey, b64url
 from oidc_login.app import config_from_env, create_app
 from oidc_login.rp import IdTokenError, RelyingParty, RpConfig, at_hash
 
@@ -105,6 +109,18 @@ def test_callback_without_our_state_or_with_an_error_is_refused():
     assert r.json() == {"error": "access_denied"}
 
 
+def test_a_login_must_finish_within_600_s():
+    now = [time.time()]
+    op, browser = make(clock=lambda: now[0])
+    for _ in range(3):
+        browser.get("/login", follow_redirects=False)  # the user closed the tab at the login page
+    to_op = browser.get("/login", follow_redirects=False).headers["location"]
+    now[0] += 600
+    state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(to_op).query))["state"]
+    assert browser.get("/callback", params={"code": "c", "state": state}).json() == {"error": "state mismatch"}
+    assert browser.app.state.pending == {}
+
+
 def test_a_token_endpoint_error_is_reported():
     op, browser = make()
     op.token_error = "invalid_grant"
@@ -159,11 +175,16 @@ def test_garbage_and_alg_none_are_refused(token, error):
 
 
 def test_hs256_signed_with_the_public_key_is_refused():
-    import jwt as pyjwt
-
-    token = pyjwt.encode({"iss": ISSUER, "sub": "x"}, "any-shared-secret", algorithm="HS256")
+    # by hand: PyJWT refuses to use a public key as an HMAC secret, an attacker does not
+    op = FakeOP(ISSUER)
+    pem = op.key.private.public_key().public_bytes(serialization.Encoding.PEM,
+                                                   serialization.PublicFormat.SubjectPublicKeyInfo)
+    now = int(time.time())
+    body = {"iss": ISSUER, "aud": "oidc-web", "sub": "admin-id", "nonce": "n", "iat": now, "exp": now + 60}
+    signing_input = ".".join(b64url(json.dumps(part).encode()) for part in ({"alg": "HS256", "kid": "op-1"}, body))
+    token = signing_input + "." + b64url(hmac.new(pem, signing_input.encode(), hashlib.sha256).digest())
     with pytest.raises(IdTokenError, match="alg 'HS256'"):
-        run(rp_for(FakeOP(ISSUER)).validate_id_token(token, "n"))
+        run(rp_for(op).validate_id_token(token, "n"))
 
 
 def test_userinfo_errors_are_reported():

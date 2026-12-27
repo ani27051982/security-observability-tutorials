@@ -148,8 +148,12 @@ class RefreshExchangeTest {
         assertThat(issued.getJWTClaimsSet().getClaim("act")).isEqualTo(Map.of("sub", "orders-api"));
         form(base + subject, null).andExpect(status().isUnauthorized());
         form(base + subject, "orders-api:wrong").andExpect(status().isUnauthorized());
-        form(base + subject, "reporting-job:demo-job-secret").andExpect(jsonPath("$.error").value("access_denied"));
-        form(base + "garbage", "orders-api:demo-orders-secret").andExpect(jsonPath("$.error").value("invalid_grant"));
+        form(base + subject, "reporting-job:demo-job-secret").andExpect(jsonPath("$.error").value("invalid_request"));
+        form(base + "garbage", "orders-api:demo-orders-secret").andExpect(jsonPath("$.error").value("invalid_request"));
+        for (String auth : new String[] {"Basic ###", "Basic ", "Bearer x"}) {
+            mvc.perform(post("/token").contentType(MediaType.APPLICATION_FORM_URLENCODED).content(base + subject)
+                    .header("Authorization", auth)).andExpect(status().isUnauthorized());
+        }
         form(base.replace(TokenService.ACCESS_TOKEN_TYPE, "x") + subject, "orders-api:demo-orders-secret")
                 .andExpect(jsonPath("$.error").value("invalid_request"));
     }

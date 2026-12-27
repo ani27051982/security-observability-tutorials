@@ -23,8 +23,12 @@ def cache(tmp_path_factory):
     return tmp_path_factory.mktemp("trivy-cache")
 
 
+def today() -> dt.date:
+    return dt.datetime.now(dt.timezone.utc).date()  # Trivy compares with midnight UTC
+
+
 def ignore_file(tmp_path, days: int):
-    expires = dt.date.today() + dt.timedelta(days=days)
+    expires = today() + dt.timedelta(days=days)
     path = tmp_path / ".trivyignore.yaml"
     path.write_text(f"vulnerabilities:\n  - id: CVE-2020-14343\n    statement: test acceptance\n"
                     f"    expired_at: {expires.isoformat()}\n")
@@ -46,7 +50,9 @@ def test_gate_exit_code_and_acceptance_expiry(image_tar, cache, tmp_path):
     report, code = trivy.run(trivy.command(image_tar, cache, ignorefile=live, severity="CRITICAL", exit_code=1))
     assert code == 0 and trivy.findings(report) == []
     assert policy.blocking(trivy.findings(trivy.run(trivy.command(image_tar, cache))[0]),
-                           policy.load(live.read_text()), dt.date.today()) == []
-    expired = ignore_file(tmp_path, days=-1)
-    report, code = trivy.run(trivy.command(image_tar, cache, ignorefile=expired, severity="CRITICAL", exit_code=1))
-    assert code == 1 and [f.id for f in trivy.findings(report)] == ["CVE-2020-14343"]
+                           policy.load(live.read_text()), today()) == []
+    for days in (0, -1):  # on the expiry date already, and after it
+        expired = ignore_file(tmp_path, days=days)
+        report, code = trivy.run(trivy.command(image_tar, cache, ignorefile=expired, severity="CRITICAL", exit_code=1))
+        assert code == 1 and [f.id for f in trivy.findings(report)] == ["CVE-2020-14343"]
+        assert policy.blocking(trivy.findings(report), policy.load(expired.read_text()), today()) != []

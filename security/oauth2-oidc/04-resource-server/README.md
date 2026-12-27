@@ -49,7 +49,7 @@ An API that accepts JWTs is only as strict as its least careful check. The usual
 * `GET /orders` needs `orders.read`, `POST /orders` needs `orders.write`.
 * RFC 6750 answers: 401 with `WWW-Authenticate: Bearer error="invalid_token", error_description=...`; no `error` when no token was sent (section 3.1); 403 with `error="insufficient_scope", scope="orders.write"`.
 * Tokens only from the `Authorization` header (never `?access_token=`).
-* JWKS cached 5 minutes; an unknown `kid` triggers at most one refetch per 30 s.
+* JWKS cached 5 minutes; an unknown `kid` triggers at most one refetch per 30 s. While the JWKS endpoint is down, the last keys stay good for one more hour, and a failed fetch is not repeated for 30 s either.
 
 **Non-functional**
 
@@ -61,7 +61,7 @@ An API that accepts JWTs is only as strict as its least careful check. The usual
 **Python** (`python/oauth_resource_server/validator.py`):
 
 ```python
-self.jwks = jwt.PyJWKClient(s.jwks_url, cache_jwk_set=True, lifespan=300, cooldown_duration=30, timeout=5)
+self.jwks = Jwks(s)      # PyJWKClient(cache_jwk_set=True, lifespan=300, cooldown_duration=30, timeout=5) + outage handling
 
 header = jwt.get_unverified_header(token)
 if header.get("alg") not in ["RS256"]:            raise InvalidToken(f"algorithm {header.get('alg')} not accepted")
@@ -71,16 +71,20 @@ claims = jwt.decode(token, key.key, algorithms=["RS256"], audience="orders-api",
 if claims.get("typ", "Bearer") not in ("Bearer", "at+jwt"): raise InvalidToken("not an access token")
 ```
 
-**Java** (`java/.../SecurityConfig.java`): the decoder is built on a Nimbus JWK source with a cache and a rate limit, and a rate-limited miss becomes an empty key list (a 401), not an exception (a 500):
+**Java** (`java/.../SecurityConfig.java`): the decoder is built on a Nimbus JWK source with a cache, a rate limit and outage tolerance, and a miss that Nimbus reports as an exception (a 500) becomes an empty key list (a 401):
 
 ```java
 JWKSource<SecurityContext> source = JWKSourceBuilder.create(URI.create(jwksUrl).toURL())
         .cache(Duration.ofMinutes(5).toMillis(), Duration.ofSeconds(15).toMillis())
-        .rateLimited(Duration.ofSeconds(30).toMillis()).refreshAheadCache(false).build();
-NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(wrapped).jwsAlgorithm(SignatureAlgorithm.RS256).build();
+        .rateLimited(Duration.ofSeconds(30).toMillis()).outageTolerant(Duration.ofHours(1).toMillis())
+        .refreshAheadCache(false).build();
+NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(wrapped).jwsAlgorithm(SignatureAlgorithm.RS256)
+        .jwtProcessorCustomizer(p -> p.setJWTClaimsSetVerifier(required)).build();     // exp, iat, iss, sub, aud must be there
 decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtTimestampValidator(skew),
         new JwtIssuerValidator(issuer), audience(aud), accessTokenOnly()));
 ```
+
+Spring's validators check the claims a token has, not that it has them: with `JwtTimestampValidator` alone, a correctly signed token **without `exp` never expires**. That is why the list of required claims is given to Nimbus.
 
 URL rules map scopes: `.requestMatchers(GET, "/orders").hasAuthority("SCOPE_orders.read")`. Spring Security 7 adds `resource_metadata="…/.well-known/oauth-protected-resource"` (RFC 9728) to every challenge, so a client can discover which issuer this API trusts.
 
@@ -112,10 +116,10 @@ curl -si -XPOST localhost:8404/orders -H "Authorization: Bearer $TOKEN" -d '{}' 
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_resource_server_unit.py` | unit | every rejection above with keys made in the test and a JWKS over real HTTP; HS256-with-the-public-key and `alg: none` refused; 30 s leeway; one JWKS fetch for many tokens; rotation after the cooldown; 50 made-up kids cause no extra fetch; an unreachable JWKS is a 401 |
+| `tests/unit/test_resource_server_unit.py` | unit | every rejection above with keys made in the test and a JWKS over real HTTP; HS256-with-the-public-key and `alg: none` refused; 30 s leeway; one JWKS fetch for many tokens; rotation after the cooldown; 50 made-up kids cause no extra fetch; cached keys bridge an outage, but not for ever; a JWKS never seen is a 401; the challenge header stays well formed whatever the token contains |
 | `tests/regression/test_resource_server_regression.py` | regression | status, error and header for every case |
 | `tests/integration/test_resource_server_keycloak.py` | integration | Python **and** Java servers with Keycloak tokens: reader reads, cannot write; writer writes; no-audience token and ID token refused; tampered signature refused; Keycloak refuses a scope the client was not given (`invalid_scope`) |
-| `java/.../ResourceServerTest.java` | unit (Java) | the same rejections; RFC 9728 metadata in the challenge; 20 unknown kids cause at most 1 refetch with the rate-limited source, and 20 with Spring's default |
+| `java/.../ResourceServerTest.java` | unit (Java) | the same rejections, a token without `exp` included; RFC 9068 tokens accepted; cached keys bridge an outage; RFC 9728 metadata in the challenge; 20 unknown kids cause at most 1 refetch with the rate-limited source, and 20 with Spring's default |
 
 ## Failure modes
 
@@ -123,7 +127,7 @@ curl -si -XPOST localhost:8404/orders -H "Authorization: Bearer $TOKEN" -d '{}' 
 |---|---|---|
 | IdP rotates keys, API cached the JWKS forever | every request 401 after the rotation | cache with a lifespan and refetch on a new `kid` (both here) |
 | Refetch on every unknown `kid` | a flood of junk tokens becomes a flood of JWKS downloads at the IdP | rate-limit refetches (30 s here) |
-| JWKS endpoint down | new keys cannot be learnt | keep serving cached keys; a 401 for unknown kids, not a 500 |
+| JWKS endpoint down | new keys cannot be learnt, and when the cache expires every token is refused | keep serving the last keys for a bounded time (an hour here: longer, and a revoked key lives on); a 401 for unknown kids, not a 500 |
 | Audience mapper missing in the IdP | every legitimate token 401 "another audience" | add the audience (here: a client scope with an audience mapper), never drop the check |
 | Clock skew larger than leeway | intermittent "token expired" / "not valid yet" | NTP; 30 s leeway |
 | Scope checked only at the gateway | an internal caller skips the gateway | check in the service too (or use mTLS between them, lesson 08) |

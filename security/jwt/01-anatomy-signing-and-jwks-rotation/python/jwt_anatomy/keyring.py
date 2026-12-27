@@ -102,10 +102,19 @@ class KeyRing:
         return [k.kid for k in gone]
 
     def compromise(self, kid: str) -> None:
-        """A leaked key is removed at once: every token it signed stops verifying (by design)."""
+        """A leaked key leaves the JWKS at once: its tokens stop verifying as soon as cached copies expire.
+
+        The next key takes over if the leaked one was signing: verifiers know it already.
+        """
         self.keys = [k for k in self.keys if k.kid != kid]
+        waiting = self.by_state("next")
         if not self.by_state("active"):
-            self._add("active")
+            if waiting:
+                waiting.pop().state = "active"
+            else:
+                self._add("active")
+        if self.prepublish and not waiting:
+            self._add("next")
 
     def jwks(self) -> dict:
         return {"keys": [public_jwk(k.pair, k.kid) for k in self.keys]}

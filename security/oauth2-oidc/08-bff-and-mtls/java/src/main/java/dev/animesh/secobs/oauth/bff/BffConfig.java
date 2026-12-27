@@ -137,8 +137,8 @@ public class BffConfig {
     }
 
     /** JDK HttpClient with the "bff" SSL bundle (client certificate and CA) when one is configured. */
-    static HttpClient httpClient(SslBundles bundles) {
-        HttpClient.Builder b = HttpClient.newBuilder();
+    static HttpClient httpClient(SslBundles bundles, Duration timeout) {
+        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(timeout);
         if (bundles != null) {
             try {
                 b.sslContext(bundles.getBundle("bff").createSslContext());
@@ -150,12 +150,12 @@ public class BffConfig {
     }
 
     @Bean
-    RestClient orders(@Value("${app.orders-url}") String ordersUrl, OAuth2AuthorizedClientManager manager,
-                      ObjectProvider<SslBundles> bundles) {
+    RestClient orders(@Value("${app.orders-url}") String ordersUrl, @Value("${app.orders-timeout}") Duration timeout,
+                      OAuth2AuthorizedClientManager manager, ObjectProvider<SslBundles> bundles) {
         OAuth2ClientHttpRequestInterceptor oauth = new OAuth2ClientHttpRequestInterceptor(manager);
         oauth.setClientRegistrationIdResolver(request -> "keycloak");
-        return RestClient.builder().baseUrl(ordersUrl)
-                .requestFactory(new JdkClientHttpRequestFactory(httpClient(bundles.getIfAvailable())))
-                .requestInterceptor(oauth).build();
+        JdkClientHttpRequestFactory http = new JdkClientHttpRequestFactory(httpClient(bundles.getIfAvailable(), timeout));
+        http.setReadTimeout(timeout);
+        return RestClient.builder().baseUrl(ordersUrl).requestFactory(http).requestInterceptor(oauth).build();
     }
 }

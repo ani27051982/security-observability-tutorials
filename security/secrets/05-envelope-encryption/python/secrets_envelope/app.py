@@ -49,6 +49,8 @@ def create_app(kek: Kek | None = None) -> FastAPI:
 
     @app.get("/records/{rid}/raw")
     def raw(rid: str):
+        if rid not in store.rows:
+            raise HTTPException(404)
         return {"id": rid, "envelope": store.rows[rid]}
 
     @app.post("/admin/rotate")
@@ -61,7 +63,10 @@ def create_app(kek: Kek | None = None) -> FastAPI:
 
     @app.post("/admin/retire-below/{version}")
     def retire(version: int):
-        store.kek.retire_below(version)
+        try:
+            store.kek.retire_below(version)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
         return {"retired_below": version}
 
     return app

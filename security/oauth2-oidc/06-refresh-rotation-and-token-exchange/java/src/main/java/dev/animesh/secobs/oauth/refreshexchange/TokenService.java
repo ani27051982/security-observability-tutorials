@@ -95,7 +95,13 @@ public class TokenService {
         if (authorization == null || !authorization.startsWith("Basic ")) {
             return null;
         }
-        String[] parts = new String(Base64.getDecoder().decode(authorization.substring(6)), StandardCharsets.UTF_8).split(":", 2);
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(authorization.substring(6));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        String[] parts = new String(decoded, StandardCharsets.UTF_8).split(":", 2);
         String expected = clients.get(parts[0]);
         boolean ok = expected != null && parts.length == 2 && MessageDigest.isEqual(
                 expected.getBytes(StandardCharsets.UTF_8), parts[1].getBytes(StandardCharsets.UTF_8));
@@ -133,7 +139,7 @@ public class TokenService {
             try {
                 subject = verify(String.valueOf(form.getFirst("subject_token")));
             } catch (ParseException | JOSEException e) {
-                return error(400, "invalid_grant", "subject token rejected");
+                return error(400, "invalid_request", "subject token rejected"); // RFC 8693, section 2.2.2
             }
             try {
                 Map<String, Object> claims = policy.exchange(subject, requester, form.getFirst("audience"),

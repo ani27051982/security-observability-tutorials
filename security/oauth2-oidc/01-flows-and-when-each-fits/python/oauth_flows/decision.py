@@ -43,7 +43,7 @@ FLOWS: list[dict] = [
      "use_for": "renewing access tokens without a new login"},
     {"flow": IMPLICIT, "grant_type": "(response_type=token)", "user": "yes", "front_channel": "token in the URL fragment",
      "client": "public", "oauth_2_1": "removed",
-     "use_for": "nothing: tokens leak through history, Referer and logs; use authorization code + PKCE"},
+     "use_for": "nothing: tokens leak through history and scripts on the page; use authorization code + PKCE"},
     {"flow": PASSWORD, "grant_type": "password", "user": "yes", "front_channel": "the app collects the password",
      "client": "any", "oauth_2_1": "removed",
      "use_for": "nothing: the app sees the password, MFA and SSO are bypassed; use authorization code + PKCE"},
@@ -76,7 +76,7 @@ def advise(p: ClientProfile) -> Advice:
     """The grant that fits ``p``, or a refusal with the reason and the replacement."""
     if p.requested == IMPLICIT:
         return Advice(REFUSED, "-", "implicit returns the access token in the URL fragment: it leaks through "
-                      "browser history, Referer headers and logs, and cannot be bound to the client",
+                      "browser history and any script on the page, and cannot be bound to the client",
                       instead=AUTH_CODE_PKCE)
     if p.requested == PASSWORD:
         return Advice(REFUSED, "-", "the password grant hands the user's password to the client and skips "

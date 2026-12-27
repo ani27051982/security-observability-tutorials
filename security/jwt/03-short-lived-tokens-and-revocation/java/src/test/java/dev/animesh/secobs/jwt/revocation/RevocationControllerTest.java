@@ -42,4 +42,13 @@ class RevocationControllerTest {
         mvc.perform(post("/logout-all").header("Authorization", "Bearer " + other)).andExpect(jsonPath("$.version").value(1));
         mvc.perform(get("/me").header("Authorization", "Bearer " + other)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void logoutEndsTheRefreshFamilyToo() throws Exception {
+        String login = postJson("/login", "{\"sub\":\"alice\"}");
+        String body = "{\"refresh_token\":\"" + JsonPath.read(login, "$.refresh_token") + "\"}";
+        mvc.perform(post("/logout").header("Authorization", "Bearer " + JsonPath.read(login, "$.access_token"))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(jsonPath("$.refresh_revoked").value(true));
+        mvc.perform(post("/refresh").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+    }
 }

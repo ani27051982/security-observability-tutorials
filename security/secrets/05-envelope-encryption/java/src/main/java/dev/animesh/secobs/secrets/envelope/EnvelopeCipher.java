@@ -24,8 +24,8 @@ public class EnvelopeCipher {
         KeysetHandle dek = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM);
         byte[] ciphertext = dek.getPrimitive(RegistryConfiguration.get(), Aead.class).encrypt(plaintext, context);
         // The record id is the associated data of both layers: a wrapped DEK copied to another record fails.
-        byte[] wrapped = TinkProtoKeysetFormat.serializeEncryptedKeyset(dek, kek.aead(), context);
-        return new Envelope(kek.primaryKeyId(), wrapped, ciphertext);
+        KekRing.Wrapped wrapped = kek.wrap(dek, context);
+        return new Envelope(wrapped.keyId(), wrapped.dek(), ciphertext);
     }
 
     public byte[] decrypt(Envelope env, byte[] context) throws GeneralSecurityException {
@@ -38,7 +38,7 @@ public class EnvelopeCipher {
             return env;
         }
         KeysetHandle dek = TinkProtoKeysetFormat.parseEncryptedKeyset(env.wrappedDek(), kek.aead(), context);
-        return new Envelope(kek.primaryKeyId(), TinkProtoKeysetFormat.serializeEncryptedKeyset(dek, kek.aead(), context),
-                env.ciphertext());
+        KekRing.Wrapped wrapped = kek.wrap(dek, context);
+        return new Envelope(wrapped.keyId(), wrapped.dek(), env.ciphertext());
     }
 }

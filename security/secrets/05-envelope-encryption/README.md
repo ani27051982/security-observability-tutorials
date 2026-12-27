@@ -83,7 +83,7 @@ Java with Tink ([EnvelopeCipher.java](java/src/main/java/dev/animesh/secobs/secr
 ```java
 KeysetHandle dek = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM);
 byte[] ciphertext = dek.getPrimitive(RegistryConfiguration.get(), Aead.class).encrypt(plaintext, context);
-byte[] wrapped = TinkProtoKeysetFormat.serializeEncryptedKeyset(dek, kek.aead(), context);
+byte[] wrapped = TinkProtoKeysetFormat.serializeEncryptedKeyset(dek, aead, context);   // KekRing.wrap: aead is the KEK
 ```
 
 The KEK ([KekRing.java](java/src/main/java/dev/animesh/secobs/secrets/envelope/KekRing.java)) is a Tink keyset; rotation adds a key and makes it primary. Tink prefixes every ciphertext with the 5-byte id of the key that made it, so the keyset's `Aead` decrypts with old keys and encrypts with the primary without any version bookkeeping. Deleting the non-primary keys is the retirement.
@@ -101,16 +101,19 @@ make unit regression integration java
 
 | Level | File | Proves |
 |---|---|---|
-| unit | [tests/unit/test_envelope_unit.py](tests/unit/test_envelope_unit.py) | round trip; a new DEK and nonce per record; tampering and moving fail; 50 records × 10 kB survive rotation, re-wrap rewrites 3,000 bytes with identical ciphertext hashes; retire after re-wrap keeps them readable and shreds old backups; JSON format; the transit adapter (faked) honours `min_decryption_version`; the API returns 410 for a record left on a retired key |
+| unit | [tests/unit/test_envelope_unit.py](tests/unit/test_envelope_unit.py) | round trip; a new DEK and nonce per record; tampering and moving fail; 50 records × 10 kB survive rotation, re-wrap rewrites 3,000 bytes with identical ciphertext hashes; retire after re-wrap keeps them readable and shreds old backups; JSON format; the transit adapter (faked) honours `min_decryption_version`; a write during the re-wrap and a rotation during a wrap lose nothing; the primary cannot be retired; the API returns 410 for a record left on a retired key |
 | regression | [tests/regression/test_envelope_costs.py](tests/regression/test_envelope_costs.py) | bytes rewritten vs untouched for a fixed data set, and the envelope's shape |
 | integration | [tests/integration/test_envelope_transit.py](tests/integration/test_envelope_transit.py) | real OpenBao transit: wrap with AAD, wrong AAD refused, rotate, re-wrap 20 × 4 kB records with byte-identical data, retire v1 and read everything, a pre-rewrap backup is refused; the API on transit |
-| java | [EnvelopeCipherTest.java](java/src/test/java/dev/animesh/secobs/secrets/envelope/EnvelopeCipherTest.java), [RecordControllerTest.java](java/src/test/java/dev/animesh/secobs/secrets/envelope/RecordControllerTest.java) | the same with Tink: rewrap returns the same ciphertext array, deleting old keys shreds backups; HTTP flow and 410 |
+| java | [EnvelopeCipherTest.java](java/src/test/java/dev/animesh/secobs/secrets/envelope/EnvelopeCipherTest.java), [RecordControllerTest.java](java/src/test/java/dev/animesh/secobs/secrets/envelope/RecordControllerTest.java) | the same with Tink: rewrap returns the same ciphertext array, deleting old keys shreds backups; a write during the re-wrap and a rotation during a wrap lose nothing; HTTP flow and 410 |
 
 ## Failure modes
 
 | What breaks | How the lesson shows it | Fix |
 |---|---|---|
 | Old KEK retired before the re-wrap finished | 410 / `KeyRetired` | re-wrap, verify `records_by_kek_version` has one entry, then retire |
+| The re-wrap job overwrites a newer write | a write during the job is kept | compare and swap per row, then read it again |
+| Record labelled with the wrong KEK version | a rotation in the middle of a wrap | take the key and its version in one read; a wrong label survives the re-wrap and dies with the old key |
+| Retiring one version too many | 400, `latest key version is 2` | refuse to retire the primary, as OpenBao does |
 | Backups still wrapped by a retired KEK | pre-rewrap backup unreadable | keep old KEK versions as long as backups need them, or re-wrap backups too; or use it on purpose to shred |
 | Ciphertext swapped between records | AAD = record id fails it | bind context (id, tenant, column) as associated data in both layers |
 | One DEK for everything | — | a DEK per record/object; cache unwrapped DEKs briefly to save KMS calls |
@@ -120,6 +123,6 @@ make unit regression integration java
 ## Real-world notes
 
 - AWS KMS `GenerateDataKey`, GCP Cloud KMS with Tink, Azure Key Vault wrap/unwrap and OpenBao transit `datakey/plaintext` all implement this split. OpenBao and Vault transit also have `rewrap`, which re-encrypts a wrapped value under the latest key without ever returning the plaintext DEK to the app; it does not take associated data, so this lesson unwraps and wraps instead.
-- Re-wrap jobs run in batches with a checkpoint (`WHERE kek_version < :primary LIMIT 1000`) and are idempotent, so they can be stopped and resumed; the `kek_version` column makes progress a single `GROUP BY`.
+- Re-wrap jobs run in batches with a checkpoint (`WHERE kek_version < :primary LIMIT 1000`) and are idempotent, so they can be stopped and resumed; the `kek_version` column makes progress a single `GROUP BY`. The job runs while requests write, so each row is written back only if it is still the row that was read (`UPDATE ... WHERE id = :id AND dek = :old_dek`): a plain update would put the old data back over a newer write.
 - Crypto-shredding is a feature: one KEK per tenant makes "delete all of tenant X's data, including backups" a single key deletion.
 - Searching encrypted fields needs a separate blind index (an HMAC of the normalised value under its own key); never deterministic encryption under the DEK.

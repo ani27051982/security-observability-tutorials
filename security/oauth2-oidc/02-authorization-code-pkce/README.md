@@ -86,7 +86,7 @@ def verify(verifier, challenge, method) -> bool:
 
 ```python
 tx = pending.pop(request.cookies.get("oauth_tx", ""), None)        # this browser's login, once
-if cfg.check_state and (tx is None or not hmac.compare_digest(q.get("state", ""), tx["state"])):
+if cfg.check_state and (tx is None or not hmac.compare_digest(q.get("state", "").encode(), tx["state"].encode())):
     return JSONResponse({"error": "state mismatch: ..."}, status_code=400)
 form["code_verifier"] = tx["verifier"]
 claims = jwt.decode(id_token, key, algorithms=["RS256"], audience=cfg.client_id, issuer=cfg.issuer, ...)

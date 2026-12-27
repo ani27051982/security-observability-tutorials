@@ -36,7 +36,7 @@ A signature proves *who* signed, not *how* the artifact was made. A developer's 
 
 **Use keyless signing (Fulcio + Rekor) where you can**: no long-lived key to protect, and the transparency log makes every signature auditable. Use key pairs (as here) for air-gapped or private environments, with the key in a KMS (`--key awskms://...`, `gcpkms://`, `hashivault://`), not in a file.
 
-**Generate provenance with the builder, not the build**: SLSA Build L3 needs provenance written by a hardened builder the build steps cannot influence (GitHub's `actions/attest-build-provenance`, the SLSA GitHub generator, Tekton Chains). Provenance a build script writes about itself is only as trustworthy as that script.
+**Generate provenance with the builder, not the build**: SLSA Build L3 needs provenance written by a hardened builder the build steps cannot influence (the SLSA GitHub generator, or GitHub's `actions/attest-build-provenance` inside a reusable workflow; in an ordinary workflow that action gives Build L2). Provenance a build script writes about itself is only as trustworthy as that script.
 
 ## Requirements
 
@@ -110,6 +110,6 @@ make unit regression integration
 ## Real-world notes
 
 - Keyless signing ties a signature to a CI identity (for GitHub: the workflow file, repository and ref in the OIDC token) recorded in Rekor; the verify policy then names that identity instead of a key. It removes key custody entirely and is the default for public projects.
-- GitHub's `actions/attest-build-provenance` produces SLSA provenance signed by GitHub's builder identity, which is what SLSA Build L3 asks for; `gh attestation verify` or the policy-controller checks it.
+- GitHub's `actions/attest-build-provenance` produces SLSA provenance signed with the workflow's own identity. By itself that is Build L2; the build reaches L3 when it runs in a [reusable workflow](https://docs.github.com/en/actions/concepts/security/artifact-attestations) the calling repository cannot change, and the verifier checks that workflow (`gh attestation verify --signer-workflow`, or the policy-controller).
 - Signatures and attestations are OCI artifacts next to the image; copying images between registries (`cosign copy`, `crane`) must copy them too, or verification fails in the next environment.
 - Start admission in audit mode, fix the unsigned images it reports, then enforce per namespace. An enforcing policy that blocks a hotfix at 2 a.m. gets disabled for good.

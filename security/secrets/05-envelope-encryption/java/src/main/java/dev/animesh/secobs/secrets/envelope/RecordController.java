@@ -9,6 +9,7 @@ import java.security.GeneralSecurityException;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,8 +26,13 @@ public class RecordController {
     private final EnvelopeCipher cipher;
     private final Map<String, Envelope> rows = new ConcurrentHashMap<>();
 
+    @Autowired
     public RecordController() throws GeneralSecurityException {
-        this.kek = new KekRing();
+        this(new KekRing());
+    }
+
+    RecordController(KekRing kek) {
+        this.kek = kek;
         this.cipher = new EnvelopeCipher(kek);
     }
 
@@ -59,12 +65,16 @@ public class RecordController {
     public Map<String, Object> rewrap() throws GeneralSecurityException {
         int rewrapped = 0;
         long untouched = 0;
-        for (var e : rows.entrySet()) {
-            Envelope next = cipher.rewrap(e.getValue(), e.getKey().getBytes(StandardCharsets.UTF_8));
-            untouched += e.getValue().ciphertext().length;
-            if (next != e.getValue()) {
+        for (String id : rows.keySet()) {
+            Envelope old;
+            Envelope next;
+            do { // a request wrote the record meanwhile: read it again, never put the old one back
+                old = rows.get(id);
+                next = cipher.rewrap(old, id.getBytes(StandardCharsets.UTF_8));
+            } while (next != old && !rows.replace(id, old, next));
+            untouched += next.ciphertext().length;
+            if (next != old) {
                 rewrapped++;
-                e.setValue(next);
             }
         }
         return Map.of("rewrapped", rewrapped, "dataBytesUntouched", untouched, "recordsByKek", byKek());

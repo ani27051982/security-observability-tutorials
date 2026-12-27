@@ -16,13 +16,15 @@ Three checks, in this order, each with its own failure:
 
 The server is the standard library's ``ThreadingHTTPServer`` wrapped in an ``SSLContext``:
 it can read the peer certificate of each connection (``getpeercert``), which ASGI servers do not
-pass to the app.
+pass to the app. The handshake runs in the connection's own thread and with a timeout: done while
+accepting, one client that opens a connection and says nothing would block everybody else.
 """
 
 from __future__ import annotations
 
 import json
 import ssl
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -64,6 +66,13 @@ class MtlsOrdersServer:
         srv = self
 
         class Handler(BaseHTTPRequestHandler):
+            timeout = 10  # seconds of silence before the connection is closed
+
+            def setup(self):
+                self.request.settimeout(self.timeout)
+                self.request.do_handshake()  # raises for a missing, foreign or expired certificate
+                super().setup()
+
             def log_message(self, *args):
                 pass
 
@@ -100,8 +109,13 @@ class MtlsOrdersServer:
                                                 "detail": "token is bound to another certificate"})
                 return self.reply(200, {"orders": ORDERS, "caller": caller, "user": claims.get("preferred_username")})
 
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-        self.httpd.socket = ctx.wrap_socket(self.httpd.socket, server_side=True)
+        class Server(ThreadingHTTPServer):
+            def handle_error(self, request, client_address):
+                if not isinstance(sys.exception(), OSError):  # a failed handshake or a lost connection is no server error
+                    super().handle_error(request, client_address)
+
+        self.httpd = Server(("127.0.0.1", port), Handler)
+        self.httpd.socket = ctx.wrap_socket(self.httpd.socket, server_side=True, do_handshake_on_connect=False)
         self.url = f"https://127.0.0.1:{self.httpd.server_address[1]}"
         self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
 

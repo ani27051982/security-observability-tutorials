@@ -8,10 +8,12 @@ import java.util.Map;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 @RestController
 public class ReportController {
@@ -30,10 +32,18 @@ public class ReportController {
                     .body(new ParameterizedTypeReference<>() { });
             List<?> list = (List<?>) body.get("orders");
             return ResponseEntity.ok(Map.of("orders", list.size(), "tokenRequests", tokens.calls.get()));
-        } catch (HttpClientErrorException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "orders API refused",
-                    "status", e.getStatusCode().value(), "tokenRequests", tokens.calls.get()));
+        } catch (RestClientResponseException e) { // any 4xx or 5xx
+            return badGateway(Map.of("error", "orders API refused", "status", e.getStatusCode().value(),
+                    "tokenRequests", tokens.calls.get()));
+        } catch (OAuth2AuthorizationException e) {
+            return badGateway(Map.of("error", "no token", "detail", e.getError().getErrorCode()));
+        } catch (ResourceAccessException e) { // refused, timed out, broken off
+            return badGateway(Map.of("error", "orders API unreachable"));
         }
+    }
+
+    private static ResponseEntity<Map<String, Object>> badGateway(Map<String, Object> body) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(body);
     }
 
     @GetMapping("/healthz")

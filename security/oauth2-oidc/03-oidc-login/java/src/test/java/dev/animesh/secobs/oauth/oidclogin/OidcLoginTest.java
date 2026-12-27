@@ -109,6 +109,19 @@ class OidcLoginTest {
     }
 
     @Test
+    void theNonceOfAnotherLoginIsRefused() throws Exception {
+        assertThat(login(new MockHttpSession(), "oidc-web", Map.of("nonce", "nonce-of-another-login"))
+                .getResponse().getRedirectedUrl()).isEqualTo("/login?error");
+    }
+
+    @Test
+    void springDoesNotCompareAtHashWithTheAccessToken() throws Exception {
+        // OpenID Connect Core 3.1.3.8 leaves the check to the client in the code flow; the Python version does it
+        assertThat(login(new MockHttpSession(), "oidc-web", Map.of("at_hash", "AAAAAAAAAAAAAAAAAAAAAA"))
+                .getResponse().getRedirectedUrl()).isEqualTo("/");
+    }
+
+    @Test
     void userinfoForAnotherSubjectIsRefused() throws Exception {
         OP.userinfo = Map.of("sub", "mallory-id", "preferred_username", "mallory");
         assertThat(login(new MockHttpSession(), "oidc-web", Map.of()).getResponse().getRedirectedUrl())

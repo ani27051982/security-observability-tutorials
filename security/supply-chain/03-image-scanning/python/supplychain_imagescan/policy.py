@@ -41,7 +41,7 @@ def lint(accepted: list[Acceptance], today: dt.date, max_days: int = 90) -> list
             problems.append(f"{a.id}: no statement")
         if a.expires is None:
             problems.append(f"{a.id}: no expired_at")
-        elif a.expires < today:
+        elif a.expires <= today:
             problems.append(f"{a.id}: expired on {a.expires}")
         elif (a.expires - today).days > max_days:
             problems.append(f"{a.id}: expires more than {max_days} days ahead")
@@ -51,5 +51,6 @@ def lint(accepted: list[Acceptance], today: dt.date, max_days: int = 90) -> list
 def blocking(found: list[Finding], accepted: list[Acceptance], today: dt.date, fail_on: str = "CRITICAL") -> list[Finding]:
     """Findings at or above ``fail_on`` that no live acceptance covers."""
     floor = SEVERITIES.index(fail_on)
-    live = {a.id for a in accepted if a.expires is None or a.expires >= today}
+    # Over on the expiry date itself: Trivy reads the date as midnight UTC, the moment that day begins.
+    live = {a.id for a in accepted if a.expires is None or a.expires > today}
     return [f for f in found if SEVERITIES.index(f.severity) >= floor and f.id not in live]

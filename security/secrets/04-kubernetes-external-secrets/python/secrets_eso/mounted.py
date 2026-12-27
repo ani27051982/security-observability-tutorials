@@ -46,6 +46,10 @@ class MountedSecret:
         self.reloads += 1
         return True
 
+    def snapshot(self) -> dict[str, str]:
+        """Every key of one version. Take values that belong together from one snapshot, not from two get() calls."""
+        return dict(self._values)  # refresh replaces the dict, it never changes it
+
     def get(self, key: str) -> str:
         return self._values[key]
 

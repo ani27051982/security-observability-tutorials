@@ -2,18 +2,21 @@
 
 Author: Animesh Kumar Dubey
 
-Three rules, each tested:
+Four rules, each tested:
 
 1. the JWKS is cached for ``cache_ttl`` seconds (the issuer's ``Cache-Control: max-age``);
 2. a token with an unknown ``kid`` triggers one refetch (the issuer may have rotated);
 3. refetches are rate limited (``min_refetch_interval``), so a flood of tokens with random kids
-   cannot turn every request into a call to the issuer.
+   cannot turn every request into a call to the issuer;
+4. a failed fetch counts too: while the issuer is unreachable it is asked once per interval, cached
+   keys work until ``cache_ttl``, and after that ``KeysUnavailable`` says "ask me later", not "bad token".
 
 The algorithm comes from the JWK (``alg``), never from the token header.
 """
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Callable
 
@@ -25,6 +28,10 @@ class UnknownKey(jwt.InvalidTokenError):
     """No key with this kid, even after a refetch (or a refetch was rate limited)."""
 
 
+class KeysUnavailable(Exception):
+    """The issuer's JWKS cannot be fetched and no fresh copy is cached: we cannot tell if the token is good."""
+
+
 class JwksVerifier:
     def __init__(self, fetch: Callable[[], dict], issuer: str, audience: str, clock: Callable[[], float] = time.time,
                  cache_ttl: float = 300, min_refetch_interval: float = 30, leeway: float = 30,
@@ -34,6 +41,8 @@ class JwksVerifier:
         self.allowed = allowed_algorithms
         self.keys: dict[str, jwt.PyJWK] = {}
         self.fetched_at: float | None = None
+        self.failed_at: float | None = None
+        self._lock = threading.Lock()  # parallel requests wait for one fetch instead of each making their own
         self.fetches = 0
 
     def _refresh(self) -> None:
@@ -45,15 +54,28 @@ class JwksVerifier:
             keys[raw["kid"]] = jwt.PyJWK(raw)
         self.keys, self.fetched_at, self.fetches = keys, self.clock(), self.fetches + 1
 
+    def _try_refresh(self, now: float) -> bool:
+        if self.failed_at is not None and now - self.failed_at < self.min_refetch_interval:
+            return False
+        try:
+            self._refresh()
+        except Exception:  # connection, HTTP status, JSON or a malformed key: the old set stays
+            self.failed_at = now
+            return False
+        self.failed_at = None
+        return True
+
     def _key_for(self, kid: str) -> jwt.PyJWK:
-        now = self.clock()
-        if self.fetched_at is None or now - self.fetched_at >= self.cache_ttl:
-            self._refresh()
-        elif kid not in self.keys and now - self.fetched_at >= self.min_refetch_interval:
-            self._refresh()
-        if kid not in self.keys:
-            raise UnknownKey(f"no key {kid!r} in the issuer's JWKS")
-        return self.keys[kid]
+        with self._lock:
+            now = self.clock()
+            if self.fetched_at is None or now - self.fetched_at >= self.cache_ttl:
+                if not self._try_refresh(now):
+                    raise KeysUnavailable("the issuer's JWKS cannot be fetched")
+            elif kid not in self.keys and now - self.fetched_at >= self.min_refetch_interval:
+                self._try_refresh(now)
+            if kid not in self.keys:
+                raise UnknownKey(f"no key {kid!r} in the issuer's JWKS")
+            return self.keys[kid]
 
     def verify(self, token: str) -> dict:
         header = jwt.get_unverified_header(token)

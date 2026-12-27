@@ -19,6 +19,13 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {"lab.admin=true", "lab.jwks-cache-ttl=0", "lab.verifier-cache-ttl=0"})
 @AutoConfigureMockMvc
 class JwksControllerTest {
+    @Test
+    void anUnreachableIssuerIsA503NotA401() throws Exception {
+        KeyRing ring = new KeyRing("ES256", () -> System.currentTimeMillis() / 1000, 300, 60, 300, true, "i", "a");
+        JwksController c = new JwksController(ring, "http://127.0.0.1:9/jwks.json", "", false, -1);
+        assertThat(c.me("Bearer " + ring.sign("u")).getStatusCode().value()).isEqualTo(503);
+    }
+
     @Autowired
     MockMvc mvc;
 

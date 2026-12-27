@@ -99,6 +99,8 @@ def create_client(cfg: ClientConfig, transport: httpx.AsyncBaseTransport | None 
         if cfg.use_pkce:
             verifier = new_verifier()
             params |= {"code_challenge": s256(verifier), "code_challenge_method": "S256"}
+        for old in [k for k, v in list(pending.items()) if clock() - v["created"] > TX_TTL_S]:
+            pending.pop(old, None)  # logins nobody finished: their number must not grow for ever
         pending[tx] = {"state": state, "nonce": nonce, "verifier": verifier, "created": clock()}
         resp = RedirectResponse(cfg.authorize_url + "?" + urllib.parse.urlencode(params), 302)
         resp.set_cookie("oauth_tx", tx, max_age=TX_TTL_S, httponly=True, samesite="lax")
@@ -112,7 +114,7 @@ def create_client(cfg: ClientConfig, transport: httpx.AsyncBaseTransport | None 
         tx = pending.pop(request.cookies.get("oauth_tx", ""), None)  # pop: a transaction completes once
         if tx and clock() - tx["created"] > TX_TTL_S:
             tx = None
-        if cfg.check_state and (tx is None or not hmac.compare_digest(q.get("state", ""), tx["state"])):
+        if cfg.check_state and (tx is None or not hmac.compare_digest(q.get("state", "").encode(), tx["state"].encode())):
             return JSONResponse({"error": "state mismatch: this callback does not belong to a login we started"},
                                 status_code=400)
         form = {"grant_type": "authorization_code", "code": q.get("code", ""), "redirect_uri": cfg.redirect_uri,

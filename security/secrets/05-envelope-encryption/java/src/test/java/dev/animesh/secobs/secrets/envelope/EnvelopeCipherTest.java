@@ -42,6 +42,45 @@ class EnvelopeCipherTest {
                 .isInstanceOf(GeneralSecurityException.class);
     }
 
+    /** Runs one action at the moment the next caller asks which key is the primary. */
+    static class InterruptedRing extends KekRing {
+
+        interface Action {
+            void run() throws GeneralSecurityException;
+        }
+
+        Action action;
+
+        InterruptedRing() throws GeneralSecurityException {
+        }
+
+        @Override
+        public int primaryKeyId() {
+            Action now = action;
+            action = null;
+            if (now != null) {
+                try {
+                    now.run();
+                } catch (GeneralSecurityException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return super.primaryKeyId();
+        }
+    }
+
+    @Test
+    void aRotationDuringTheWrapDoesNotMislabelTheRecord() throws GeneralSecurityException {
+        InterruptedRing kek = new InterruptedRing();
+        EnvelopeCipher c = new EnvelopeCipher(kek);
+        kek.action = kek::rotate;
+        Envelope env = c.encrypt(b("x"), b("r"));
+        kek.primaryKeyId(); // the rotation has happened by now, during the wrap or after it
+        Envelope current = c.rewrap(env, b("r"));
+        kek.retireAllButPrimary();
+        assertThat(c.decrypt(current, b("r"))).isEqualTo(b("x")); // a wrong label skips the re-wrap and loses it
+    }
+
     @Test
     void rotateRewrapRetire() throws GeneralSecurityException {
         KekRing kek = new KekRing();

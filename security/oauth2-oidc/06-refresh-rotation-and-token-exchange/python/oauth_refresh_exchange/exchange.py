@@ -47,7 +47,7 @@ class ExchangePolicy:
     def exchange(self, subject: dict, requester: str, audience: str, scope: str | None, now: int) -> dict:
         aud = subject.get("aud")
         if requester not in (aud if isinstance(aud, list) else [aud]):
-            raise ExchangeError("access_denied", "subject token was not issued to the requester")
+            raise ExchangeError("invalid_request", "subject token was not issued to the requester")
         if audience not in self.allowed_audiences.get(requester, set()):
             raise ExchangeError("invalid_target", f"{requester} may not obtain tokens for {audience}")
         offered = self.audience_scopes.get(audience, set())
@@ -56,7 +56,7 @@ class ExchangePolicy:
             raise ExchangeError("invalid_scope", f"scopes not available for {audience}: {sorted(wanted - offered)}")
         may_act = subject.get("may_act")
         if may_act and may_act.get("sub") != requester:
-            raise ExchangeError("access_denied", "the subject token does not allow this actor")
+            raise ExchangeError("invalid_request", "the subject token does not allow this actor")
         act = {"sub": requester}
         if "act" in subject:
             act["act"] = subject["act"]  # keep the earlier actors: orders-api acting for gateway acting for alice

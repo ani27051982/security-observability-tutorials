@@ -4,8 +4,12 @@ Author: Animesh Kumar Dubey
 
 ``SecretStr`` protects a value until someone calls ``get_secret_value()`` and passes the string on:
 into a connection URL, an exception message, an f-string in a debug log. The filter is the second
-line of defence: it formats the record once, replaces every known secret value (and anything that
-looks like ``password=...`` or a bearer token) with ``[REDACTED]``, and freezes the result.
+line of defence: it formats the record once and replaces every known secret value (and anything that
+looks like ``password=...`` or a bearer token) with ``[REDACTED]``.
+
+Where the filter hangs matters. A filter on the root logger is skipped by records from child loggers,
+and one on root's handlers does nothing under uvicorn, which gives root no handler and its own loggers
+their own. So the process-wide install filters each record as it is made, before any logger sees it.
 """
 
 from __future__ import annotations
@@ -17,9 +21,12 @@ from typing import Iterable
 
 MASK = "[REDACTED]"
 PATTERNS = [
-    re.compile(r"(?i)\b(password|passwd|pwd|secret|api[_-]?key|token)(\s*[=:]\s*)([^\s,;&'\"]+)"),
-    re.compile(r"(?i)\b(Bearer\s+)()([A-Za-z0-9._~+/-]+=*)"),
-    re.compile(r"(?i)(://[^:/\s]+:)()([^@\s]+)(?=@)"),  # user:password@host in URLs
+    re.compile(r"(?i)\b(Bearer\s+)()([A-Za-z0-9._~+/-]+=*)"),  # before "token:", which would stop at "Bearer"
+    # user:password@host and :password@host in URLs; the length limit keeps a long line cheap to scan
+    re.compile(r"(://[^:/\s]*:)()([^@\s]{1,256})(?=@)"),
+    # ORDERS_DB_PASSWORD=x, api_key: x, password="x y" and "password": "x"; a quoted value goes as a whole
+    re.compile(r"(?i)((?:password|passwd|pwd|secret|api[_-]?key|token)[\"']?)(\s*[=:]\s*)"
+               r"(\"(?s:.*?)(?:(?<!\\)\"|$)|'(?s:.*?)(?:(?<!\\)'|$)|[^\s,;&'\"]+)"),
 ]
 
 
@@ -37,20 +44,38 @@ class RedactingFilter(logging.Filter):
         self.values = list(values)
 
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
+        if isinstance(record.args, tuple):  # one by one: uvicorn's access formatter unpacks them again
+            record.args = tuple(redact(a, self.values) if isinstance(a, str) else a for a in record.args)
+        try:
+            message = record.getMessage()
+        except (TypeError, ValueError):  # arguments that do not fit the format: logging reports it later
+            record.msg = redact(str(record.msg), self.values)
+            return True
         if record.exc_info:
             message += "\n" + "".join(traceback.format_exception(*record.exc_info)).rstrip()
-            record.exc_info = None
-        record.msg, record.args = redact(message, self.values), None
+        clean = redact(message, self.values)
+        if record.exc_info or clean != message:
+            record.msg, record.args, record.exc_info = clean, None, None
         record.exc_text = None
         return True
 
 
 def install(values: Iterable[str], logger: logging.Logger | None = None) -> RedactingFilter:
-    """Attach the filter to every handler of ``logger`` (root by default) so no path skips it."""
-    logger = logger or logging.getLogger()
+    """Redact every record this process logs, or, given a ``logger``, only what that logger prints."""
     f = RedactingFilter(values)
-    for h in logger.handlers:
-        h.addFilter(f)
-    logger.addFilter(f)
+    if logger is not None:
+        for h in logger.handlers:
+            h.addFilter(f)
+        logger.addFilter(f)
+        return f
+    current = logging.getLogRecordFactory()
+    make = getattr(current, "redacts", current)  # installed before: replace that filter, do not stack on it
+
+    def factory(*args, **kwargs) -> logging.LogRecord:
+        record = make(*args, **kwargs)
+        f.filter(record)
+        return record
+
+    factory.redacts = make
+    logging.setLogRecordFactory(factory)
     return f

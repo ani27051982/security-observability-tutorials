@@ -58,9 +58,13 @@ public class RevocationController {
     }
 
     @PostMapping("/logout")
-    public Map<String, Object> logout(@RequestHeader(value = "Authorization", defaultValue = "") String auth) throws Exception {
+    public Map<String, Object> logout(@RequestHeader(value = "Authorization", defaultValue = "") String auth,
+                                      @RequestBody(required = false) Map<String, String> body) throws Exception {
         checked(auth);
-        return Map.of("revoked_jti", service.revoke(auth.replaceFirst("^Bearer ", "")).getJWTID());
+        String jti = service.revoke(auth.replaceFirst("^Bearer ", "")).getJWTID();
+        // Without its refresh token in the body, whoever holds a copy can still mint new access tokens.
+        boolean ended = body != null && refresh.revoke(body.getOrDefault("refresh_token", ""));
+        return Map.of("revoked_jti", jti, "refresh_revoked", ended);
     }
 
     @PostMapping("/logout-all")

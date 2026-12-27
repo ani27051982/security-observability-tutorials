@@ -10,7 +10,7 @@ columns:
   - name: Replicas
     color: blue
     boxes:
-      - {id: a, title: Replica A, lines: ["POST /logout: deny jti", "POST /logout-all: ver + 1"]}
+      - {id: a, title: Replica A, lines: ["POST /logout: deny jti,", "end the refresh family", "POST /logout-all: ver + 1"]}
       - {id: b, title: Replica B, lines: ["GET /me: signature, exp,", "jti not denied, ver current"]}
   - name: Shared state
     color: purple
@@ -20,6 +20,6 @@ arrows:
   - {from: login, to: a, label: Bearer}
   - {from: a, to: redis, label: write}
   - {from: b, to: redis, label: 1 lookup each}
-  - {from: refresh, to: b, label: new pair}
+  - {from: refresh, to: a, label: new pair}
 notes:
   - With per-process memory instead of Redis, replica B never hears of the logout (tested).

@@ -25,7 +25,7 @@ public final class FlowAdvisor {
     public static Advice advise(ClientProfile p) {
         if ("implicit".equals(p.requested())) {
             return new Advice(REFUSED, "-", "implicit returns the access token in the URL fragment: it leaks "
-                    + "through browser history, Referer headers and logs", AUTH_CODE_PKCE);
+                    + "through browser history and any script on the page", AUTH_CODE_PKCE);
         }
         if ("password".equals(p.requested())) {
             return new Advice(REFUSED, "-", "the password grant hands the user's password to the client and "

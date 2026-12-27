@@ -52,7 +52,7 @@ External Secrets Operator keeps the Secret as a *cache* of the real store. The i
 **Functional**
 
 - OpenBao's Kubernetes auth role `orders` accepts only tokens of `orders/orders-secrets-reader` with audience `openbao`, and gives a 10-minute token with read on `secret/data/orders` only.
-- The `SecretStore` authenticates with a TokenRequest for that service account (no stored token); the `ExternalSecret` maps two properties to two keys of the Secret `orders-db`, refreshes every 10 s, owns the Secret, and keeps it if the store is unreachable (`deletionPolicy: Retain`).
+- The `SecretStore` authenticates with a TokenRequest for that service account (no stored token); the `ExternalSecret` maps two properties to two keys of the Secret `orders-db`, refreshes every 10 s, owns the Secret, and keeps it if the entry is deleted in the store (`deletionPolicy: Retain`).
 - The app mounts the Secret at `/etc/orders` with mode 0440 and reads it as files; the Python `MountedSecret` and the Java `MountedSecret` reload all keys together when the kubelet swaps `..data`.
 
 **Non-functional**
@@ -92,7 +92,7 @@ bao write auth/kubernetes/role/orders \
 
 The audience matters: a token minted for the API server (the default audience) or for another service cannot be replayed against OpenBao, and an OpenBao token leak does not grant API-server access.
 
-On the consuming side the kubelet writes the volume atomically: a new `..<timestamp>` folder, then one rename of the `..data` symlink. [mounted.py](python/secrets_eso/mounted.py) and [MountedSecret.java](java/src/main/java/dev/animesh/secobs/secrets/eso/MountedSecret.java) use that version as the reload trigger, so a password and a user name never come from two different versions:
+On the consuming side the kubelet writes the volume atomically: a new `..<timestamp>` folder, then one rename of the `..data` symlink. [mounted.py](python/secrets_eso/mounted.py) and [MountedSecret.java](java/src/main/java/dev/animesh/secobs/secrets/eso/MountedSecret.java) use that version as the reload trigger and replace all keys at once. Values that belong together, like a user name and its password, come from one `snapshot()`: two `get()` calls with a reload in between would mix two versions.
 
 ```python
 def refresh(self) -> bool:
@@ -136,7 +136,7 @@ kind cannot run in the sandbox where this lesson was written, so the kind test i
 | `subPath` mount never updates | lint rule | mount the whole volume |
 | Long-lived store token in a Secret | lint rejects `tokenSecretRef` | Kubernetes auth with a bound service account and audience |
 | Any pod can read the store | role bound to `default` or `*` | one service account per store, bound by name and namespace |
-| Store outage wipes the Secret | `deletionPolicy: Retain` | keep the last good value; alert on `SecretSyncedError` |
+| Entry deleted in the store by mistake wipes the Secret | `deletionPolicy: Retain` | keep the last good value; alert on `SecretSyncedError`. A store that is only unreachable deletes nothing under any policy: the sync fails and is retried |
 | Rotation storms the store | refresh every second | `refreshInterval` minutes to an hour; push-based refresh where the store supports it |
 | Secret readable by every process in the pod | mode 0440 + `fsGroup` | tight `defaultMode`, non-root user |
 
@@ -144,5 +144,5 @@ kind cannot run in the sandbox where this lesson was written, so the kind test i
 
 - ESO is a cluster-wide controller with read access to the stores it is configured for: treat its namespace like the store itself. `ClusterSecretStore` is convenient and dangerous; namespaced `SecretStore`s with one service account each keep a compromised namespace from reading another's secrets.
 - Secrets still land in etcd. Turn on encryption at rest with a KMS provider (the same envelope pattern as [05](../05-envelope-encryption/)) and restrict `get secret` in RBAC; `list` on secrets is effectively read on all of them.
-- The kubelet's update delay is its sync period plus the cache TTL (about a minute by default). Apps that must switch instantly (a revoked credential) watch the file; apps that cannot reload get a rolling restart on change.
+- The kubelet's update delay is at most its sync period (one minute by default) plus the time a change takes to reach its cache. By default the kubelet watches the Secrets its pods mount, so that part is short; with `configMapAndSecretChangeDetectionStrategy: Cache` it is the cache TTL instead. Apps that must switch instantly (a revoked credential) watch the file; apps that cannot reload get a rolling restart on change.
 - Teams standardise the `ExternalSecret` with templates (`spec.target.template`) to build connection strings or config files from several keys, so apps receive exactly the file they read and nothing else.

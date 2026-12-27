@@ -42,7 +42,7 @@ class SessionStore:
         if s is None:
             return None
         if now - s.last_seen > self.idle or now - s.created > self.absolute:
-            del self.sessions[sid]
+            self.sessions.pop(sid, None)  # another request may have deleted it already
             return None
         s.last_seen = now
         return s
@@ -51,7 +51,5 @@ class SessionStore:
         return self.sessions.pop(sid, None) is not None
 
     def revoke_user(self, sub: str) -> int:
-        doomed = [sid for sid, s in self.sessions.items() if s.sub == sub]
-        for sid in doomed:
-            del self.sessions[sid]
-        return len(doomed)
+        doomed = [sid for sid, s in list(self.sessions.items()) if s.sub == sub]  # logins go on meanwhile
+        return sum(self.revoke(sid) for sid in doomed)

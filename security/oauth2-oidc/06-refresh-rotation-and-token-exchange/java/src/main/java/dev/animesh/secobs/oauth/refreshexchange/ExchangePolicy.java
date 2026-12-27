@@ -47,7 +47,7 @@ public final class ExchangePolicy {
         Object aud = subject.get("aud");
         Collection<?> auds = aud instanceof Collection<?> c ? c : List.of(String.valueOf(aud));
         if (!auds.contains(requester)) {
-            throw new ExchangeError("access_denied", "subject token was not issued to the requester");
+            throw new ExchangeError("invalid_request", "subject token was not issued to the requester");
         }
         if (!allowedAudiences.getOrDefault(requester, Set.of()).contains(audience)) {
             throw new ExchangeError("invalid_target", requester + " may not obtain tokens for " + audience);
@@ -60,7 +60,7 @@ public final class ExchangePolicy {
         }
         Object mayAct = subject.get("may_act");
         if (mayAct instanceof Map<?, ?> m && !requester.equals(m.get("sub"))) {
-            throw new ExchangeError("access_denied", "the subject token does not allow this actor");
+            throw new ExchangeError("invalid_request", "the subject token does not allow this actor");
         }
         Map<String, Object> act = new LinkedHashMap<>();
         act.put("sub", requester);

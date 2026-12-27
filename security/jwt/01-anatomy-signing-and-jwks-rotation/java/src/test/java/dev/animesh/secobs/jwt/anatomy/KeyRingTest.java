@@ -92,6 +92,36 @@ class KeyRingTest {
     }
 
     @Test
+    void anUnreachableIssuerIsAskedEvery30sNotOnEveryRequest() throws Exception {
+        KeyRing ring = ring(true);
+        int[] calls = {0};
+        boolean[] down = {true};
+        JwksVerifier v = new JwksVerifier(() -> {
+            calls[0]++;
+            if (down[0]) {
+                throw new IllegalStateException("cannot fetch JWKS");
+            }
+            return ring.jwks();
+        }, ring.issuer(), ring.audience(), clock, 300, 30, 30);
+        String token = ring.sign("u");
+        for (int i = 0; i < 100; i++) {
+            assertThatThrownBy(() -> v.verify(token)).isInstanceOf(JwksVerifier.KeysUnavailableException.class);
+        }
+        assertThat(calls[0]).isEqualTo(1);
+        down[0] = false;
+        t[0] += 30;
+        assertThat(v.verify(token).getSubject()).isEqualTo("u");
+        down[0] = true;
+        t[0] += 31;
+        String forged = Algorithms.sign(Algorithms.newKey("ES256", "random"), new JWTClaimsSet.Builder().subject("u").build());
+        for (int i = 0; i < 100; i++) {
+            assertThatThrownBy(() -> v.verify(forged)).isInstanceOf(JwksVerifier.UnknownKeyException.class);
+            assertThat(v.verify(token).getSubject()).isEqualTo("u"); // the cached keys work until the cache expires
+        }
+        assertThat(calls[0]).isEqualTo(3);
+    }
+
+    @Test
     void claimsAreCheckedWithLeewayOnTheInjectedClock() throws Exception {
         KeyRing ring = ring(true);
         JwksVerifier v = verifier(ring, 300, 30);

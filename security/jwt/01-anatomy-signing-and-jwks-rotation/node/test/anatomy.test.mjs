@@ -75,6 +75,8 @@ test('the verifier requires a kid, the right issuer and an unexpired token', asy
   const other = jwksVerifier(await ring.jwks(), { issuer: 'https://evil.test', audience: ring.audience, now });
   t -= 331;
   await assert.rejects(other(token), /unexpected "iss" claim value/);
+  const otherApi = jwksVerifier(await ring.jwks(), { issuer: ring.issuer, audience: 'other-api', now });
+  await assert.rejects(otherApi(token), /unexpected "aud" claim value/);
   const noKid = await sign(ring.active.key, { sub: 'u' }, undefined);
   await assert.rejects(v(noKid), /no kid/);
 });

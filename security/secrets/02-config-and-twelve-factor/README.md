@@ -68,7 +68,7 @@ Both appear on the first deploy with a truncated secret, in the log your whole t
 **Non-functional**
 
 - No secret value appears in any error, validation message, HTTP response or log line, including exception tracebacks and `user:password@host` URLs (tests use values generated per run and search every output for them).
-- The redactor masks registered values first (longest first), then `password=`, `api_key:`, `token=`, `Bearer ...` and URL passwords.
+- The redactor masks registered values first (longest first), then `Bearer ...`, URL passwords (with or without a user name), and the value after `password=`, `api_key:`, `token=` and names that end in one of them (`ORDERS_DB_PASSWORD=`), quoted or not.
 
 ## How it works
 
@@ -96,16 +96,19 @@ class Settings(BaseModel):
     payments_api_key: SecretStr = Field(min_length=16)
 ```
 
-`load_settings` collects every missing secret before failing, so one restart tells the operator everything. The log filter formats each record once (message, arguments and traceback), redacts it, and replaces the record's message, so no handler or formatter downstream can print the original:
+`load_settings` collects every missing secret before failing, so one restart tells the operator everything. The log filter formats each record once (message, arguments and traceback), redacts it, and replaces the record's message when something had to go, so no handler or formatter downstream can print the original:
 
 ```python
 def filter(self, record):
     message = record.getMessage()
     if record.exc_info:
         message += "\n" + "".join(traceback.format_exception(*record.exc_info)).rstrip()
-        record.exc_info = None
-    record.msg, record.args = redact(message, self.values), None
+    clean = redact(message, self.values)
+    if record.exc_info or clean != message:
+        record.msg, record.args, record.exc_info = clean, None, None
 ```
+
+Where the filter hangs decides whether it runs. A filter on the root logger does not see records from child loggers, and one on root's handlers does nothing under uvicorn, which gives root no handler: Python then prints through a last-resort handler nobody filtered. `redact.install` therefore wraps the log record factory (`logging.setLogRecordFactory`), so every record is redacted as it is made, the access log's `GET /config?password=...` included. A test against `TestClient` cannot show the difference; `test_a_served_app_never_prints_a_secret` starts the real server and reads its output.
 
 **Java** ([java](java)). Spring Boot already has the file source: `spring.config.import: "optional:configtree:${ORDERS_SECRETS_DIR:/run/secrets/}"` maps a file named `orders.db-password` to the property. The settings record ([OrdersSettings.java](java/src/main/java/dev/animesh/secobs/secrets/config/OrdersSettings.java)) uses `@NotBlank` (a missing value prints `Value: "null"`, which is safe) and checks the length itself, because `@Size` would print the value:
 
@@ -140,7 +143,7 @@ make unit regression integration java
 | Level | File | Proves |
 |---|---|---|
 | unit | [tests/unit/test_config_sources_unit.py](tests/unit/test_config_sources_unit.py) | env, file (pointer and folder, mode check) and store sources; files win over env; every missing secret named with where it was looked for, no value; pydantic hides the input (and a naive model leaks it); env leaks to children and `/proc/<pid>/environ`, a `_FILE` pointer does not; CLI exit 0/78 |
-| unit | [tests/unit/test_config_redaction_unit.py](tests/unit/test_config_redaction_unit.py) | redaction of values, `key=value`, URLs, bearer tokens and tracebacks; `/config` masks; the startup log line has `[REDACTED]`; uvicorn refuses to start without a secret and prints no value |
+| unit | [tests/unit/test_config_redaction_unit.py](tests/unit/test_config_redaction_unit.py) | redaction of values, `key=value`, JSON, URLs, bearer tokens and tracebacks, in linear time; `/config` masks; the startup log line has `[REDACTED]`; a running uvicorn prints no secret in its own, the access or the app's log; uvicorn refuses to start without a secret and prints no value |
 | regression | [tests/regression/test_config_outputs.py](tests/regression/test_config_outputs.py) | the operator-facing error message, the masked config and four redacted log lines vs [golden](tests/regression/golden) |
 | integration | [tests/integration/test_config_openbao.py](tests/integration/test_config_openbao.py) | the app reads `secret/orders` from a real OpenBao and reports `store orders#...` as the source; `docker inspect` shows an env secret and not a mounted file secret |
 | java | [ConfigWebTest.java](java/src/test/java/dev/animesh/secobs/secrets/config/ConfigWebTest.java), [StartupTest.java](java/src/test/java/dev/animesh/secobs/secrets/config/StartupTest.java), [RedactorTest.java](java/src/test/java/dev/animesh/secobs/secrets/config/RedactorTest.java) | masked `/config` and `/actuator/env`; refusal without a secret; `@Size` prints the key, our check does not; config tree files bind; Logback converters redact messages and stack traces |
@@ -153,13 +156,13 @@ make unit regression integration java
 | Secret in `docker inspect` / pod spec | busybox with `-e` | mount a file, reference a Secret |
 | Validation error prints the secret | `@Size` and pydantic default | `hide_input_in_errors`, own checks with property-only messages |
 | App starts with a missing or default secret | no default, refusal with exit 78 | required fields, no fallbacks, `EX_CONFIG` so the orchestrator does not hot-loop |
-| Password logged in a connection URL | `connecting to postgresql://orders:...@` | redacting filter or converter on every handler |
+| Password logged in a connection URL | `connecting to postgresql://orders:...@` | redact each record as it is made (Python), a converter in every pattern (Logback) |
 | Secret file readable by everyone | mode 0644 refused | `defaultMode: 0400` and `fsGroup` on Kubernetes, `chmod 400` elsewhere |
 | `/actuator/env` publishes values | `show-values: never` | keep the default; never expose `env` publicly |
 
 ## Real-world notes
 
-- Redaction by value catches what patterns cannot (a password in a SQL error, a key in a JSON body); patterns catch secrets the app never registered. Use both, and treat a redaction hit as a bug to fix at the call site.
+- Redaction by value catches what patterns cannot (a password in a SQL error, a key in an XML body); patterns catch secrets the app never registered. Use both, and treat a redaction hit as a bug to fix at the call site.
 - Log pipelines (Fluent Bit, the OpenTelemetry Collector) can redact too; it is defence in depth, not a substitute, because the line has already left the process and may have been written to disk.
 - Twelve-factor's real point is "config separate from code and per deploy"; files and stores satisfy it. Kubernetes, Docker Swarm, systemd (`LoadCredential=`) and Cloud Run all deliver secrets as files for the reasons above.
 - Reading a store at start couples startup to the store's availability. Teams cache with a short TTL, or let an agent or operator write files ([04](../04-kubernetes-external-secrets/)) so the app only reads disk.

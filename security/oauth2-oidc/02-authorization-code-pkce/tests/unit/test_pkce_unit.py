@@ -132,6 +132,28 @@ def test_an_expired_transaction_is_refused():
     assert r.status_code == 400 and "state mismatch" in r.json()["error"]
 
 
+def test_logins_nobody_finished_are_dropped_after_600_s():
+    clock = [1_000_000.0]
+    as_app = create_app(Settings())
+    cfg = ClientConfig(attacks.AS, attacks.AS + "/authorize", attacks.AS + "/token", attacks.AS + "/jwks", "web",
+                       attacks.CALLBACK)
+    client = TestClient(create_client(cfg, transport=attacks._Wire(as_app), clock=lambda: clock[0]),
+                        base_url="http://127.0.0.1")
+    for _ in range(3):
+        client.get("/login", follow_redirects=False)  # the user closed the tab at the login page
+    clock[0] += 601
+    client.get("/login", follow_redirects=False)
+    assert len(client.app.state.pending) == 1
+
+
+def test_a_state_that_is_not_ascii_is_a_mismatch_not_an_error():
+    _, client, _ = world()
+    client.get("/login", follow_redirects=False)
+    r = TestClient(client.app, base_url=str(client.base_url), cookies=dict(client.cookies),
+                   raise_server_exceptions=False).get("/callback", params={"state": "\u00e9", "code": "c"})
+    assert r.status_code == 400 and "state mismatch" in r.json()["error"]
+
+
 def test_an_expired_code_and_wrong_grant_type_are_refused():
     now = [0.0]
     as_app = create_app(Settings(), clock=lambda: now[0])

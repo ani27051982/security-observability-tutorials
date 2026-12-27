@@ -83,7 +83,7 @@ def blocking(merged, accepted, today, min_severity=9.0):
     must_fix = bool(m.ids & KNOWN_EXPLOITED) or (m.severity is not None and m.severity >= min_severity)
 ```
 
-Acceptances live in a reviewed YAML file (`id`, `reason`, `expires`); an expired one silently stops counting, so the build fails again on the day it expires.
+Acceptances live in a reviewed YAML file (`id`, `reason`, `expires`); an expired one silently stops counting, so the build fails again the day after `expires`.
 
 ## Run it
 
@@ -97,7 +97,7 @@ make record        # re-record after a tool or database update, then UPDATE_GOLD
 
 | Level | File | Proves |
 |---|---|---|
-| unit | [tests/unit/test_depscan_unit.py](tests/unit/test_depscan_unit.py) | id preference, PEP 503 names, OSV fixes and scores (Log4Shell 10.0, fixed in 2.15.0), pip-audit parsing, merge across tools and transitively, the gate with live and expired acceptances, command flags, scanning with stand-in tools, targets are pinned and never built |
+| unit | [tests/unit/test_depscan_unit.py](tests/unit/test_depscan_unit.py) | id preference, PEP 503 names, OSV fixes and scores (Log4Shell 10.0, fixed in 2.15.0), pip-audit parsing, merge across tools and transitively, the gate with live and expired acceptances and a must-fix advisory with a low score, command flags, scanning with stand-in tools, targets are pinned and never built |
 | regression | [tests/regression/test_depscan_golden.py](tests/regression/test_depscan_golden.py) | the 108 merged advisories, which tool found each, and the 17 blocking ones vs [golden/findings.json](tests/regression/golden/findings.json) |
 | integration | [tests/integration/test_depscan_live.py](tests/integration/test_depscan_live.py) | live OSV-Scanner and pip-audit find the watch list; ≥80% of PyPI advisories are confirmed by both tools; Log4Shell and Text4Shell block |
 
@@ -110,7 +110,7 @@ make record        # re-record after a tool or database update, then UPDATE_GOLD
 | Accepted risk becomes permanent | expired acceptance blocks again | reason + expiry, reviewed like code |
 | Transitive dependencies missed | `--no-resolve` scans the file as written | lock the full tree (pip-compile, Maven dependency:tree, a lockfile) or scan the image |
 | Different answers per run | online API and new advisories | pinned tool versions, offline databases, golden on recorded output |
-| Severity-only gates miss exploited bugs | Text4Shell is listed explicitly | feed a must-fix list from KEV or EPSS |
+| Severity-only gates miss exploited bugs | the must-fix list blocks whatever the score (unit test; the four listed here also score 9.0 or more) | feed a must-fix list from KEV or EPSS |
 
 ## Real-world notes
 

@@ -8,6 +8,7 @@ package dev.animesh.secobs.secrets.envelope;
 import com.google.crypto.tink.Aead;
 import com.google.crypto.tink.KeysetHandle;
 import com.google.crypto.tink.RegistryConfiguration;
+import com.google.crypto.tink.TinkProtoKeysetFormat;
 import com.google.crypto.tink.aead.AeadConfig;
 import com.google.crypto.tink.aead.PredefinedAeadParameters;
 import java.security.GeneralSecurityException;
@@ -28,6 +29,17 @@ public class KekRing {
 
     public KekRing() throws GeneralSecurityException {
         keyset = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM);
+    }
+
+    /** A DEK encrypted under the KEK, and the id of the key that did it. */
+    public record Wrapped(int keyId, byte[] dek) {
+    }
+
+    /** The key and its id come from one keyset: a rotation in between must not change the label. */
+    public Wrapped wrap(KeysetHandle dek, byte[] context) throws GeneralSecurityException {
+        KeysetHandle current = keyset;
+        Aead aead = current.getPrimitive(RegistryConfiguration.get(), Aead.class);
+        return new Wrapped(current.getPrimary().getId(), TinkProtoKeysetFormat.serializeEncryptedKeyset(dek, aead, context));
     }
 
     public Aead aead() throws GeneralSecurityException {

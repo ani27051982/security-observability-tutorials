@@ -10,3 +10,4 @@ app:
   client-secret: dev-only-not-a-secret-reporting-job
   orders-url: http://127.0.0.1:8404
   clock-skew: 30s
+  timeout: 10s # connect and read, for the token endpoint and the orders API

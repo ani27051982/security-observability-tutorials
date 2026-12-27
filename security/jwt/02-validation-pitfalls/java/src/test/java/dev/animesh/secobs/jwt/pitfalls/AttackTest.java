@@ -70,6 +70,13 @@ class AttackTest {
         }
         String noExp = Attacks.hs256("{\"alg\":\"HS256\",\"kid\":\"nope' UNION SELECT 'k\"}", "{\"sub\":\"a\"}", "k".getBytes());
         assertThat(lab.naiveSql.validate(noExp)).containsEntry("sub", "a");
+        for (String claim : new String[] {"exp", "iat", "iss", "aud", "sub"}) { // well signed, one claim short
+            Map<String, Object> without = new HashMap<>();
+            without.put(claim, null);
+            String t = lab.issue("alice", 300, Lab.AUDIENCE, Lab.ISSUER, 0, without);
+            assertThat(lab.naiveSql.validate(t)).doesNotContainKey(claim);
+            assertThatThrownBy(() -> lab.strict.validate(t)).as(claim).isInstanceOf(StrictValidator.Rejected.class);
+        }
     }
 
     @Test

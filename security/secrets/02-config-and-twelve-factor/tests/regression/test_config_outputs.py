@@ -37,8 +37,3 @@ def test_masked_config_and_redacted_log_lines():
         "retrying with password = hunter2-demo",
     ]
     golden(__file__, "outputs.json", {"config": cfg, "logs": [redact.redact(x, DEMO.values()) for x in lines]})
-    import logging
-
-    for h in logging.getLogger().handlers:
-        h.filters.clear()
-    logging.getLogger().filters.clear()

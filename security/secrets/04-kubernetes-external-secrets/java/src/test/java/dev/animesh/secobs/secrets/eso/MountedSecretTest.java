@@ -58,6 +58,19 @@ class MountedSecretTest {
     }
 
     @Test
+    void aSnapshotKeepsValuesOfOneVersionTogether(@TempDir Path dir) throws IOException {
+        Map<String, String> v1 = fresh();
+        Map<String, String> v2 = fresh();
+        writeVersion(dir, v1, "2026_12_19_10_00_00.1");
+        MountedSecret m = new MountedSecret(dir);
+        Map<String, String> s = m.snapshot();
+        writeVersion(dir, v2, "2026_12_19_10_05_00.2");
+        m.refresh(); // between two reads: two get() calls would return one key of v1 and one of v2
+        assertThat(s).isEqualTo(v1);
+        assertThat(m.snapshot()).isEqualTo(v2);
+    }
+
+    @Test
     void plainFilesWithoutTheKubeletLayout(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("db_password"), "x".repeat(20));
         Files.writeString(dir.resolve(".hidden"), "ignored");

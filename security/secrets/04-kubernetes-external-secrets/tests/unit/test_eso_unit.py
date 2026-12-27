@@ -34,6 +34,16 @@ def test_reads_all_keys_and_reloads_only_when_the_version_moves(tmp_path, kubele
     assert v2["db_password"] not in m.fingerprint("db_password") and len(before) == 12
 
 
+def test_a_snapshot_keeps_values_of_one_version_together(tmp_path, kubelet_writer):
+    v1, v2 = fresh(), fresh()
+    kubelet_writer(tmp_path, v1, "2026_12_19_10_00_00.1")
+    m = MountedSecret(tmp_path)
+    s = m.snapshot()
+    kubelet_writer(tmp_path, v2, "2026_12_19_10_05_00.2")
+    m.refresh()  # between two reads: two get() calls would return one key of v1 and one of v2
+    assert s == v1 and m.snapshot() == v2
+
+
 def test_plain_folder_without_kubelet_layout(tmp_path):
     (tmp_path / "db_password").write_text("x" * 20)
     (tmp_path / ".hidden").write_text("ignored")

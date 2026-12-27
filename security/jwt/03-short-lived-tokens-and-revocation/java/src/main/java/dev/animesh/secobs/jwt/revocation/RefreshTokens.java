@@ -89,6 +89,16 @@ public class RefreshTokens {
         return new Rotated(e.sub, create(e.sub, e.family));
     }
 
+    /** Log out one device: end the family this token belongs to. False for a token we do not know. */
+    public boolean revoke(String token) {
+        Entry e = entries.get(hash(token));
+        if (e == null) {
+            return false;
+        }
+        revokedFamilies.add(e.family);
+        return true;
+    }
+
     public int revokeUser(String sub) {
         Set<String> families = ConcurrentHashMap.newKeySet();
         entries.values().stream().filter(e -> e.sub.equals(sub)).forEach(e -> families.add(e.family));

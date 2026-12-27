@@ -70,12 +70,15 @@ tokens, 1,008 for 1-hour tokens, 24,008 for 1-day tokens.
 
 **Functional**
 
-- Access tokens (ES256, 5 minutes) carry `jti` (random, 128 bits) and `ver` (the user's token version).
-- `POST /logout` denies the token's `jti` until `exp + leeway`; `POST /logout-all` increments the user's
+- Access tokens (ES256, 5 minutes) carry `jti` (a random UUID, 122 random bits) and `ver` (the user's token version).
+- `POST /logout` denies the token's `jti` until `exp + leeway` and ends the refresh family of the
+  `refresh_token` in its body; `POST /logout-all` increments the user's
   version and revokes their refresh-token families.
 - `POST /refresh` rotates an opaque, single-use refresh token; presenting a used one revokes the whole
   family (the legitimate client and the thief both have to log in again).
 - Stores in memory (per process) and in Redis (shared): `SET denylist:<jti> 1 EX <ttl> NX`, `INCR tokver:<sub>`.
+  Refresh tokens stay in the memory of the replica that issued them; in production they belong in the shared
+  store too.
 
 **Non-functional**
 
@@ -122,6 +125,15 @@ e.used = true;
 return new Rotated(e.sub, create(e.sub, e.family));
 ```
 
+Looking at `used` and setting it must be one step: both versions do it under a lock (in a database,
+`UPDATE ... SET used = true WHERE hash = ? AND used = false`). Otherwise two parallel requests with one
+token both get a new one, and the theft goes unnoticed.
+
+**A logout has two halves.** Denying the `jti` stops the access token, but a refresh token would mint the
+next one, so the client sends it along and its family ends. A logout everywhere must also end the families:
+each one remembers the user's token version from its login, and a family with an old version is refused, even
+on a replica that never saw the request.
+
 **The simulation** (`tradeoffs.py`) runs the real `TokenService` with HS256 on a virtual clock: every user
 calls the API every step, refreshes when the token expires, logs out at a random time; the thief replays.
 
@@ -129,7 +141,7 @@ calls the API every step, refreshes when the token expires, logs out at a random
 
 ```bash
 make test          # all levels; the integration level starts redis:8.12.2-alpine
-make unit          # 11 tests
+make unit          # 15 tests
 make java          # in-memory stores with the same rules (96% lines)
 make node          # jose version of the deny-list and versions
 STORE=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
@@ -139,7 +151,7 @@ STORE=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_jwt_revocation_unit.py` | unit | the jti stays denied until exp + leeway and then disappears; expired tokens are never stored; logout-all kills only that user's tokens; lookups per request; the Redis store's TTL (fake client with real TTL semantics); refresh rotation, reuse detection, expiry; the simulation's shape; HTTP flow |
+| `tests/unit/test_jwt_revocation_unit.py` | unit | the jti stays denied until exp + leeway and then disappears; expired tokens are never stored; logout-all kills only that user's tokens; lookups per request; the Redis store's TTL (fake client with real TTL semantics); refresh rotation, reuse detection (two parallel uses included), expiry; logout ends the refresh family, and logout-all does on every replica; the simulation's shape; HTTP flow |
 | `tests/regression/test_jwt_revocation_regression.py` | regression | the strategy table and the capacity table |
 | `tests/integration/test_jwt_revocation_integration.py` | integration | two replicas on one Redis: logout on A is a 401 on B, the deny-list key has the right TTL, logout-all on B kills tokens on A; two replicas with memory: B still accepts the logged-out token; the Java app's flow over HTTP |
 
@@ -158,8 +170,9 @@ STORE=redis REDIS_URL=redis://127.0.0.1:6379/0 make run
 
 - Most large deployments combine all three: 5 to 15 minute access tokens, refresh rotation, and a version
   (or "not before" timestamp) per user checked on sensitive operations only.
-- A per-user "tokens issued before T are invalid" timestamp is the same idea as `ver` and survives clock
-  arithmetic better across issuers.
+- A per-user "tokens issued before T are invalid" timestamp is the same idea as `ver` and needs no extra
+  claim (`iat` is enough), but it compares clocks: a token issued in the same second, or by an issuer whose
+  clock is ahead, slips through. A counter has neither problem.
 - Identity providers offer token introspection (RFC 7662) for opaque tokens; that is a deny-list lookup
   done by the IdP, with the network hop that implies.
 - Keep the deny-list keyed by `jti`, never by the whole token: smaller keys, nothing sensitive in Redis.

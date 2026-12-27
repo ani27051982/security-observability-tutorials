@@ -65,7 +65,7 @@ def test_implicit_is_refused_when_switched_off_and_leaks_the_token_when_on(keycl
         with new_browser() as b:
             frag = fragment_of(browser_login(b, url, "alice").headers["location"])
         if expect_token:
-            # the access token is now in the browser's URL bar, history and any Referer it sends
+            # the access token is now in the browser's URL bar, history and in reach of every script on the page
             assert claims_of(frag["access_token"])["preferred_username"] == "alice"
         else:
             assert frag["error"] == "unauthorized_client" and "Implicit flow is disabled" in frag["error_description"]

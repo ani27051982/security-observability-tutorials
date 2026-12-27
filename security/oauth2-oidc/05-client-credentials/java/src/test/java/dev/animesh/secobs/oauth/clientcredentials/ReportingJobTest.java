@@ -66,6 +66,8 @@ class ReportingJobTest {
     static final List<String> AUTH = new CopyOnWriteArrayList<>();
     static final List<String> SEEN = new CopyOnWriteArrayList<>();
     static volatile int apiStatus = 200;
+    static volatile int tokenStatus = 200;
+    static volatile long delayMs = 0;
 
     static {
         try {
@@ -75,19 +77,29 @@ class ReportingJobTest {
         }
         SERVER.createContext("/token", ex -> {
             AUTH.add(ex.getRequestHeaders().getFirst("Authorization"));
+            if (tokenStatus != 200) {
+                send(ex, tokenStatus, "{}");
+                return;
+            }
             send(ex, 200, "{\"access_token\":\"t" + ISSUED.incrementAndGet()
                     + "\",\"token_type\":\"Bearer\",\"expires_in\":300,\"scope\":\"orders.read\"}");
         });
         SERVER.createContext("/orders", ex -> {
             SEEN.add(ex.getRequestHeaders().getFirst("Authorization"));
+            if (delayMs > 0) {
+                java.util.concurrent.locks.LockSupport.parkNanos(delayMs * 1_000_000);
+            }
             if (apiStatus == 401) {
                 apiStatus = 200;
                 ex.getResponseHeaders().add("WWW-Authenticate", "Bearer error=\"invalid_token\"");
                 send(ex, 401, "{}");
+            } else if (apiStatus >= 500) {
+                send(ex, apiStatus, "{}");
             } else {
                 send(ex, 200, "{\"orders\":[{\"id\":1},{\"id\":2}],\"caller\":\"reporting-job\"}");
             }
         });
+        SERVER.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()); // a slow answer blocks no other
         SERVER.start();
     }
 
@@ -106,6 +118,7 @@ class ReportingJobTest {
         r.add("app.token-url", () -> base + "/token");
         r.add("app.orders-url", () -> base);
         r.add("app.client-secret", () -> "test-secret");
+        r.add("app.timeout", () -> "1s");
     }
 
     @TestConfiguration
@@ -135,6 +148,9 @@ class ReportingJobTest {
         SEEN.clear();
         AUTH.clear();
         CLOCK.now = Instant.now();
+        apiStatus = 200;
+        tokenStatus = 200;
+        delayMs = 0;
     }
 
     @Test
@@ -167,6 +183,22 @@ class ReportingJobTest {
         mvc.perform(get("/report")).andExpect(status().isOk());
         assertThat(SEEN).containsExactly("Bearer t1", "Bearer t1", "Bearer t2");
         mvc.perform(get("/healthz")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anOutageOfTheApiOrTheTokenEndpointIsA502() throws Exception {
+        apiStatus = 503;
+        mvc.perform(get("/report")).andExpect(status().isBadGateway()).andExpect(jsonPath("$.status").value(503));
+        apiStatus = 200;
+        delayMs = 3000; // longer than app.timeout: the job does not wait for an API that hangs
+        long started = System.nanoTime();
+        mvc.perform(get("/report")).andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("orders API unreachable"));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(2900));
+        delayMs = 0;
+        authorizedClients.removeAuthorizedClient(ClientConfig.REGISTRATION, "anonymousUser");
+        tokenStatus = 500;
+        mvc.perform(get("/report")).andExpect(status().isBadGateway()).andExpect(jsonPath("$.error").value("no token"));
     }
 
     @Test

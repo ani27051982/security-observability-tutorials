@@ -4,13 +4,17 @@
 // Author: Animesh Kumar Dubey
 package dev.animesh.secobs.oauth.clientcredentials;
 
+import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.InMemoryOAuth2AuthorizedClientService;
@@ -19,12 +23,14 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
 import org.springframework.security.oauth2.client.endpoint.OAuth2ClientCredentialsGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient;
+import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.client.RestClient;
 
@@ -37,12 +43,25 @@ public class ClientConfig {
         final RestClientClientCredentialsTokenResponseClient inner = new RestClientClientCredentialsTokenResponseClient();
         final AtomicInteger calls = new AtomicInteger();
 
+        /** Spring's token request with a timeout: its own has none. */
+        CountingTokenClient(Duration timeout) {
+            inner.setRestClient(RestClient.builder().requestFactory(http(timeout))
+                    .messageConverters(List.of(new FormHttpMessageConverter(), new OAuth2AccessTokenResponseHttpMessageConverter()))
+                    .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build());
+        }
+
         @Override
         public org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse getTokenResponse(
                 OAuth2ClientCredentialsGrantRequest request) {
             calls.incrementAndGet();
             return inner.getTokenResponse(request);
         }
+    }
+
+    static JdkClientHttpRequestFactory http(Duration timeout) {
+        JdkClientHttpRequestFactory http = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(timeout).build());
+        http.setReadTimeout(timeout);
+        return http;
     }
 
     @Bean
@@ -68,8 +87,8 @@ public class ClientConfig {
     }
 
     @Bean
-    CountingTokenClient tokenClient() {
-        return new CountingTokenClient();
+    CountingTokenClient tokenClient(@Value("${app.timeout}") Duration timeout) {
+        return new CountingTokenClient(timeout);
     }
 
     @Bean
@@ -85,13 +104,13 @@ public class ClientConfig {
     }
 
     @Bean
-    RestClient ordersClient(@Value("${app.orders-url}") String ordersUrl,
+    RestClient ordersClient(@Value("${app.orders-url}") String ordersUrl, @Value("${app.timeout}") Duration timeout,
                             AuthorizedClientServiceOAuth2AuthorizedClientManager manager,
                             OAuth2AuthorizedClientService service) {
         OAuth2ClientHttpRequestInterceptor oauth = new OAuth2ClientHttpRequestInterceptor(manager);
         oauth.setClientRegistrationIdResolver(request -> REGISTRATION);
         oauth.setAuthorizationFailureHandler(OAuth2ClientHttpRequestInterceptor.authorizationFailureHandler(service));
-        return RestClient.builder().baseUrl(ordersUrl).requestInterceptor(oauth).build();
+        return RestClient.builder().baseUrl(ordersUrl).requestFactory(http(timeout)).requestInterceptor(oauth).build();
     }
 
     /** This job's own endpoints are for operators on the same host; lesson 04 shows how to protect an API. */

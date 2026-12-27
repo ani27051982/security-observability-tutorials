@@ -109,11 +109,11 @@ def test_exchange_defaults_to_all_scopes_of_the_audience_and_keeps_the_actor_cha
 
 
 @pytest.mark.parametrize("subject, requester, audience, scope, error", [
-    (SUBJECT, "reporting-job", "inventory-api", None, "access_denied"),        # not sent to the requester
+    (SUBJECT, "reporting-job", "inventory-api", None, "invalid_request"),        # not sent to the requester
     ({**SUBJECT, "aud": "reporting-job"}, "reporting-job", "inventory-api", None, "invalid_target"),
     (SUBJECT, "orders-api", "payments-api", None, "invalid_target"),
     (SUBJECT, "orders-api", "inventory-api", "inventory.write", "invalid_scope"),
-    ({**SUBJECT, "may_act": {"sub": "gateway"}}, "orders-api", "inventory-api", None, "access_denied"),
+    ({**SUBJECT, "may_act": {"sub": "gateway"}}, "orders-api", "inventory-api", None, "invalid_request"),
 ])
 def test_exchange_refusals(subject, requester, audience, scope, error):
     with pytest.raises(ExchangeError) as e:
@@ -158,6 +158,18 @@ def test_endpoint_exchanges_a_verified_subject_token():
                    headers=basic("orders-api", "orders-secret")).json()["error"] == "invalid_request"
     forged = Sts().login("alice")["access_token"]  # signed by another STS
     assert tc.post("/token", data={**form, "subject_token": forged},
-                   headers=basic("orders-api", "orders-secret")).json()["error"] == "invalid_grant"
-    assert tc.post("/token", data=form, headers=basic("reporting-job", "job-secret")).json()["error"] == "access_denied"
+                   headers=basic("orders-api", "orders-secret")).json()["error"] == "invalid_request"
+    assert tc.post("/token", data=form, headers=basic("reporting-job", "job-secret")).json()["error"] == "invalid_request"
     assert tc.post("/token", data={"grant_type": "password"}).json()["error"] == "unsupported_grant_type"
+
+
+@pytest.mark.parametrize("authorization", [
+    basic("nobody", "\0")["Authorization"],                    # an unknown client, whatever secret it sends
+    basic("nobody", "")["Authorization"],
+    basic("orders-api", "s\u00e9cret")["Authorization"],       # not ASCII
+    "Basic ###", "Basic", "Basic /////w==",                    # not base64, empty, not UTF-8
+])
+def test_client_authentication_refuses_everyone_else(authorization):
+    tc = TestClient(create_app(), raise_server_exceptions=False)
+    r = tc.post("/token", data={"grant_type": TOKEN_EXCHANGE}, headers={"Authorization": authorization})
+    assert (r.status_code, r.json()["error"]) == (401, "invalid_client")

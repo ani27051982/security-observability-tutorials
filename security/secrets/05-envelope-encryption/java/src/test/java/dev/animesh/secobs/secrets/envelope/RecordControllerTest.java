@@ -4,6 +4,7 @@
  */
 package dev.animesh.secobs.secrets.envelope;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -34,6 +35,17 @@ class RecordControllerTest {
         mvc.perform(post("/admin/retire")).andExpect(jsonPath("$.keys.length()").value(1));
         mvc.perform(get("/records/o1")).andExpect(jsonPath("$.text").value("ship to Berlin"));
         mvc.perform(get("/records/none")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aWriteDuringTheRewrapIsNotLost() throws Exception {
+        EnvelopeCipherTest.InterruptedRing kek = new EnvelopeCipherTest.InterruptedRing();
+        RecordController c = new RecordController(kek);
+        c.put("o1", "old address");
+        kek.rotate();
+        kek.action = () -> c.put("o1", "new address"); // a request between the job's read and its write
+        c.rewrap();
+        assertThat(c.get("o1").get("text")).isEqualTo("new address");
     }
 
     @Test

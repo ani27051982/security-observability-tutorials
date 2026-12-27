@@ -23,7 +23,7 @@ flowchart LR
 
 The image in this lesson contains no Python and no code: busybox plus three `METADATA` files that say requests 2.19.1, PyYAML 5.3.1 and urllib3 1.24.1 are installed. Trivy reports **19 vulnerabilities: 1 CRITICAL, 8 HIGH, 10 MEDIUM** ([golden](tests/regression/golden/trivy_findings.json)). That is the point: scanners report what package metadata says, wherever it is in the filesystem. A dependency copied in by a `COPY`, a vendored wheel, a base image's leftovers: if the metadata ships, the finding ships, whether or not the lockfile was scanned.
 
-The second problem is the gate. "Fail on HIGH" blocks this image on 9 findings, most of which need an upgrade nobody has scheduled; teams respond with an ignore file that grows forever. The gate here fails on CRITICAL only, and every acceptance carries a statement and an expiry date: the test proves Trivy reports the finding again, and fails the build, the day after the date.
+The second problem is the gate. "Fail on HIGH" blocks this image on 9 findings, most of which need an upgrade nobody has scheduled; teams respond with an ignore file that grows forever. The gate here fails on CRITICAL only, and every acceptance carries a statement and an expiry date: the test proves Trivy reports the finding again, and fails the build, from that date on.
 
 ## When to use it and when not to
 
@@ -39,7 +39,7 @@ The second problem is the gate. "Fail on HIGH" blocks this image on 9 findings, 
 
 - The scan target is built by the test from a generated context (no network inside the build) and runs as a non-root user.
 - Trivy scans the `docker save` archive with `--input` and a dedicated `--cache-dir`; it reports requests, PyYAML and urllib3, including CVE-2020-14343 (CRITICAL), CVE-2018-18074 and CVE-2019-11324.
-- `--severity CRITICAL --exit-code 1` exits 1; with an acceptance that expires in 30 days it exits 0; with one that expired yesterday it exits 1 again and reports only that finding.
+- `--severity CRITICAL --exit-code 1` exits 1; with an acceptance that expires in 30 days it exits 0; with one whose date is today or yesterday it exits 1 again and reports only that finding.
 - `policy.blocking` gives the same answer as Trivy's exit code; `policy.lint` rejects acceptances without a statement, without `expired_at`, already expired, or more than 90 days ahead.
 
 **Non-functional**
@@ -70,7 +70,7 @@ vulnerabilities:
     expired_at: 2027-03-01
 ```
 
-Trivy honours an entry without `expired_at` forever; [policy.py](python/supplychain_imagescan/policy.py) mirrors that for the gate and rejects it in `lint`, which runs in review. The committed entry was written on 2026-12-19 and expires on 2027-03-01: after that date `make scan` fails until someone upgrades PyYAML or renews the acceptance with a new statement.
+Trivy honours an entry without `expired_at` forever; [policy.py](python/supplychain_imagescan/policy.py) mirrors that for the gate and rejects it in `lint`, which runs in review. The committed entry was written on 2026-12-19 and expires on 2027-03-01: Trivy reads the date as midnight UTC, so from that day on `make scan` fails until someone upgrades PyYAML or renews the acceptance with a new statement.
 
 ## Run it
 
@@ -85,7 +85,7 @@ make record          # after a Trivy upgrade, then UPDATE_GOLDEN=1 make regressi
 
 | Level | File | Proves |
 |---|---|---|
-| unit | [tests/unit/test_imagescan_unit.py](tests/unit/test_imagescan_unit.py) | report parsing and counts; the CRITICAL gate blocks only CVE-2020-14343, HIGH blocks more; an acceptance works until its date; a dateless one passes the gate but fails lint; lint rules; the committed file is well formed; command flags; exit-code handling; the build context |
+| unit | [tests/unit/test_imagescan_unit.py](tests/unit/test_imagescan_unit.py) | report parsing and counts; the CRITICAL gate blocks only CVE-2020-14343, HIGH blocks more; an acceptance works until its date and ends on it; a dateless one passes the gate but fails lint; lint rules; the committed file is well formed; command flags; exit-code handling; the build context |
 | regression | [tests/regression/test_imagescan_golden.py](tests/regression/test_imagescan_golden.py) | the 19 findings with fixed versions, severity counts and the gate with and without the committed acceptance vs [golden](tests/regression/golden/trivy_findings.json) |
 | integration | [tests/integration/test_imagescan_trivy.py](tests/integration/test_imagescan_trivy.py) | an image built in the test; live Trivy finds the old packages; exit code 1, 0 with a live acceptance, 1 again after expiry; the policy code agrees |
 
@@ -98,7 +98,7 @@ make record          # after a Trivy upgrade, then UPDATE_GOLDEN=1 make regressi
 | Acceptances never revisited | dateless entry passes forever in Trivy | `expired_at` required by lint, at most 90 days |
 | Flaky results between runs | database updated mid-pipeline | pin Trivy, cache the DB per pipeline run, record outputs for regression tests |
 | Scanner needs the Docker socket | — | `docker save` + `--input`, or scan the registry reference |
-| Distroless or scratch images look clean | no OS package DB | language metadata is still scanned; SBOMs from the build ([02](../02-sboms/)) cover the rest |
+| Scratch images, or images whose package database was deleted, look clean | no OS package DB (distroless images keep theirs, and Trivy reads it) | language metadata is still scanned; SBOMs from the build ([02](../02-sboms/)) cover the rest |
 
 ## Real-world notes
 

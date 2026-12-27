@@ -174,6 +174,41 @@ def test_the_report_endpoint_when_things_fail():
     assert tc.get("/report").json()["error"] == "no token"
 
 
+@pytest.mark.parametrize("method, path", [("GET", "/report"), ("POST", "/report/annotate")])
+@pytest.mark.parametrize("down", ["token", "orders"])
+def test_an_outage_is_a_502_not_a_500(method, path, down):
+    w = World()
+
+    async def handle(request):
+        if ("token" in request.url.path) == (down == "token"):
+            raise httpx.ConnectError("connection refused", request=request)
+        return await w.handle(request)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    provider = ClientCredentialsProvider("http://idp/token", "reporting-job", "s3cret", http=http, clock=w.clock)
+    tc = TestClient(create_app(provider, "http://api", http=http), raise_server_exceptions=False)
+    r = tc.request(method, path)
+    assert r.status_code == 502
+    assert r.json()["error"] == ("no token" if down == "token" else "orders API unreachable")
+
+
+def test_while_the_idp_is_down_the_cached_token_serves_until_it_expires():
+    w = World()
+    p = w.provider()
+    run(p.token())
+    w.token_status = 503
+    w.now += 275  # inside the margin: time to renew, but the token has 25 s left
+    for _ in range(100):
+        assert run(p.token()) == "t1"
+    assert p.fetches == 2  # one failed try per 5 s, not one per request
+    w.now += 5
+    run(p.token())
+    assert p.fetches == 3
+    w.now += 20
+    with pytest.raises(TokenError):
+        run(p.token())
+
+
 def test_from_env_defaults_to_the_reporting_job():
     app = from_env({})
     assert app.state.client.provider.client_id == "reporting-job" and app.state.client.provider.scope is None

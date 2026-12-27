@@ -50,7 +50,7 @@ Plus three outside the token: a discovery document for another issuer, a userinf
 
 ## When to use it and when not to
 
-**Use it** whenever a server-side web app needs to know who the user is. Use a library (Authlib, Spring Security, oidc-client for .NET) for the protocol, and know which checks it does: Authlib's `CodeIDToken` and Spring's `OidcIdTokenValidator` both do the list above; this lesson writes them out so you can see them and test them.
+**Use it** whenever a server-side web app needs to know who the user is. Use a library (Authlib, Spring Security, oidc-client for .NET) for the protocol, and know which checks it does: Authlib's `CodeIDToken` does the list above; Spring does it without `at_hash` (its `OidcIdTokenValidator` checks the claims, its login provider the nonce), which OpenID Connect allows in the code flow (Core 3.1.3.8). This lesson writes the checks out so you can see them and test them.
 
 **Not for** APIs (they get access tokens and validate them as in lesson 04), and not for single-page apps that would keep the tokens in JavaScript (lesson 08: put a BFF in front).
 
@@ -62,6 +62,7 @@ Plus three outside the token: a discovery document for another issuer, a userinf
 * Authorization code + PKCE S256 + state + nonce; `client_secret_basic` (the secret goes in the header, not the form).
 * ID token: RS256 only; key from the JWKS by `kid`, refetched once if the `kid` is new; `iss` exact; `aud` contains the client; `azp` is the client when present; `exp`/`iat` with 60 s leeway; `sub` present; `nonce` equals this login's; `at_hash` equals the left half of SHA-256 of the access token.
 * Userinfo's `sub` must equal the ID token's (OIDC Core 5.3.2).
+* A login that is not finished within 600 s is dropped.
 * `/me` returns claims, never a token; `/logout` drops the local session first, then redirects to `end_session_endpoint` with `id_token_hint` and a registered `post_logout_redirect_uri`.
 
 **Non-functional**
@@ -120,7 +121,7 @@ make run-java                         # http://127.0.0.1:8413/me
 | `tests/unit/test_oidc_login_unit.py` | unit | full login against a fake provider over ASGI; each ID token defect refused on its own; rotated keys fetched once; `none`/HS256 refused; userinfo for another `sub` refused; logout sends `id_token_hint` |
 | `tests/regression/test_oidc_login_regression.py` | regression | defect → refusal table, and the fields `/me` exposes (no tokens) |
 | `tests/integration/test_oidc_login_keycloak.py` | integration | Python app signs alice in through Keycloak; logout ends the Keycloak session (login form shown again); JWT outlives logout; unregistered post-logout redirect refused; the Spring jar signs alice in too |
-| `java/.../OidcLoginTest.java` | unit (Java) | Spring refuses wrong aud, iss, azp and userinfo `sub`; logout redirect carries `id_token_hint` |
+| `java/.../OidcLoginTest.java` | unit (Java) | Spring refuses wrong aud, iss, azp, nonce and userinfo `sub`, and does not compare `at_hash`; logout redirect carries `id_token_hint` |
 
 ## Failure modes
 

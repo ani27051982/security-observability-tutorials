@@ -67,11 +67,11 @@ Keycloak does the same (integration): replaying RT1 gives `invalid_grant` "Maxim
 * Presenting a retired token revokes the family (all tokens of that login); other logins are untouched.
 * Idle timeout (30 min since the token was issued) and absolute lifetime (10 h since the login).
 * A token works only for the client it was issued to.
-* Only SHA-256 hashes of refresh tokens are stored.
+* Only SHA-256 hashes of refresh tokens are stored. The exception is the optional grace window (`grace_s`, off by default): to hand a second tab the same successor, the store must remember that token itself.
 
 **Functional (exchange)**
 
-* The subject token must be valid (signature, issuer) and issued **to the requester** (`aud` contains it).
+* The subject token must be valid (signature, issuer) and issued **to the requester** (`aud` contains it). If not, the answer is `invalid_request`, the code RFC 8693 (section 2.2.2) requires for a subject token that is invalid or unacceptable.
 * The audience must be one the requester may ask for (`invalid_target`), scopes must be ones that audience defines (`invalid_scope`), and a `may_act` claim, if present, must name the requester.
 * The new token: same `sub`, `aud` = target, `azp` = requester, `act: {sub: requester}` nested over any earlier `act`, `exp` no later than the subject token's.
 
@@ -99,7 +99,7 @@ In Java, `rotate` is `synchronized`: two concurrent presentations of one token a
 **Exchange** (`exchange.py`, `ExchangePolicy.java`):
 
 ```python
-if requester not in aud:                         raise ExchangeError("access_denied", "subject token was not issued to the requester")
+if requester not in aud:                         raise ExchangeError("invalid_request", "subject token was not issued to the requester")
 if audience not in self.allowed_audiences.get(requester, set()): raise ExchangeError("invalid_target", ...)
 if not wanted <= offered:                        raise ExchangeError("invalid_scope", ...)
 act = {"sub": requester} | ({"act": subject["act"]} if "act" in subject else {})
@@ -114,7 +114,7 @@ return {..., "aud": audience, "azp": requester, "act": act, "exp": min(subject["
 |---|---|---|
 | `orders-api` | `audience=inventory-api`, `scope=inventory.read` | 200: `aud inventory-api`, `azp orders-api`, `preferred_username bob`, `scope` has `inventory.read` and not `orders.read`; no `act` |
 | `orders-api` | `audience=inventory-api`, no scope | 400 "Requested audience not available: inventory-api" (the audience must come from a client scope of the requester) |
-| `reporting-job` (exchange enabled, not in `aud`) | `audience=orders-api` | 403 `access_denied` "Client is not within the token audience" |
+| `reporting-job` (exchange enabled, not in `aud`) | `audience=orders-api` | 403 `access_denied` "Client is not within the token audience" (RFC 8693 asks for `invalid_request` here, so a client must not rely on either code) |
 | `inventory-api` (exchange not enabled) | `audience=orders-api` | 400 "Standard token exchange is not enabled for the requested client" |
 | `orders-api` | `requested_token_type=...:refresh_token` | 400 "requested_token_type unsupported" |
 
@@ -131,7 +131,7 @@ make run       # mini token service on :8406 (POST /token)
 
 | Test | Level | Proves |
 |---|---|---|
-| `tests/unit/test_refresh_exchange_unit.py` | unit | rotation; reuse revokes the family whichever party replays; other families untouched; idle and absolute lifetimes; grace window; every exchange rule and refusal; the `/token` endpoint with Basic auth, forged subject tokens, wrong token types |
+| `tests/unit/test_refresh_exchange_unit.py` | unit | rotation; reuse revokes the family whichever party replays; other families untouched; idle and absolute lifetimes; grace window; every exchange rule and refusal; the `/token` endpoint with Basic auth (unknown clients and malformed headers are a 401), forged subject tokens, wrong token types |
 | `tests/regression/test_refresh_exchange_regression.py` | regression | the theft scenario's log and the exact claims of an exchanged token (nested `act`, capped `exp`) |
 | `tests/integration/test_refresh_exchange_keycloak.py` | integration | Keycloak's rotation and reuse detection (newest token dies too), client binding, and the exchange table above |
 | `java/.../RefreshExchangeTest.java` | unit (Java) | the same rules, and the endpoint through MockMvc |

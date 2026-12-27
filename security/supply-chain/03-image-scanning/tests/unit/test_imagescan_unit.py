@@ -38,7 +38,10 @@ def test_acceptances_expire(recorded):
     found = trivy.findings(recorded)
     live = policy.load("vulnerabilities:\n  - {id: CVE-2020-14343, statement: not reachable, expired_at: 2027-01-31}\n")
     assert policy.blocking(found, live, TODAY) == []
-    assert [f.id for f in policy.blocking(found, live, dt.date(2027, 2, 1))] == ["CVE-2020-14343"]
+    assert policy.blocking(found, live, dt.date(2027, 1, 30)) == []
+    # Trivy reads the date as midnight UTC, so the acceptance is over on the day itself, not the day after.
+    assert [f.id for f in policy.blocking(found, live, dt.date(2027, 1, 31))] == ["CVE-2020-14343"]
+    assert policy.lint(live, dt.date(2027, 1, 31)) == ["CVE-2020-14343: expired on 2027-01-31"]
     forever = policy.load("vulnerabilities:\n  - {id: CVE-2020-14343}\n")
     assert policy.blocking(found, forever, TODAY) == []  # Trivy honours it forever...
     assert policy.lint(forever, TODAY) == ["CVE-2020-14343: no statement", "CVE-2020-14343: no expired_at"]  # ...lint does not

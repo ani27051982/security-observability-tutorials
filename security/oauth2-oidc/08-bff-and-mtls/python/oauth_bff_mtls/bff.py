@@ -3,7 +3,7 @@
 Author: Animesh Kumar Dubey
 
 A SPA that holds access and refresh tokens in JavaScript loses them to any XSS on the page (and
-to every browser extension with page access). The BFF pattern (IETF draft "OAuth 2.0 for
+to every browser extension with page access). The BFF pattern (RFC 10017, "OAuth 2.0 for
 Browser-Based Applications", section 6.1) moves the OAuth client to a server:
 
     GET  /bff/login      confidential client + PKCE; the transaction cookie is Lax (it must come back
@@ -44,6 +44,8 @@ from .mtls import client_context
 SESSION_COOKIE = "__Host-bff"
 TX_COOKIE = "bff_tx"
 REFRESH_MARGIN_S = 30
+LOGIN_TTL_S = 600        # as long as the transaction cookie lives
+SESSION_IDLE_S = 1800    # a session nobody used for 30 minutes ends, with its tokens
 
 
 class IdpUnavailable(Exception):
@@ -79,7 +81,7 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
     app = FastAPI(title="orders BFF")
     pending: dict[str, dict] = {}
     sessions: dict[str, dict] = {}
-    app.state.sessions = sessions
+    app.state.sessions, app.state.pending = sessions, pending
     upstream = upstream or httpx.AsyncClient(timeout=10)
 
     async def idp_request(method: str, path: str, **kw) -> httpx.Response:
@@ -99,6 +101,12 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
     def idp_unavailable(_request: Request, e: IdpUnavailable) -> JSONResponse:
         return JSONResponse({"error": "identity provider unavailable, try again", "detail": str(e)}, 503,
                             {"Retry-After": "5"})
+
+    def drop_stale() -> None:
+        """Logins nobody finished and sessions nobody used any more; run at every login."""
+        for kept, field, ttl in ((pending, "created", LOGIN_TTL_S), (sessions, "last_seen", SESSION_IDLE_S)):
+            for key in [k for k, v in list(kept.items()) if clock() - v[field] >= ttl]:
+                kept.pop(key, None)
 
     def store_tokens(s: dict, tokens: dict) -> None:
         s["access_token"] = tokens["access_token"]
@@ -132,7 +140,13 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
             return True
 
     def session_of(request: Request) -> dict | None:
-        return sessions.get(request.cookies.get(SESSION_COOKIE, ""))
+        sid = request.cookies.get(SESSION_COOKIE, "")
+        s = sessions.get(sid)
+        if s is None or clock() - s["last_seen"] >= SESSION_IDLE_S:
+            sessions.pop(sid, None)
+            return None
+        s["last_seen"] = clock()
+        return s
 
     @app.get("/healthz")
     def healthz():
@@ -142,19 +156,21 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
     def login():
         state, nonce, verifier = (secrets.token_urlsafe(16) for _ in range(3))
         verifier += secrets.token_urlsafe(32)
-        pending[state] = {"nonce": nonce, "verifier": verifier}
+        drop_stale()
+        pending[state] = {"nonce": nonce, "verifier": verifier, "created": clock()}
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         q = {"response_type": "code", "client_id": cfg.client_id, "redirect_uri": cfg.redirect_uri, "scope": cfg.scope,
              "state": state, "nonce": nonce, "code_challenge": challenge, "code_challenge_method": "S256"}
         resp = RedirectResponse(cfg.oidc + "/auth?" + urllib.parse.urlencode(q), 302)
-        resp.set_cookie(TX_COOKIE, state, max_age=600, path="/bff/callback", secure=True, httponly=True, samesite="lax")
+        resp.set_cookie(TX_COOKIE, state, max_age=LOGIN_TTL_S, path="/bff/callback", secure=True, httponly=True, samesite="lax")
         return resp
 
     @app.get("/bff/callback")
     async def callback(request: Request):
         state = request.cookies.get(TX_COOKIE, "")
+        drop_stale()  # a browser may keep the transaction cookie longer than it was told to
         tx = pending.pop(state, None)
-        if tx is None or not hmac.compare_digest(request.query_params.get("state", ""), state):
+        if tx is None or not hmac.compare_digest(request.query_params.get("state", "").encode(), state.encode()):
             return JSONResponse({"error": "state mismatch"}, 400)
         r = await token_request({"grant_type": "authorization_code", "code": request.query_params.get("code", ""),
                                  "redirect_uri": cfg.redirect_uri, "code_verifier": tx["verifier"]})
@@ -173,7 +189,8 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
             return JSONResponse({"error": "ID token rejected: nonce"}, 401)
         sid = secrets.token_urlsafe(32)
         sessions[sid] = {"sub": claims["sub"], "username": claims.get("preferred_username"),
-                         "id_token": tokens["id_token"], "lock": asyncio.Lock(), "outages": 0}
+                         "id_token": tokens["id_token"], "lock": asyncio.Lock(), "outages": 0,
+                         "last_seen": clock()}
         store_tokens(sessions[sid], tokens)
         resp = RedirectResponse("/", 302)
         resp.set_cookie(SESSION_COOKIE, sid, path="/", secure=True, httponly=True, samesite="strict")
@@ -198,7 +215,10 @@ def create_app(cfg: BffConfig, idp: httpx.AsyncBaseTransport | None = None,
             r = await upstream.get(cfg.orders_url + "/orders", headers={"Authorization": f"Bearer {s['access_token']}"})
         except httpx.HTTPError as e:
             return JSONResponse({"error": "orders service unreachable", "detail": type(e).__name__}, 502)
-        return JSONResponse(r.json(), r.status_code if r.status_code < 500 else 502)
+        try:
+            return JSONResponse(r.json(), r.status_code if r.status_code < 500 else 502)
+        except ValueError:  # a proxy's HTML page
+            return JSONResponse({"error": "orders service gave no JSON answer", "detail": f"HTTP {r.status_code}"}, 502)
 
     @app.post("/bff/logout")
     def logout(request: Request):

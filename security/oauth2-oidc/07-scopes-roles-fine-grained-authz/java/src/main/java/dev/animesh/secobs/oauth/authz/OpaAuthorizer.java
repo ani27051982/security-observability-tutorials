@@ -3,6 +3,8 @@
 // Author: Animesh Kumar Dubey
 package dev.animesh.secobs.oauth.authz;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -10,6 +12,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
@@ -26,8 +29,11 @@ public class OpaAuthorizer {
 
     private final RestClient http;
 
-    public OpaAuthorizer(@Value("${app.opa-url}") String opaUrl) {
-        this.http = RestClient.builder().baseUrl(opaUrl).build();
+    public OpaAuthorizer(@Value("${app.opa-url}") String opaUrl, @Value("${app.opa-timeout}") Duration timeout) {
+        JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(timeout).build());
+        requests.setReadTimeout(timeout); // without one, a policy engine that hangs holds every request
+        this.http = RestClient.builder().baseUrl(opaUrl).requestFactory(requests).build();
     }
 
     static Map<String, Object> subject(Jwt jwt) {

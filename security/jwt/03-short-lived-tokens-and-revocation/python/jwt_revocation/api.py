@@ -69,10 +69,11 @@ def create_app(service: TokenService, refresh: RefreshTokens, name: str = "api")
         return {"sub": claims["sub"], "jti": claims["jti"], "ver": claims["ver"], "instance": name}
 
     @app.post("/logout")
-    def logout(authorization: str = Header(default="")) -> dict:
+    def logout(req: Refresh | None = None, authorization: str = Header(default="")) -> dict:
         claims = checked(authorization)
         service.revoke(bearer(authorization))
-        return {"revoked_jti": claims["jti"]}
+        # Without its refresh token in the body, whoever holds a copy can still mint new access tokens.
+        return {"revoked_jti": claims["jti"], "refresh_revoked": bool(req and refresh.revoke(req.refresh_token))}
 
     @app.post("/logout-all")
     def logout_all(authorization: str = Header(default="")) -> dict:
@@ -101,7 +102,7 @@ def _from_env() -> FastAPI:
     else:
         deny, versions = MemoryDenyList(), MemoryVersions()
     service = TokenService(priv, pub, deny, versions, access_ttl=int(os.environ.get("ACCESS_TTL", "300")))
-    return create_app(service, RefreshTokens(), name=os.environ.get("INSTANCE", "api"))
+    return create_app(service, RefreshTokens(versions=versions), name=os.environ.get("INSTANCE", "api"))
 
 
 app = _from_env()

@@ -88,7 +88,8 @@ request. The default here is ES256: small tokens, supported by every library and
   `purge()` that removes a retiring key only after the overlap window.
 - A JWKS endpoint with public keys only and `Cache-Control: public, max-age=<ttl>`; an HS256 secret is
   refused (`public_jwk` raises).
-- A verifier that caches the JWKS, refetches once on an unknown `kid`, rate-limits refetches, ignores
+- A verifier that caches the JWKS, refetches once on an unknown `kid`, rate-limits refetches (failed ones
+  too), answers 503 and not 401 when the issuer is unreachable and its cache has expired, ignores
   `use: enc` keys and algorithms it does not allow, takes the algorithm from the JWK, and checks `iss`,
   `aud`, `exp`, `nbf` with a 30 s leeway on an injectable clock.
 
@@ -96,7 +97,7 @@ request. The default here is ES256: small tokens, supported by every library and
 
 - Overlap window = token TTL (300 s) + max skew (60 s) + JWKS cache TTL (300 s) = **660 s**, derived, not guessed.
 - Python and Java tokens verify across implementations through the published JWKS (integration test).
-- 90% line coverage in each language (unit and regression tests alone: Python 98%, Java 97%, Node 100%).
+- 90% line coverage in each language (unit and regression tests alone: Python 99%, Java 97%, Node 100%).
 
 ## How it works
 
@@ -128,13 +129,15 @@ old.state = "retiring";
 old.retireAt = now + overlap();
 ```
 
-**The verifier** (`verifier.py`, `JwksVerifier.java`). Three branches decide whether to fetch:
+**The verifier** (`verifier.py`, `JwksVerifier.java`). Three branches decide whether to fetch, under a lock,
+so parallel requests share one fetch:
 
 ```python
 if self.fetched_at is None or now - self.fetched_at >= self.cache_ttl:
-    self._refresh()                                   # cache expired
+    if not self._try_refresh(now):                    # cache expired
+        raise KeysUnavailable(...)                    # issuer down: 503, the token may be fine
 elif kid not in self.keys and now - self.fetched_at >= self.min_refetch_interval:
-    self._refresh()                                   # unknown kid: maybe a rotation, at most every 30 s
+    self._try_refresh(now)                            # unknown kid: maybe a rotation, at most every 30 s
 ...
 claims = jwt.decode(token, key.key, algorithms=[key.algorithm_name], ...)   # alg from the JWK
 ```
@@ -160,7 +163,7 @@ version does the same with nimbus.
 
 ```bash
 make test          # unit, regression, integration (needs Java and Maven for the cross-language tests)
-make unit          # 31 fast tests
+make unit          # 35 fast tests
 make java          # JUnit 5 + JaCoCo 90% gate
 make node          # node:test (from ../, with npm ci)
 make run           # issuer + resource server on 127.0.0.1:8080 (LAB_ADMIN=1 enables /admin/rotate)
@@ -171,7 +174,7 @@ curl -s localhost:8080/.well-known/jwks.json | jq
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_jwt_anatomy_unit.py` | unit | anatomy by hand; 4 algorithms round-trip and detect tampering; public JWKs have no private members; HS256 never published; pre-publication avoids the unknown-kid window; overlap and purge; refetch rate limit (2 fetches for 1,000 forged kids); iss/aud/exp/nbf with leeway |
+| `tests/unit/test_jwt_anatomy_unit.py` | unit | anatomy by hand; 4 algorithms round-trip and detect tampering; public JWKs have no private members; HS256 never published; pre-publication avoids the unknown-kid window; overlap and purge; refetch rate limit (2 fetches for 1,000 forged kids, one per 30 s to an unreachable issuer); iss/aud/exp/nbf with leeway and required claims |
 | `tests/regression/test_jwt_anatomy_regression.py` | regression | token sizes per algorithm, JWK members per key type, the rotation timeline |
 | `tests/integration/test_jwt_anatomy_integration.py` | integration | separate issuer and resource-server processes rotate over HTTP; Java verifies Python's ES256 tokens and Python verifies Java's RS256 tokens via each other's JWKS |
 | `java/src/test/...` | Java unit | the same rules with nimbus, MockMvc for the HTTP surface (97% lines) |
@@ -185,13 +188,14 @@ curl -s localhost:8080/.well-known/jwks.json | jq
 | Old key removed at rotation | users logged out mid-session | keep it `retiring` for TTL + skew + cache TTL (660 s here) |
 | Verifier refetches on every unknown kid | the IdP's JWKS endpoint melts under a token-spraying attack | one refetch per `min_refetch_interval` (30 s) |
 | `alg` taken from the token | algorithm confusion ([lesson 02](../02-validation-pitfalls/)) | algorithm from the JWK, one per key |
-| A leaked signing key | every token it ever signed is valid | `compromise(kid)`: remove now, accept the logouts; then rotate |
+| Issuer unreachable | every request asks it again, or every user gets a 401 | failed fetches are rate limited; cached keys work until the TTL, then 503 |
+| A leaked signing key | whoever has it can sign any token | `compromise(kid)`: out of the JWKS now, the next key signs, accept the logouts. Verifiers keep the leaked key until their cache expires (up to 300 s here), so restart them or flush the cache if that is too long |
 | HS256 secret shared with verifiers | any verifier can mint admin tokens | asymmetric keys; `public_jwk` refuses to publish a secret |
 
 ## Real-world notes
 
-- Identity providers rotate on a schedule (Keycloak and Auth0 support a passive "next" key; Google
-  rotates its OIDC keys about every two weeks and keeps old ones published for days). The pattern is
+- Identity providers rotate on a schedule or on demand (Keycloak has passive keys, Auth0 publishes the
+  next key; Google rotates its OIDC keys and tells clients to follow the `Cache-Control` of its JWKS). The pattern is
   always the one tested here: publish, wait for caches, switch, wait for tokens, remove.
 - Respect `Cache-Control` from the JWKS endpoint, but put a floor and a ceiling on it in the verifier:
   a misconfigured `max-age=0` would otherwise fetch on every request.

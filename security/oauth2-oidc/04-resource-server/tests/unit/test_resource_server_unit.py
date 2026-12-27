@@ -5,6 +5,7 @@ Author: Animesh Kumar Dubey
 
 import base64
 import json
+import re
 import time
 
 import jwt
@@ -119,7 +120,10 @@ def test_hs256_signed_with_the_public_key_is_refused(api, idp):
 def test_a_forged_signature_and_garbage_are_refused(api, idp):
     forged = RsaKey(kid="k1").sign(claims(idp))  # right kid, wrong key
     assert call(api, forged).json()["detail"] == "invalid token: Signature verification failed"
-    assert call(api, "not.a.jwt").json()["detail"] == "malformed token"
+    api = TestClient(api.app, raise_server_exceptions=False)
+    odd_kid = b64({"alg": "RS256", "kid": 5}) + "." + b64(claims(idp)) + ".eHg"
+    for garbage in ("not.a.jwt", "x", odd_kid):
+        assert call(api, garbage).json()["detail"] == "malformed token"
 
 
 def test_key_rotation_is_picked_up_and_unknown_kids_do_not_hammer_the_idp(api, idp):
@@ -146,6 +150,39 @@ def test_an_unreachable_jwks_is_a_401_not_a_500(idp):
     s = Settings(issuer=idp.url, audience=AUD, jwks_url="http://127.0.0.1:9/jwks")
     api = TestClient(create_app(TokenValidator(s)))
     assert call(api, idp.key.sign(claims(idp))).json()["detail"] == "cannot reach the issuer's JWKS"
+
+
+def test_an_empty_jwks_is_a_401_not_a_500(api, idp):
+    idp.serve_jwks()
+    api = TestClient(api.app, raise_server_exceptions=False)
+    assert call(api, idp.key.sign(claims(idp))).status_code == 401
+
+
+def test_cached_keys_serve_through_an_outage_and_the_idp_is_not_hammered(idp):
+    s = Settings(issuer=idp.url, audience=AUD, jwks_url=idp.url + "/jwks", jwks_lifespan_s=1, jwks_outage_s=2)
+    api = TestClient(create_app(TokenValidator(s)))
+    token = idp.key.sign(claims(idp))
+    assert call(api, token).status_code == 200
+    idp.routes["/jwks"] = lambda *_: (503, {"error": "try later"})
+    time.sleep(1.1)  # the cache has expired
+    for _ in range(20):
+        assert call(api, token).status_code == 200
+    assert call(api, RsaKey(kid="new").sign(claims(idp))).json()["detail"] == "unknown signing key"
+    assert idp.hits["/jwks"] == 2  # one failed try, then none for 30 s
+    time.sleep(2)  # but not for ever: a key the issuer revoked must stop working too
+    assert call(api, token).json()["detail"] == "cannot reach the issuer's JWKS"
+
+
+@pytest.mark.parametrize("alg", ['x"y', "a\\b", "a\r\nSet-Cookie: x=1", "\u4f60"])
+def test_the_challenge_header_stays_well_formed_whatever_the_token_says(api, idp, alg):
+    api = TestClient(api.app, raise_server_exceptions=False)
+    r = call(api, b64({"alg": alg, "kid": "k1"}) + "." + b64(claims(idp)) + ".x")
+    assert r.status_code == 401 and "set-cookie" not in r.headers
+    # RFC 6750, section 3: error_description is %x20-21 / %x23-5B / %x5D-7E, so no quote and no backslash inside
+    assert re.fullmatch(r'Bearer realm="orders", error="invalid_token", error_description="[\x20-\x21\x23-\x5b\x5d-\x7e]*"',
+                        r.headers["www-authenticate"])
+    missing = call(api, idp.key.sign(claims(idp, aud=None)))
+    assert missing.headers["www-authenticate"].endswith("error_description=\"invalid token: Token is missing the 'aud' claim\"")
 
 
 def test_scopes_of_reads_scope_and_scp():

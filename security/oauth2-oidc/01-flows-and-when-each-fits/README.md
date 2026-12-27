@@ -23,7 +23,7 @@ flowchart LR
 
 OAuth 2.0 (RFC 6749, 2012) shipped four grants. Two of them are now known to be unsafe, and OAuth 2.1 removes them:
 
-* **Implicit** (`response_type=token`) puts the access token in the URL fragment. The test below shows Keycloak doing exactly that for a client configured the 2015 way: `http://127.0.0.1/callback#...&access_token=eyJ...`. From there it reaches browser history, any script on the page, and logs. Nothing binds it to the client that asked.
+* **Implicit** (`response_type=token`) puts the access token in the URL fragment. The test below shows Keycloak doing exactly that for a client configured the 2015 way: `http://127.0.0.1/callback#...&access_token=eyJ...`. From there it reaches browser history, any script on the page, and the logs of error reporters and analytics that record the address (not the `Referer` header: browsers strip the fragment there, RFC 9110 section 10.1.3). Nothing binds it to the client that asked.
 * **Password** (resource owner password credentials) hands the user's password to the app. The test logs alice in that way with one POST: no login page, so no MFA, no SSO, no consent, and the app has now seen a password it must never store.
 
 Teams still pick them because the code is shorter. A second common mistake is to use client credentials for "the backend of a user-facing app": every token then carries the app's identity, not the user's, and the API can no longer tell alice from bob.
@@ -134,7 +134,7 @@ curl -s -XPOST localhost:8401/advise -H 'content-type: application/json' \
 
 | What breaks | How it shows | Fix |
 |---|---|---|
-| A client keeps implicit "for the old SPA" | tokens in URL fragments, in history and `Referer` | switch the SPA to code + PKCE; turn implicit off per client (test: `flows-legacy`) |
+| A client keeps implicit "for the old SPA" | tokens in URL fragments, in history and in reach of every script on the page | switch the SPA to code + PKCE; turn implicit off per client (test: `flows-legacy`) |
 | Password grant "for our own mobile app" | MFA never asked; phishing-friendly login form inside the app | code + PKCE in the system browser |
 | Device poller ignores `slow_down` | the IdP answers `slow_down` forever, then rate limits the client | add 5 s permanently, as `poll_for_token` does |
 | Poller polls until a fixed count | the user approves at second 590 of 600, the CLI gave up at 300 | poll until `expires_in`, stop before it |
@@ -146,4 +146,4 @@ curl -s -XPOST localhost:8401/advise -H 'content-type: application/json' \
 * Big identity providers have already done this: Microsoft and Google discourage implicit for new apps, and Keycloak creates clients with implicit off. The risk is in old clients nobody revisits; a nightly check of every client's flags against a policy like this table catches them.
 * Keycloak's device user codes are 8 characters (`XXXX-XXXX`, checked by the test): short enough to type on a phone, so the 600 s lifetime and the login rate limits are what stop guessing. Show the code on the TV with `verification_uri_complete` as a QR code so nobody types it at all.
 * Loopback redirects with any port (RFC 8252) are why native apps can avoid custom URL schemes, which any other app can register too (lesson 02 shows that interception).
-* OAuth 2.1 is still a draft, but everything it requires (PKCE everywhere, exact redirect matching, no implicit, no password, refresh tokens bound or rotated for public clients) is already in RFC 9700, the security best current practice of January 2025.
+* OAuth 2.1 is still a draft (December 2026), but almost everything it requires is already in RFC 9700, the security best current practice of January 2025: exact redirect matching, no password grant, PKCE for public clients and refresh tokens bound or rotated for them are a MUST there. Two points are softer: PKCE for confidential clients is RECOMMENDED, and implicit is a SHOULD NOT.

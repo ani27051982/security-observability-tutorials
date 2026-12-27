@@ -24,6 +24,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 import com.nimbusds.jose.jwk.RSAKey;
 import org.junit.jupiter.api.AfterAll;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -115,6 +116,48 @@ class ResourceServerTest {
         Map<String, Object> listAud = new HashMap<>();
         listAud.put("aud", List.of("account", "orders-api"));
         read(token(listAud)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aSignedTokenWithAMissingClaimIsRefused() throws Exception {
+        for (String claim : List.of("exp", "iat", "iss", "sub", "aud")) {
+            Map<String, Object> without = new HashMap<>();
+            without.put(claim, null);
+            assertThat(read(token(without)).andReturn().getResponse().getStatus()).as("without " + claim).isEqualTo(401);
+        }
+    }
+
+    @Test
+    void anRfc9068AccessTokenIsAccepted() throws Exception {
+        Map<String, Object> noTypClaim = new HashMap<>();
+        noTypClaim.put("typ", null);
+        read(TestIdp.sign(K1, IDP.claims(noTypClaim), "at+jwt")).andExpect(status().isOk());
+        read(TestIdp.sign(K1, IDP.claims(noTypClaim), "JWT")).andExpect(status().isOk());
+    }
+
+    @Test
+    void cachedKeysServeThroughAnOutage() throws Exception {
+        try (TestIdp idp = new TestIdp()) {
+            idp.published.add(K1);
+            String token = TestIdp.sign(K1, idp.claims(Map.of()));
+            idp.down = true;
+            JwtDecoder cold = shortLived(idp);
+            assertThatThrownBy(() -> cold.decode(token)).isInstanceOf(BadJwtException.class); // a 401; JwtException is a 500
+            idp.down = false;
+            JwtDecoder warm = shortLived(idp);
+            warm.decode(token);
+            idp.down = true;
+            Thread.sleep(1_100); // the cache has expired
+            assertThat(warm.decode(token).getSubject()).isEqualTo("svc-1");
+            String unknown = TestIdp.sign(TestIdp.newKey("new"), idp.claims(Map.of()));
+            assertThatThrownBy(() -> warm.decode(unknown)).isInstanceOf(BadJwtException.class);
+        }
+    }
+
+    /** The decoder of the app with a cache of 1 s instead of 5 minutes. */
+    static JwtDecoder shortLived(TestIdp idp) {
+        return SecurityConfig.decoder(SecurityConfig.jwkSource(idp.url + "/jwks", Duration.ofSeconds(1), Duration.ofMillis(500)),
+                idp.url, "orders-api", Duration.ofSeconds(30));
     }
 
     static String b64(String s) {

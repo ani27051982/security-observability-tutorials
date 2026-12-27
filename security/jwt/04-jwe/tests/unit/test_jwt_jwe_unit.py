@@ -5,7 +5,6 @@ Author: Animesh Kumar Dubey
 
 import base64
 import json
-import time
 import warnings
 
 import pytest
@@ -16,7 +15,7 @@ from jwt_jwe import nested
 from jwt_jwe.api import create_app
 from jwt_jwe.nested import AUDIENCE, ISSUER, Issuer, NaiveConsumer, Recipient, Rejected, StrictConsumer
 
-NOW = int(time.time())
+NOW = 1_800_000_000  # the strict consumer gets this as its clock, so a slow run cannot expire a token
 CLAIMS = {"iss": ISSUER, "aud": AUDIENCE, "sub": "alice", "email": "alice@example.test", "iat": NOW, "exp": NOW + 300}
 ADMIN = {**CLAIMS, "sub": "attacker", "role": "admin"}
 
@@ -24,7 +23,7 @@ ADMIN = {**CLAIMS, "sub": "attacker", "role": "admin"}
 @pytest.fixture(scope="module")
 def parties():
     issuer, recipient = Issuer(), Recipient()
-    return issuer, recipient, NaiveConsumer(recipient), StrictConsumer(recipient, issuer.public_jwk())
+    return issuer, recipient, NaiveConsumer(recipient), StrictConsumer(recipient, issuer.public_jwk(), clock=lambda: NOW)
 
 
 def b64json(segment):
@@ -124,6 +123,15 @@ def test_naive_consumer_rejects_only_garbage(parties):
     _, _, naive, _ = parties
     with pytest.raises(Rejected):
         naive.consume("a.b.c.d.e")
+
+
+def test_malformed_tokens_are_a_401_not_a_500(parties):
+    client = TestClient(create_app(), raise_server_exceptions=False)
+    token = client.post("/token", json={"sub": "alice"}).json()["access_token"].split(".")
+    for i in range(5):
+        for bad in ("a", "", "%", "\xe9"):  # one character is no base64url, and a header may hold any byte
+            broken = ".".join([*token[:i], bad, *token[i + 1:]]).encode("latin-1")
+            assert client.get("/strict/me", headers={"Authorization": b"Bearer " + broken}).status_code == 401, (i, bad)
 
 
 def test_dir_encryption_for_self_issued_tokens():

@@ -123,7 +123,7 @@ queries. The naive consumer accepts it; joserfc warns about it as deprecated.
 
 ```bash
 make test          # all levels (integration needs Java and Maven)
-make unit          # 16 tests
+make unit          # 17 tests
 make java          # 96% lines
 make node          # CompactEncrypt / compactDecrypt with algorithm allow-lists
 make run           # 127.0.0.1:8080: /token, /naive/me, /strict/me, /.well-known/jwks.json
@@ -133,7 +133,7 @@ make run           # 127.0.0.1:8080: /token, /naive/me, /strict/me, /.well-known
 
 | Test file | Level | Proves |
 |---|---|---|
-| `tests/unit/test_jwt_jwe_unit.py` | unit | JWS payloads are readable; nested tokens are not and have the expected structure; an unsigned JWE fools only the naive consumer; an inner JWS from another key or with another kid is refused; tampering with any part fails; RSA1_5 and CBC are refused; inner claims checked; `dir` encryption; sizes |
+| `tests/unit/test_jwt_jwe_unit.py` | unit | JWS payloads are readable; nested tokens are not and have the expected structure; an unsigned JWE fools only the naive consumer; an inner JWS from another key or with another kid is refused; tampering with any part fails; malformed segments are a 401; RSA1_5 and CBC are refused; inner claims checked; `dir` encryption; sizes |
 | `tests/regression/test_jwt_jwe_regression.py` | regression | sizes and the protected headers on the wire |
 | `tests/integration/test_jwt_jwe_integration.py` | integration | the test acts as identity provider: it fetches each app's encryption key over HTTP and sends nested tokens to the Python and the Java app; unsigned JWEs open only `/naive/me`; an app configured to trust another issuer refuses its own tokens |
 | `java/src/test/...`, `node/test/nested.test.mjs` | Java, Node | the same rules with nimbus and jose |
@@ -143,15 +143,16 @@ make run           # 127.0.0.1:8080: /token, /naive/me, /strict/me, /.well-known
 | Failure | How it shows | Fix |
 |---|---|---|
 | Decrypt-and-trust | anyone can mint tokens with the public key | require a signed JWT inside and verify it |
-| Encrypt-then-sign | the outer signature covers ciphertext; whoever can decrypt can strip it and re-sign with their key | sign first, then encrypt |
+| Encrypt-then-sign | the outer signature covers ciphertext; whoever intercepts the token can strip it and sign the same ciphertext with their own key, without decrypting it | sign first, then encrypt (RFC 7519, section 11.2) |
 | Algorithm taken from the JWE header | `RSA1_5` padding oracle, or `dir` with a guessable key | pin `alg` and `enc` per recipient key |
 | Same key pair for signing and encryption | a decryption oracle doubles as a signing oracle | separate keys, `use: sig` and `use: enc` |
 | Sensitive claims "because it is encrypted" | the data now lives in every client that stores tokens | prefer leaving it out; encryption is for what must travel |
 
 ## Real-world notes
 
-- OIDC allows encrypted ID tokens (`id_token_encrypted_response_alg`); several government and banking
-  profiles (FAPI) require them so that the browser never sees personal data.
+- OIDC allows encrypted ID tokens (`id_token_encrypted_response_alg`). The banking profile FAPI 1.0 Advanced
+  says an ID token that passes through the browser with personal data in it should be encrypted, and it
+  forbids `RSA1_5`.
 - Most APIs never need JWE: keep claims minimal and fetch profile data server-side by `sub`.
 - ECDH-ES key agreement gives smaller tokens than RSA-OAEP and is the modern default for new deployments;
   RSA-OAEP-256 is the most compatible.

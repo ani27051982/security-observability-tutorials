@@ -1,6 +1,7 @@
 // Lesson 03 (Java): oauth2Login for a confidential client. Spring's OidcIdTokenValidator checks iss, aud,
-// azp, exp, iat and nonce; the OIDC user service calls userinfo and refuses a different sub. Logout ends
-// the local session, then redirects to the provider's end_session_endpoint with id_token_hint.
+// azp, exp and iat, its login provider the nonce (at_hash is not compared); the OIDC user service calls
+// userinfo and refuses a different sub. Logout ends the local session, then redirects to the provider's
+// end_session_endpoint with id_token_hint.
 // Author: Animesh Kumar Dubey
 package dev.animesh.secobs.oauth.oidclogin;
 

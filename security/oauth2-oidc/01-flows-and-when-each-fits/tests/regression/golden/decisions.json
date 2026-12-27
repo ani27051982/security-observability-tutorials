@@ -54,7 +54,7 @@
       "client_type": "-",
       "flow": "refused",
       "instead": "authorization_code+pkce",
-      "reason": "implicit returns the access token in the URL fragment: it leaks through browser history, Referer headers and logs, and cannot be bound to the client"
+      "reason": "implicit returns the access token in the URL fragment: it leaks through browser history and any script on the page, and cannot be bound to the client"
     },
     {
       "client": "first-party app asking for password",
@@ -107,7 +107,7 @@
       "front_channel": "token in the URL fragment",
       "grant_type": "(response_type=token)",
       "oauth_2_1": "removed",
-      "use_for": "nothing: tokens leak through history, Referer and logs; use authorization code + PKCE",
+      "use_for": "nothing: tokens leak through history and scripts on the page; use authorization code + PKCE",
       "user": "yes"
     },
     {

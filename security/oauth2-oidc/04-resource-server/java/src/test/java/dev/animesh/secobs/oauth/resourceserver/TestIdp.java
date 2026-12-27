@@ -14,6 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
@@ -30,6 +31,7 @@ final class TestIdp implements AutoCloseable {
     final String url;
     final List<RSAKey> published = new CopyOnWriteArrayList<>();
     final AtomicInteger jwksHits = new AtomicInteger();
+    volatile boolean down;
 
     TestIdp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -39,7 +41,7 @@ final class TestIdp implements AutoCloseable {
             List<JWK> keys = published.stream().map(k -> (JWK) k.toPublicJWK()).toList();
             byte[] body = new JWKSet(keys).toString().getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
-            ex.sendResponseHeaders(200, body.length);
+            ex.sendResponseHeaders(down ? 503 : 200, body.length);
             try (OutputStream out = ex.getResponseBody()) {
                 out.write(body);
             }
@@ -66,8 +68,13 @@ final class TestIdp implements AutoCloseable {
     }
 
     static String sign(RSAKey key, JWTClaimsSet claims) {
+        return sign(key, claims, null);
+    }
+
+    static String sign(RSAKey key, JWTClaimsSet claims, String type) {
         try {
-            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(), claims);
+            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID())
+                    .type(type == null ? null : new JOSEObjectType(type)).build(), claims);
             jwt.sign(new RSASSASigner(key));
             return jwt.serialize();
         } catch (JOSEException e) {

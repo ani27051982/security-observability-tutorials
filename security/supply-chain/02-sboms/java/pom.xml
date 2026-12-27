@@ -39,9 +39,10 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
       <!--
-        Spring Boot's parent already runs cyclonedx-maven-plugin 2.9.3 (makeAggregateBom at generate-resources)
-        and writes target/classes/META-INF/sbom/application.cdx.json, so the SBOM ships inside the jar and
-        Actuator serves it at /actuator/sbom/application. We only pin the schema and drop the random serial.
+        Spring Boot's parent has cyclonedx-maven-plugin 2.9.3 configured (makeAggregateBom at generate-resources),
+        but it only runs in a POM that lists it, like this one. It writes
+        target/classes/META-INF/sbom/application.cdx.json, so the SBOM ships inside the jar and Actuator serves it
+        at /actuator/sbom/application. We only pin the schema and drop the random serial.
       -->
       <plugin>
         <groupId>org.cyclonedx</groupId>

@@ -10,6 +10,8 @@ What goes wrong without it, and what each line here prevents:
   token): renew when less than ``max(skew, 10% of the lifetime)`` is left;
 * a stampede at start-up or at renewal (100 concurrent requests, 100 token requests): one
   ``asyncio.Lock`` with a second check inside it, so only the first caller fetches;
+* failing at the first missed renewal: while the old token is still valid it is served, and the
+  identity provider is tried again every ``retry_s`` seconds;
 * asking for every scope "just in case": the provider asks for the scopes it is configured with,
   and the identity provider refuses scopes the client was not granted.
 """
@@ -39,11 +41,13 @@ class CachedToken:
 
 class ClientCredentialsProvider:
     def __init__(self, token_url: str, client_id: str, client_secret: str, scope: str | None = None,
-                 http: httpx.AsyncClient | None = None, clock=time.monotonic, skew_s: float = 30):
+                 http: httpx.AsyncClient | None = None, clock=time.monotonic, skew_s: float = 30,
+                 retry_s: float = 5):
         self.token_url, self.client_id, self.client_secret, self.scope = token_url, client_id, client_secret, scope
         self.http = http or httpx.AsyncClient(timeout=10)
         self.clock = clock
-        self.skew_s = skew_s
+        self.skew_s, self.retry_s = skew_s, retry_s
+        self._retry_at = 0.0
         self._cached: CachedToken | None = None
         self._lock = asyncio.Lock()
         self.fetches = 0
@@ -60,7 +64,15 @@ class ClientCredentialsProvider:
             return self._cached.value
         async with self._lock:
             if not self._fresh():  # another caller may have fetched while we waited
-                self._cached = await self._fetch()
+                still_valid = self._cached is not None and self.clock() < self._cached.expires_at
+                if still_valid and self.clock() < self._retry_at:
+                    return self._cached.value
+                try:
+                    self._cached = await self._fetch()
+                except TokenError:
+                    if not still_valid:
+                        raise
+                    self._retry_at = self.clock() + self.retry_s
             return self._cached.value
 
     def invalidate(self, token: str) -> None:
@@ -79,7 +91,10 @@ class ClientCredentialsProvider:
             data["scope"] = self.scope
         # client_secret_basic: the secret goes in the Authorization header, not in the form body,
         # so it is not logged with form parameters
-        r = await self.http.post(self.token_url, data=data, auth=(self.client_id, self.client_secret))
+        try:
+            r = await self.http.post(self.token_url, data=data, auth=(self.client_id, self.client_secret))
+        except httpx.HTTPError as e:  # refused, timed out, broken off
+            raise TokenError(0, "token_endpoint_unreachable", type(e).__name__) from e
         body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code != 200:
             raise TokenError(r.status_code, body.get("error", f"http_{r.status_code}"), body.get("error_description", ""))

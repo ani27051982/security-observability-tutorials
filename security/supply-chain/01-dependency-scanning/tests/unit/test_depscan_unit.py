@@ -86,6 +86,14 @@ def test_gate_blocks_critical_and_must_fix_unless_accepted_until_a_date(recorded
     assert gate.load_acceptances("") == []
 
 
+def test_the_must_fix_list_blocks_whatever_the_score_and_an_acceptance_ends_after_its_date():
+    for score in (5.0, None):  # e.g. an exploited bug that scores low, or one found by pip-audit only
+        m = merge([Finding("osv-scanner", "Maven", "x", "1", frozenset({"CVE-2022-42889"}), (), score)])
+        assert gate.blocking(m, [], TODAY) == m
+    acc = gate.load_acceptances("- {id: CVE-2022-42889, reason: r, expires: 2026-12-19}")
+    assert gate.blocking(m, acc, TODAY) == [] and gate.blocking(m, acc, TODAY + dt.timedelta(days=1)) == m
+
+
 def test_commands():
     cmd = scan.osv_command([Path("a/requirements.txt"), Path("b/pom.xml")])
     assert cmd[:3] == ["osv-scanner", "scan", "source"] and "--no-resolve" in cmd and "--offline-vulnerabilities" in cmd

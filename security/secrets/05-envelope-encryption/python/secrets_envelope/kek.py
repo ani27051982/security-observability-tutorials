@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import os
+import threading
 from typing import Protocol
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -39,6 +40,7 @@ class LocalKeyRing:
     def __init__(self) -> None:
         self._keys: dict[int, bytes] = {}
         self._primary = 0
+        self._lock = threading.Lock()
         self.rotate()
 
     def primary(self) -> int:
@@ -48,17 +50,22 @@ class LocalKeyRing:
         return sorted(self._keys)
 
     def rotate(self) -> int:
-        self._primary += 1
-        self._keys[self._primary] = AESGCM.generate_key(bit_length=256)
-        return self._primary
+        with self._lock:
+            version = self._primary + 1
+            self._keys[version] = AESGCM.generate_key(bit_length=256)
+            self._primary = version  # last: whoever reads the new version finds its key
+            return version
 
     def retire_below(self, version: int) -> None:
+        if version > self._primary:
+            raise ValueError(f"cannot retire below {version}, latest key version is {self._primary}")
         for v in [v for v in self._keys if v < version]:
             del self._keys[v]  # destroyed: everything still wrapped by it is unreadable (crypto-shredding)
 
     def wrap(self, dek: bytes, aad: bytes) -> tuple[int, bytes]:
+        version = self._primary  # read once: a rotation in between must not change the label
         nonce = os.urandom(12)
-        return self._primary, nonce + AESGCM(self._keys[self._primary]).encrypt(nonce, dek, aad)
+        return version, nonce + AESGCM(self._keys[version]).encrypt(nonce, dek, aad)
 
     def unwrap(self, version: int, blob: bytes, aad: bytes) -> bytes:
         if version not in self._keys:
@@ -83,8 +90,13 @@ class TransitKek:
         return self.primary()
 
     def retire_below(self, version: int) -> None:
-        self.client.secrets.transit.update_key_configuration(name=self.name, mount_point=self.mount,
-                                                             min_decryption_version=version)
+        import hvac.exceptions
+
+        try:
+            self.client.secrets.transit.update_key_configuration(name=self.name, mount_point=self.mount,
+                                                                 min_decryption_version=version)
+        except hvac.exceptions.InvalidRequest as e:  # a version that does not exist yet
+            raise ValueError(str(e)) from e
 
     @staticmethod
     def _version(ciphertext: str) -> int:

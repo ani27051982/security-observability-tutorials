@@ -57,6 +57,29 @@ def test_ban_deletes_every_session_of_the_user():
     assert store.lookups == 3
 
 
+def test_a_logout_during_a_request_or_a_ban_is_not_an_error():
+    store = SessionStore(Clock())
+    sid = store.create("alice")
+    now = store.clock()
+
+    def clock_with_a_logout_in_between():
+        store.revoke(sid)
+        return now + 1801
+
+    store.clock = clock_with_a_logout_in_between
+    assert store.get(sid) is None  # expired, and already deleted by another request
+
+    class LogsOutMeanwhile(dict):
+        def items(self):
+            found = list(super().items())
+            self.pop(phone)
+            return found
+
+    phone, laptop = store.create("bob"), store.create("bob")
+    store.sessions = LogsOutMeanwhile(store.sessions)
+    assert store.revoke_user("bob") == 1 and not store.sessions  # the one that logged out is not counted twice
+
+
 def test_a_jwt_survives_logout_until_exp():
     clock = Clock()
     auth = JwtAuth(clock, ttl=900)

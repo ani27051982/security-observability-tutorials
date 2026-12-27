@@ -77,7 +77,8 @@ final class TestPki {
     }
 
     /** An HTTPS orders service that needs a client certificate; answers with the caller's SAN URI. */
-    HttpsServer ordersServer(List<String> bearers, java.util.concurrent.atomic.AtomicBoolean failing) throws Exception {
+    HttpsServer ordersServer(List<String> bearers, java.util.concurrent.atomic.AtomicBoolean failing,
+                              java.util.concurrent.atomic.AtomicLong delayMs) throws Exception {
         KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         kmf.init(load("server.p12"), password.toCharArray());
         TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
@@ -93,6 +94,7 @@ final class TestPki {
                 params.setSSLParameters(p);
             }
         });
+        server.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()); // a slow answer blocks no other
         server.createContext("/orders", ex -> {
             SSLSession session = ((HttpsExchange) ex).getSSLSession();
             String caller;
@@ -105,6 +107,7 @@ final class TestPki {
             bearers.add(ex.getRequestHeaders().getFirst("Authorization"));
             byte[] body = ("{\"orders\":[{\"id\":1}],\"caller\":\"" + caller + "\"}").getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
+            java.util.concurrent.locks.LockSupport.parkNanos(delayMs.get() * 1_000_000);
             ex.sendResponseHeaders(failing.get() ? 500 : 200, body.length);
             try (OutputStream out = ex.getResponseBody()) {
                 out.write(body);

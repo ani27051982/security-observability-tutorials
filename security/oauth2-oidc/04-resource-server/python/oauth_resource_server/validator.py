@@ -9,7 +9,8 @@ RS256-to-HS256 confusion both rely on a verifier that reads ``alg`` from the tok
 ``PyJWKClient`` fetches the JWKS once, caches it (``lifespan``), and refetches when a token
 names a ``kid`` it does not know (the issuer rotated its keys), at most once per
 ``cooldown_duration`` seconds, so a flood of tokens with random ``kid`` values cannot turn every
-request into a call to the identity provider.
+request into a call to the identity provider. ``Jwks`` adds what happens when that provider is down:
+the last keys stay good for ``outage_s`` more, and a failed fetch waits for the cooldown as well.
 """
 
 from __future__ import annotations
@@ -42,19 +43,41 @@ class Settings:
     leeway_s: int = 30
     jwks_lifespan_s: int = 300
     refetch_cooldown_s: int = 30
+    jwks_outage_s: int = 3600
+
+
+class Jwks(jwt.PyJWKClient):
+    def __init__(self, s: Settings):
+        super().__init__(s.jwks_url, cache_jwk_set=True, lifespan=s.jwks_lifespan_s,
+                         cooldown_duration=s.refetch_cooldown_s, timeout=5)
+        self.good_until, self.last_good = 0.0, None
+        self.keep_s = s.jwks_lifespan_s + s.jwks_outage_s
+        self.failed_at, self.error = float("-inf"), None
+
+    def fetch_data(self):
+        now = time.monotonic()
+        if now - self.failed_at >= self.cooldown_duration:
+            try:
+                self.last_good = super().fetch_data()
+                self.good_until = now + self.keep_s
+                return self.last_good
+            except (jwt.PyJWKClientError, jwt.PyJWKSetError) as e:  # unreachable, no JSON, or no key in it
+                self.failed_at, self.error = now, e
+        if now >= self.good_until:
+            raise jwt.PyJWKClientConnectionError("no usable JWKS") from self.error
+        return self.last_good
 
 
 class TokenValidator:
     def __init__(self, s: Settings, clock=time.time):
         self.s = s
         self.clock = clock
-        self.jwks = jwt.PyJWKClient(s.jwks_url, cache_jwk_set=True, lifespan=s.jwks_lifespan_s,
-                                    cooldown_duration=s.refetch_cooldown_s, timeout=5)
+        self.jwks = Jwks(s)
 
     def validate(self, token: str) -> dict:
         try:
             header = jwt.get_unverified_header(token)
-        except jwt.DecodeError as e:
+        except jwt.InvalidTokenError as e:  # DecodeError, or a kid that is no string
             raise InvalidToken("malformed token") from e
         if header.get("alg") not in ALGORITHMS:
             raise InvalidToken(f"algorithm {header.get('alg')} not accepted")

@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from .rp import IdTokenError, RelyingParty, RpConfig
 
 SESSION_COOKIE = "sid"
+LOGIN_TTL_S = 600  # as long as the state cookie lives
 
 
 def config_from_env(env=os.environ) -> RpConfig:
@@ -46,6 +47,10 @@ def create_app(cfg: RpConfig, transport: httpx.AsyncBaseTransport | None = None,
     app.state.pending: dict[str, dict] = {}
     app.state.sessions: dict[str, dict] = {}
 
+    def drop_unfinished_logins() -> None:
+        for state in [k for k, v in list(app.state.pending.items()) if rp.clock() - v["created"] >= LOGIN_TTL_S]:
+            app.state.pending.pop(state, None)
+
     def session_of(request: Request) -> dict | None:
         return app.state.sessions.get(request.cookies.get(SESSION_COOKIE, ""))
 
@@ -56,15 +61,17 @@ def create_app(cfg: RpConfig, transport: httpx.AsyncBaseTransport | None = None,
     @app.get("/login")
     async def login():
         state, nonce, verifier = secrets.token_urlsafe(16), secrets.token_urlsafe(16), secrets.token_urlsafe(48)
-        app.state.pending[state] = {"nonce": nonce, "verifier": verifier}
+        drop_unfinished_logins()
+        app.state.pending[state] = {"nonce": nonce, "verifier": verifier, "created": rp.clock()}
         resp = RedirectResponse(await rp.authorization_url(state, nonce, verifier), 302)
-        resp.set_cookie("oidc_state", state, max_age=600, httponly=True, samesite="lax")
+        resp.set_cookie("oidc_state", state, max_age=LOGIN_TTL_S, httponly=True, samesite="lax")
         return resp
 
     @app.get("/callback")
     async def callback(request: Request):
         q = request.query_params
         state = request.cookies.get("oidc_state", "")
+        drop_unfinished_logins()
         tx = app.state.pending.pop(state, None)
         if not state or tx is None or q.get("state") != state:
             return JSONResponse({"error": "state mismatch"}, status_code=400)
