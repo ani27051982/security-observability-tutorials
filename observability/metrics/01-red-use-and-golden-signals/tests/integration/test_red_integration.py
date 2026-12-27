@@ -57,7 +57,9 @@ def test_same_queries_for_python_and_java(tmp_path):
             up = prom.by("up", "job")
             for job, codes in answers.items():  # every 5xx a client saw is counted, the crashes included
                 failed = sum(code >= 500 for code in codes)
-                prom.wait(f'sum(http_server_requests_seconds_count{{job="{job}", outcome="SERVER_ERROR"}})',
+                # only the orders: the health check that waits for the jar can get a 503 while it is still starting
+                orders = f'job="{job}", outcome="SERVER_ERROR", uri=~"/orders/.+"'
+                prom.wait(f"sum(http_server_requests_seconds_count{{{orders}}})",
                           lambda v, n=failed: v == n, timeout=30)
     assert up == {"orders-python": 1.0, "orders-java": 1.0}
     assert set(traffic_by_job) == {"orders-python", "orders-java"} and min(traffic_by_job.values()) > 0
