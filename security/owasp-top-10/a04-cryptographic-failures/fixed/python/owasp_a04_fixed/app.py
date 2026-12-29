@@ -24,7 +24,7 @@ import secrets
 from cryptography.exceptions import InvalidKey, InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel
 
 AAD = b"profile-v1"
@@ -89,11 +89,21 @@ class ResetConfirm(BaseModel):
     new_password: str
 
 
+async def valid_text(request: Request) -> None:
+    """JSON can carry half a surrogate pair ("\\ud800"). UTF-8 cannot, so once stored it would break every later answer."""
+    try:
+        json.dumps(json.loads(await request.body() or b"null"), ensure_ascii=False).encode()
+    except UnicodeEncodeError:
+        raise HTTPException(400, "the text is not valid Unicode") from None
+    except (ValueError, RecursionError):
+        pass  # not JSON: the endpoint's own checks answer that
+
+
 def create_app(key: bytes | None = None, victim_password: str | None = None) -> FastAPI:
     key = key if key is not None else load_key(os.environ.get("OWASP_A04_PROFILE_KEY"))
     users = {"victim@shop.example": {"hash": hash_password(victim_password or secrets.token_hex(16)), "role": "user"}}
     resets: dict[str, str] = {}
-    app = FastAPI(title="A04 fixed")
+    app = FastAPI(title="A04 fixed", dependencies=[Depends(valid_text)])
     outbox: list[dict] = []
     app.state.users = users
     app.state.outbox = outbox

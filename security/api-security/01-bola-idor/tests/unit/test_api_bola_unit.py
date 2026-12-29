@@ -115,3 +115,13 @@ def test_an_id_the_database_cannot_hold_is_a_client_error(env):
     for path in ("/vulnerable/invoices/", "/fixed/invoices/", "/fixed/invoices/-"):
         assert client.get(path + "9" * 30, headers=auth["alice"]).status_code == 422
         assert client.patch(path + "9" * 30, json={"status": "void"}, headers=auth["alice"]).status_code == 422
+
+
+def test_half_a_character_is_refused_before_it_is_stored():
+    client = TestClient(create_app(Store()))
+    token = client.post("/login", json={"user": "alice"}).json()["token"]
+    headers = {"authorization": f"Bearer {token}", "content-type": "application/json"}
+    mine = client.get("/fixed/invoices", headers=headers).json()
+    r = client.patch(f"/fixed/invoices/{mine[0]['id']}", content=b'{"status": "\\ud800"}', headers=headers)
+    assert r.status_code == 400
+    assert client.get("/fixed/invoices", headers=headers).json() == mine

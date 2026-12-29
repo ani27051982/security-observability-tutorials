@@ -15,9 +15,10 @@ is a 404 exactly like "does not exist".
 
 from __future__ import annotations
 
+import json
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .store import Store, User
@@ -33,9 +34,19 @@ class StatusChange(BaseModel):
     status: str
 
 
+async def valid_text(request: Request) -> None:
+    """JSON can carry half a surrogate pair ("\\ud800"). UTF-8 cannot, so once stored it would break every later answer."""
+    try:
+        json.dumps(json.loads(await request.body() or b"null"), ensure_ascii=False).encode()
+    except UnicodeEncodeError:
+        raise HTTPException(400, "the text is not valid Unicode") from None
+    except (ValueError, RecursionError):
+        pass  # not JSON: the endpoint's own checks answer that
+
+
 def create_app(store: Store | None = None) -> FastAPI:
     store = store or Store()
-    app = FastAPI(title="BOLA / IDOR")
+    app = FastAPI(title="BOLA / IDOR", dependencies=[Depends(valid_text)])
     app.state.store = store
 
     def current_user(authorization: str = Header(default="")) -> User:

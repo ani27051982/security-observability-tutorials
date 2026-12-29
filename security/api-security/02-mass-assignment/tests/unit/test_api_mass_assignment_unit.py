@@ -77,3 +77,11 @@ def test_auth_and_health(client):
     assert client.get("/healthz").json() == {"status": "ok"}
     assert client.get("/users/me").status_code == 401
     assert set(SERVER_OWNED) >= set(ATTACK)
+
+
+def test_half_a_character_is_refused_before_it_is_stored():
+    client = TestClient(create_app())
+    for path in ("/vulnerable/signup", "/fixed/signup"):
+        r = client.post(path, content=b'{"email": "a@shop.example", "display_name": "\\ud800"}',
+                        headers={"content-type": "application/json"})
+        assert r.status_code == 400

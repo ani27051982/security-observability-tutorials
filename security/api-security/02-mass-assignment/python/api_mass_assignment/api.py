@@ -10,16 +10,27 @@ in the logs as a burst of 422s.
 from __future__ import annotations
 
 import itertools
+import json
 import secrets
 
-from fastapi import Body, Depends, FastAPI, Header, HTTPException
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
 
 from . import binding
 from .models import Account, ProfileUpdate, SignUp
 
 
+async def valid_text(request: Request) -> None:
+    """JSON can carry half a surrogate pair ("\\ud800"). UTF-8 cannot, so once stored it would break every later answer."""
+    try:
+        json.dumps(json.loads(await request.body() or b"null"), ensure_ascii=False).encode()
+    except UnicodeEncodeError:
+        raise HTTPException(400, "the text is not valid Unicode") from None
+    except (ValueError, RecursionError):
+        pass  # not JSON: the endpoint's own checks answer that
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Mass assignment")
+    app = FastAPI(title="Mass assignment", dependencies=[Depends(valid_text)])
     accounts: dict[int, Account] = {}
     tokens: dict[str, int] = {}
     ids = itertools.count(1)
